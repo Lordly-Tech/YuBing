@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct NowPlayingLandscapeView: View {
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @EnvironmentObject private var player: AudioPlayerController
     @Environment(AppSettings.self) private var settings
 
@@ -114,7 +115,17 @@ struct NowPlayingLandscapeView: View {
     @ViewBuilder
     private var pageContent: some View {
         switch page {
-        case .artwork, .details:
+        case .artwork:
+            VStack(alignment: .leading, spacing: 8) {
+                Text(song.albumText)
+                    .font(.title2.bold())
+                    .lineLimit(2)
+                Text(song.item.fileExtension.uppercased())
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        case .details:
             NowPlayingSongDetailsPage(
                 song: song,
                 showsSleepTimer: $showsSleepTimer,
@@ -147,5 +158,11 @@ struct NowPlayingLandscapeView: View {
 
     private func landscapeSpacing(for width: CGFloat) -> CGFloat {
         min(max(width * 0.035, 18), 38)
+    }
+
+    private func toggleArtworkDetails() {
+        withAnimation(accessibilityReduceMotion ? nil : .smooth(duration: 0.3)) {
+            page = page == .details ? .artwork : .details
+        }
     }
 }
