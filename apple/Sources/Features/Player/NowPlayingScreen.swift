@@ -37,7 +37,7 @@ struct NowPlayingScreen: View {
                 .transition(.opacity)
             } else {
                 Color.black.ignoresSafeArea()
-                Button("关闭", action: { dismiss() })
+                Button("关闭播放器", action: { dismiss() })
             }
         }
         .preferredColorScheme(.dark)
@@ -252,7 +252,7 @@ private struct SongDetails: View {
                         .frame(maxWidth: .infinity).listRowBackground(Color.clear)
                 }
                 Section {
-                    LabeledContent("歌曲", value: track.title)
+                    LabeledContent("歌曲名", value: track.title)
                     LabeledContent("艺人", value: track.artistTitle)
                     LabeledContent("专辑", value: track.albumTitle)
                     LabeledContent("格式", value: track.fileFormat)

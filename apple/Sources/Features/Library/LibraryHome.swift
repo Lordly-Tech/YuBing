@@ -8,9 +8,16 @@ struct LibraryHome: View {
     let importFiles: () -> Void
 
     private enum Category: String, CaseIterable, Identifiable {
-        case songs = "歌曲", albums = "专辑", artists = "艺人", playlists = "歌单"
+        case songs, albums, artists, playlists
         var id: Self { self }
-        var title: LocalizedStringKey { LocalizedStringKey(rawValue) }
+        var title: LocalizedStringKey {
+            switch self {
+            case .songs: "歌曲分类"
+            case .albums: "专辑分类"
+            case .artists: "艺人分类"
+            case .playlists: "歌单"
+            }
+        }
     }
 
     var body: some View {
@@ -106,12 +113,12 @@ struct LibraryHome: View {
 
     @ViewBuilder private var shortcutCards: some View {
         NavigationLink {
-            TrackCollection(title: "我的收藏", tracks: library.favorites, icon: "heart.fill")
+            TrackCollection(title: String(localized: "我的收藏"), tracks: library.favorites, icon: "heart.fill")
         } label: {
             ShortCutCard(title: "我的收藏", count: library.favorites.count, symbol: "heart.fill", color: YuBingPalette.accent)
         }.buttonStyle(.plain)
         NavigationLink {
-            TrackCollection(title: "最近播放", tracks: library.recent, icon: "clock.fill")
+            TrackCollection(title: String(localized: "最近播放"), tracks: library.recent, icon: "clock.fill")
         } label: {
             ShortCutCard(title: "最近播放", count: library.recent.count, symbol: "clock.fill", color: .indigo)
         }.buttonStyle(.plain)

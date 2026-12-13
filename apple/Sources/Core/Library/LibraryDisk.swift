@@ -71,16 +71,24 @@ actor LibraryDisk {
     func importSelections(_ urls: [URL]) throws -> ImportReport {
         try prepareDirectories()
         let imports = paths.library.appendingPathComponent("Imports", isDirectory: true)
+        let library = LocalMusicFiles.resolved(paths.library)
         try files.createDirectory(at: imports, withIntermediateDirectories: true)
+        guard LocalMusicFiles.relativePath(imports, in: library) != nil else { throw LocalFileError.invalidPath }
         var report = ImportReport()
         var standalone: [String: [URL]] = [:]
         for url in urls {
             try Task.checkCancellation()
-            if LocalMusicFiles.relativePath(url, in: paths.library) != nil {
-                if LocalMusicFiles.audioExtensions.contains(url.pathExtension.lowercased()) { report.existing += 1 }
+            let selected = LocalMusicFiles.resolved(url)
+            let values = try? selected.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey])
+            let directory = values?.isDirectory == true || url.hasDirectoryPath
+            if selected.pathComponents == library.pathComponents || LocalMusicFiles.relativePath(selected, in: library) != nil {
+                if directory {
+                    report.existing += try countManagedSongs(in: selected)
+                } else if values?.isRegularFile == true, LocalMusicFiles.audioExtensions.contains(url.pathExtension.lowercased()) {
+                    report.existing += 1
+                }
                 continue
             }
-            let directory = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true || url.hasDirectoryPath
             if directory {
                 do {
                     let count = try coordinated(url) { try copyFolder($0, into: imports) }
@@ -96,6 +104,7 @@ actor LibraryDisk {
             guard !music.isEmpty else { report.failed.append(contentsOf: group.map(\.lastPathComponent)); continue }
             let ordinaryFiles = group.filter { Self.importable($0) }
             let subfolder = imports.appendingPathComponent(music.first?.deletingLastPathComponent().lastPathComponent ?? "Files", isDirectory: true)
+            guard LocalMusicFiles.relativePath(subfolder, in: library) != nil else { throw LocalFileError.invalidPath }
             try files.createDirectory(at: subfolder, withIntermediateDirectories: true)
             var associatedNames: [String: String] = [:]
             for url in music {
@@ -193,8 +202,24 @@ actor LibraryDisk {
         return LocalMusicFiles.audioExtensions.contains(ext) || LocalLyrics.formats.contains(ext) || LocalMusicFiles.imageExtensions.contains(ext)
     }
 
+    private func countManagedSongs(in directory: URL) throws -> Int {
+        let keys = LocalMusicFiles.fileKeys
+        guard let enumerator = files.enumerator(at: directory, includingPropertiesForKeys: Array(keys),
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { throw LocalFileError.invalidPath }
+        var count = 0
+        for case let file as URL in enumerator {
+            try Task.checkCancellation()
+            guard LocalMusicFiles.audioExtensions.contains(file.pathExtension.lowercased()),
+                  let values = try? file.resourceValues(forKeys: keys), values.isRegularFile == true, values.isSymbolicLink != true,
+                  LocalMusicFiles.relativePath(file, in: paths.library) != nil else { continue }
+            count += 1
+        }
+        return count
+    }
+
     private func copyFolder(_ source: URL, into imports: URL) throws -> (added: Int, existing: Int) {
-        guard LocalMusicFiles.relativePath(paths.library, in: source) == nil,
+        guard LocalMusicFiles.resolved(paths.library).pathComponents != LocalMusicFiles.resolved(source).pathComponents,
+              LocalMusicFiles.relativePath(paths.library, in: source) == nil,
               let enumerator = files.enumerator(at: source, includingPropertiesForKeys: Array(LocalMusicFiles.fileKeys),
                 options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { throw LocalFileError.invalidPath }
         var byDirectory: [String: [(String, URL)]] = [:]

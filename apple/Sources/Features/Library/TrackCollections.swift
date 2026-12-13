@@ -82,8 +82,11 @@ struct TrackActions: View {
     let create: () -> Void
 
     var body: some View {
-        Button(library.isFavorite(track) ? "取消收藏" : "收藏歌曲", systemImage: library.isFavorite(track) ? "heart.slash" : "heart") {
+        Button {
             library.toggleFavorite(track)
+        } label: {
+            if library.isFavorite(track) { Label("取消收藏", systemImage: "heart.slash") }
+            else { Label("收藏歌曲", systemImage: "heart") }
         }
         Button("下一首播放", systemImage: "text.line.first.and.arrowtriangle.forward") { player.enqueue(track, next: true) }
         Button("添加到队列", systemImage: "text.append") { player.enqueue(track, next: false) }

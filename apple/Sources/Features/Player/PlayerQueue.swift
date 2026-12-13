@@ -16,7 +16,7 @@ struct PlayerQueue: View {
                 if !indices.isEmpty {
                     Button {
                         withAnimation(.easeInOut(duration: 0.22)) { editMode = editMode.isEditing ? .inactive : .active }
-                    } label: { Text(editMode.isEditing ? "完成" : "编辑") }
+                    } label: { editMode.isEditing ? Text("完成") : Text("编辑") }
                     .buttonStyle(.bordered)
                 }
             }

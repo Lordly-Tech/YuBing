@@ -14,6 +14,7 @@ final class LibraryStore {
     private(set) var notice: String?
     private(set) var preferences: LibraryPreferences
     var failure: String?
+    @ObservationIgnored private var idleWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(paths: LibraryPaths = LibraryPaths()) {
         self.paths = paths
@@ -30,22 +31,27 @@ final class LibraryStore {
     func refresh() async {
         guard !busy else { return }
         busy = true
-        defer { busy = false }
+        defer { finishOperation() }
         do { apply(try await disk.index()) }
         catch is CancellationError { return }
         catch { failure = error.localizedDescription }
     }
 
     func importFiles(_ urls: [URL]) async {
-        guard !busy, !urls.isEmpty else { return }
+        guard !urls.isEmpty else { return }
+        // A document can open while the initial index or a different import is running.
+        while busy {
+            await withCheckedContinuation { idleWaiters.append($0) }
+            if Task.isCancelled { return }
+        }
+        guard !Task.isCancelled else { return }
         busy = true
-        defer { busy = false }
+        defer { finishOperation() }
         do {
             let report = try await disk.importSelections(urls)
             apply(try await disk.index())
             if report.added + report.existing == 0 {
-                failure = LocalFileError.noSupportedMusic.localizedDescription
-                if !report.failed.isEmpty { failure = [failure ?? ""] .joined() + "\n" + report.failed.prefix(3).joined(separator: "\n") }
+                failure = ([LocalFileError.noSupportedMusic.localizedDescription] + Array(report.failed.prefix(3))).joined(separator: "\n")
             } else {
                 var text = String(localized: "已添加 \(report.added) 首歌曲")
                 if report.existing > 0 { text += " · " + String(localized: "\(report.existing) 首已在曲库") }
@@ -60,6 +66,13 @@ final class LibraryStore {
     }
 
     func dismissNotice() { notice = nil }
+
+    private func finishOperation() {
+        busy = false
+        let waiters = idleWaiters
+        idleWaiters.removeAll()
+        for waiter in waiters { waiter.resume() }
+    }
 
     private func apply(_ result: LibraryDisk.Catalog) {
         if result.complete {

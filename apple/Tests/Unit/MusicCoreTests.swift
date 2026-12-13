@@ -89,6 +89,12 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertEqual(first.added, 1)
         XCTAssertEqual(second.existing, 1)
         XCTAssertEqual(try Data(contentsOf: song), wav)
+        let managedRoot = try await disk.importSelections([paths.library])
+        let managedSubfolder = try await disk.importSelections([paths.library.appendingPathComponent("Imports", isDirectory: true)])
+        XCTAssertEqual(managedRoot.added, 0)
+        XCTAssertEqual(managedRoot.existing, 1)
+        XCTAssertEqual(managedSubfolder.added, 0)
+        XCTAssertEqual(managedSubfolder.existing, 1)
         let index = try await disk.index()
         XCTAssertEqual(index.tracks.count, 1)
         let scanned = try XCTUnwrap(index.tracks.first)
@@ -107,6 +113,25 @@ final class MusicCoreTests: XCTestCase {
         let updated = try await disk.index()
         XCTAssertEqual(updated.tracks.count, 2)
         XCTAssertTrue(updated.tracks.contains(where: { $0.id == scanned.id }))
+    }
+
+    @MainActor func testTwoConcurrentImportsKeepBothSelections() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let source = root.appendingPathComponent("Incoming")
+        let paths = LibraryPaths(library: root.appendingPathComponent("Library"), support: root.appendingPathComponent("Support"), artwork: root.appendingPathComponent("Artwork"))
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let a = source.appendingPathComponent("Amber.wav")
+        let b = source.appendingPathComponent("Blue.wav")
+        try SimulatorFixtures.tone(seconds: 1).write(to: a)
+        try SimulatorFixtures.tone(seconds: 1, frequency: 440).write(to: b)
+        let library = LibraryStore(paths: paths)
+        async let first: Void = library.importFiles([a])
+        async let second: Void = library.importFiles([b])
+        _ = await (first, second)
+        XCTAssertTrue(library.ready)
+        XCTAssertNil(library.failure)
+        XCTAssertEqual(library.tracks.map(\.title), ["Amber", "Blue"])
     }
 
     func testSearchAndAlbumOrder() {
