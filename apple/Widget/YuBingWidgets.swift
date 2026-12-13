@@ -18,32 +18,6 @@ private struct YuBingWidgetProvider: TimelineProvider {
     }
 }
 
-private struct ReadingWidgetView: View {
-    @Environment(\.widgetFamily) private var family
-
-    var body: some View {
-        if family == .accessoryCircular {
-            ZStack {
-                AccessoryWidgetBackground()
-                Image(systemName: "book.fill")
-                    .font(.title2)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
-                Label("🐟🍪！", systemImage: "book.fill")
-                    .font(.headline)
-                Spacer(minLength: 0)
-                Text("继续阅读")
-                    .font(.title2.weight(.bold))
-                Text("回到上次阅读位置")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .containerBackground(.background, for: .widget)
-        }
-    }
-}
-
 private struct MusicWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
@@ -70,21 +44,6 @@ private struct MusicWidgetView: View {
     }
 }
 
-private struct ReadingWidget: Widget {
-    let kind = "YuBingReadingWidget"
-
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: YuBingWidgetProvider()) { _ in
-            ReadingWidgetView()
-                .widgetURL(URL(string: "yubing://reading"))
-        }
-        .configurationDisplayName("继续阅读")
-        .description("从主屏幕或 StandBy 返回上次阅读。")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
-        .containerBackgroundRemovable()
-    }
-}
-
 private struct MusicWidget: Widget {
     let kind = "YuBingMusicWidget"
 
@@ -103,7 +62,6 @@ private struct MusicWidget: Widget {
 @main
 struct YuBingWidgetBundle: WidgetBundle {
     var body: some Widget {
-        ReadingWidget()
         MusicWidget()
     }
 }

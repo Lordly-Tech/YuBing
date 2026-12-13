@@ -23,7 +23,7 @@ enum LegalDocument: String, Identifiable {
     }
 
     var effectiveDate: String { "2026 年 7 月 23 日" }
-    var updatedDate: String { "2026 年 7 月 23 日" }
+    var updatedDate: String { "2026 年 12 月 13 日" }
 
     var sections: [LegalDocumentSection] {
         switch self {
@@ -39,29 +39,25 @@ enum LegalDocument: String, Identifiable {
                 LegalDocumentSection(
                     title: "我们处理的信息",
                     paragraphs: [
-                        "本应用主要处理你主动导入、创建或生成的内容，这些内容只用于实现资料库、阅读、播放和同步等功能。"
+                        "本应用主要处理你主动导入、创建或生成的内容，这些内容用于在本地整理歌曲、显示歌词、播放音乐以及向已配对的 Apple Watch 传输歌曲。"
                     ],
                     bullets: [
-                        "你导入或创建的文件、照片、视频、音频、书籍、封面、歌词、书签、收藏、最近打开记录和阅读进度。",
-                        "你在播放、阅读和管理文件时产生的本地状态，例如播放进度、播放速度、循环或随机设置、睡眠定时、封面缓存和阅读统计。",
-                        "当你使用系统音乐库、相册、文件选择器或相机扫描等功能时，你主动授权并选中的内容及其必要元数据。"
+                        "你选择导入的音频、封面和歌词，以及你创建的歌单和收藏。",
+                        "播放进度、队列、最近播放记录、播放设置和封面缓存。",
+                        "通过系统文件选择器主动选中的文件及其播放所需的元数据。"
                     ]
                 ),
                 LegalDocumentSection(
                     title: "权限说明",
                     bullets: [
-                        "相机：仅在你使用扫描文档或二维码等功能时调用。",
-                        "照片：仅用于从相册选择封面或导入照片、视频。",
-                        "媒体库：仅用于扫描和导入本机音乐。",
-                        "本地网络：仅用于在同一 Wi-Fi 下接收文件。",
-                        "Apple Watch 同步：仅用于在你的 iPhone 与 Apple Watch 之间传输内容和阅读状态。"
+                        "Apple Watch 传输用于将你选中的音乐及其附带歌词发送到已配对的手表。"
                     ]
                 ),
                 LegalDocumentSection(
                     title: "本地存储与共享",
                     paragraphs: [
-                        "你导入到应用中的内容会保存在本机资料库或应用容器中，收藏、最近打开、阅读记录、封面缓存和偏好设置也会本地保存。",
-                        "当你使用同一 Wi-Fi 传输或 Apple Watch 同步时，相关文件会在你的设备之间流转，不会主动上传到我们自有服务器。"
+                        "你导入到应用中的内容会保存在本机资料库或应用容器中，歌单、收藏、最近播放记录、封面缓存和偏好设置也会本地保存。",
+                        "只有你发起 Apple Watch 传输时，选中的文件才会发送到已配对的手表。应用没有自有上传服务器。"
                     ],
                     bullets: [
                         "系统备份、iCloud 备份或你手动分享文件的行为由你自己的设备设置决定。"
@@ -77,7 +73,7 @@ enum LegalDocument: String, Identifiable {
                     title: "你的权利",
                     bullets: [
                         "你可以在系统设置中随时关闭相应权限。",
-                        "你可以在应用内删除、移动或导出你的本地文件。",
+                        "你可以在应用内删除或分享已导入的歌曲。",
                         "如果你不再使用本应用，也可以通过删除应用和相关备份来清除本机数据。"
                     ]
                 ),
@@ -101,7 +97,7 @@ enum LegalDocument: String, Identifiable {
                 LegalDocumentSection(
                     title: "服务说明",
                     paragraphs: [
-                        "本应用提供本地文件管理、阅读、音乐播放、图片/视频查看、局域网传输和 Apple Watch 同步等功能。",
+                        "本应用提供本地曲库、音乐播放、同步歌词和 Apple Watch 歌曲传输。",
                         "不同设备、系统版本和文件格式的可用性可能不同，部分功能依赖系统权限、本地文件格式或 Apple Watch 配对状态。"
                     ],
                     bullets: [
@@ -120,7 +116,7 @@ enum LegalDocument: String, Identifiable {
                 LegalDocumentSection(
                     title: "内容与数据",
                     paragraphs: [
-                        "你对自己的内容和备份负责。应用中的收藏、阅读进度、播放记录和本地设置属于本地数据，因误删、设备故障、系统异常或第三方应用行为造成的损失请自行备份。"
+                        "你对自己的内容和备份负责。应用中的歌单、收藏、播放记录和本地设置属于本地数据，因误删、设备故障、系统异常或第三方应用行为造成的损失请自行备份。"
                     ]
                 ),
                 LegalDocumentSection(

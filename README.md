@@ -9,62 +9,26 @@
   </a>
 </p>
 
-<p align="center">你的本地文件、音乐与阅读中心，全平台一张网。</p>
+<p align="center">为 iPhone、iPad、Mac 和 Apple Watch 打造的本地音乐播放器。</p>
 
 <p align="center">
   <img width="256" height="256" alt="鱼饼icon" src="https://github.com/user-attachments/assets/7b00c976-40f0-4bad-a4db-0b8cc4ba5f7f">
 </p>
 
-## 主要功能
+## 功能
 
-### 文件与阅读
+- 本地曲库提供歌曲、专辑、艺人、收藏和自建歌单，可按歌曲名、艺人或专辑搜索。
+- 从「文件」导入音频和歌词，读取封面、艺人、专辑和音质信息。无需注册账号。
+- 迷你播放器、横屏播放器、后台播放、锁屏和耳机控制、AirPlay、倍速与睡眠定时。
+- 查看接下来播放的实际顺序，将歌曲排到下一首、加入队尾、调整顺序或移除。支持随机、循环和播放状态恢复。
+- 普通同步歌词支持 LRC、YRC、内嵌歌词和翻译歌词。可点按歌词跳转，播放控件始终可用。未包含 EVA 样式和全屏天际歌词。
+- 可将歌曲从 iPhone 传到已配对的 Apple Watch，之后在手表上离线播放。系统会在后台排队传输。
 
-- 导入、搜索、排序、新建文件夹、重命名、移动、收藏、删除和系统分享。
-- 阅读 TXT、Markdown、EPUB、MOBI、AZW3、DOC、DOCX 与 PDF。
-- 支持章节、书签、阅读进度、自动翻页、亮度、边距、文本偏移和阅读时长。
-- 查看本地图片、PDF 与视频。
+## 导入音乐
 
-### 音乐
+在曲库点击「导入」，可多选 MP3、M4A、AAC、WAV、AIFF、CAF、FLAC、ALAC、DSD、DSF、DFF、APE、OGG、Opus 和 WMA。部分格式需要在本机转码后才能播放，受 DRM 保护的文件无法播放。
 
-- 管理本地歌曲、专辑和自建歌单，读取封面、艺人、专辑、音质及内嵌歌词元数据。
-- 完整播放队列、随机播放、列表循环、单曲循环、进度、音量、倍速、睡眠定时和 AirPlay。
-- 支持后台播放、锁屏信息、系统媒体控制、耳机控制和播放状态恢复。
-- iPhone 竖屏播放器，以及 iPhone、iPad 和 Mac 的自适应横屏播放器。
-
-### 同步歌词
-
-- LRC、YRC、逐字歌词、翻译歌词和无逐字时间时的模拟进度。
-- Apple Music 风格的焦点滚动、距离模糊和点击跳转。
-- 错峰歌词移动、逐字辉光、逐字抬升与长音节轻微放大。
-
-### Apple Watch
-
-- 从 iPhone 接收并离线管理音乐、图片、视频、PDF 和鱼饼书籍包。
-- 独立播放本地音乐，支持封面、歌词、队列、进度、倍速、随机与循环。
-- 小屏专用的逐字符换行、逐字辉光、逐字抬升和错峰歌词焦点。
-- 离线章节阅读、书签、自动翻页和阅读时长记录。
-
-## 运行环境
-
-- Xcode 26 或更高版本
-- iOS / iPadOS 18.0 或更高版本
-- macOS 15.0 或更高版本
-- watchOS 10.0 或更高版本
-
-## 构建
-
-1. 使用 Xcode 打开 `apple/YuBing.xcodeproj`。
-2. 为 `YuBing`、`YuBingMac` 和 `YuBingWatch` 目标选择自己的开发团队。
-3. 如果默认 Bundle Identifier 已被占用，请同时修改手机、Mac 和 Watch 标识；Watch 标识必须使用手机标识作为前缀。
-4. 选择 iPhone、iPad、Mac 或配对的 Apple Watch 设备后构建运行。
-
-工程可直接从 `apple/YuBing.xcodeproj` 打开，不要求额外安装生成工具；`apple/project.yml` 作为工程定义一并维护。
-
-## 音乐与歌词文件
-
-本地音乐支持 MP3、M4A、AAC、WAV、AIFF、CAF、FLAC、ALAC、DSD、DSF、DFF、APE、OGG、Opus 和 WMA。部分格式会在本机缓存转码后播放。
-
-歌词可以来自音频内嵌元数据，也可以与歌曲同名放置：
+音频和同名歌词可以一次导入。例如：
 
 ```text
 Song.flac
@@ -74,44 +38,16 @@ Song.tlrc
 Song.tyrc
 ```
 
-受 DRM、密码或平台账号保护的文件不能作为普通本地文件导入。
+升级后，旧版已导入的音乐和歌单会沿用原有资料库。旧版文件、阅读和图库入口已移除，升级时不会删除旧文件。在 iPhone 和 iPad 上，可以在「文件」应用的鱼饼目录查看这些文件。
 
-## Watch 传输
+## 构建
 
-`WCSession.transferFile` 由系统后台排队，不保证即时送达。Apple 模拟器不支持完整文件传输流程，请使用已配对的 iPhone 与 Apple Watch 真机验证。
+使用 Xcode 26 或更高版本打开 `apple/YuBing.xcodeproj`，为相应的 `YuBing`、`YuBingMac` 和 `YuBingWatch` 目标选择开发团队。如需修改 Bundle Identifier，Watch 标识必须使用手机标识作前缀。工程定义在 `apple/project.yml` 中维护。
 
-Watch 收到文件后会在系统临时 URL 失效前复制到自身 Documents 容器。之后的阅读和音乐播放不需要 iPhone 在线，应用也不会读取其他应用的数据。
+iOS TestFlight 工作流会构建 iPhone、iPad 和配对的 Apple Watch 版本。macOS 工作流支持无需签名的编译验证。
 
-## 项目结构
+## 致谢与许可证
 
-```text
-apple/
-├── App/                     # 应用入口
-├── Models/                  # 文件、阅读、播放与歌词模型
-├── Services/                # 本地播放、资料库、解析与传输
-├── Views/                   # 阅读、图库、专辑、播放器与歌词
-├── Components/              # 复用界面组件
-├── Design/                  # 视觉样式
-├── Resources/               # 本地化、图标、隐私清单与许可证说明
-├── Watch/                   # Apple Watch 独立应用
-├── Widget/                  # iOS 小组件扩展
-├── Config/                  # 权限、签名配置与本地签名材料
-└── project.yml              # XcodeGen 工程定义
-```
+专辑页、播放队列、迷你播放器和同步歌词由 [MeloX](https://github.com/youshen2/MeloX) 的相关实现适配而来。详细说明见 [`ThirdPartyNotices.md`](apple/Resources/ThirdPartyNotices.md)。
 
-## 致谢
-
-音乐体验参考自 [MeloX](https://github.com/youshen2/MeloX)，包括错峰焦点以及逐字辉光和抬升渲染。
-
-MeloX 上游还致谢了以下项目：
-
-- [jayfunc/BetterLyrics](https://github.com/jayfunc/BetterLyrics)：逐字歌词渲染、辉光与动画参考。
-- [WXRIW/Lyricify-Lyrics-Helper](https://github.com/WXRIW/Lyricify-Lyrics-Helper)：网易云 YRC 逐字歌词解析参考。
-- [qier222/YesPlayMusic](https://github.com/qier222/YesPlayMusic)：网易云接口与播放器实现参考。
-
-
-## 许可证
-
-鱼饼以 [GNU General Public License version 3](LICENSE) 发布。复制、修改或分发本项目时，必须依照 GPL-3.0 提供对应源代码、保留版权与许可证声明，并以兼容方式分发衍生作品。
-
-本项目按许可证原样提供，不附带任何担保。使用者应自行遵守所在地法律法规以及音乐、图书和其他内容的版权要求。
+鱼饼以 [GNU General Public License version 3](LICENSE) 发布。MeloX 上游对 BetterLyrics、Lyricify-Lyrics-Helper 和 YesPlayMusic 的致谢一并保留。

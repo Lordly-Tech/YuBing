@@ -36,10 +36,12 @@ struct YuBingApp: App {
                 .onAppear { watchTransfer.attach(readingStore: readingStore) }
                 #endif
                 .onOpenURL { url in
-                    if url.scheme == "yubing", let section = url.host.flatMap(AppSection.init(rawValue:)) {
+                    if url.scheme == "yubing" {
+                        let section = url.host.flatMap(AppSection.init(rawValue:)) ?? .music
                         NotificationCenter.default.post(name: .yuBingOpenSection, object: section)
-                    } else {
-                        store.importFiles([url])
+                    } else if url.isFileURL {
+                        player.refreshImportedLyrics(for: store.importMusicFiles([url]))
+                        NotificationCenter.default.post(name: .yuBingOpenSection, object: AppSection.music)
                     }
                 }
         }
@@ -51,5 +53,18 @@ struct YuBingApp: App {
 
     private var appLanguage: AppLanguage {
         AppLanguage(rawValue: appLanguageRaw) ?? .system
+    }
+}
+
+@MainActor
+extension AudioPlayerController {
+    func refreshImportedLyrics(for tracks: [LibraryItem]) {
+        guard !tracks.isEmpty else { return }
+        Task { [weak self] in
+            for track in tracks {
+                let metadata = await EmbeddedAudioMetadata.load(from: track.url)
+                self?.registerMetadata(metadata, for: track)
+            }
+        }
     }
 }

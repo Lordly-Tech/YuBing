@@ -295,6 +295,13 @@ enum AudioRepeatMode: String, CaseIterable, Identifiable {
         }
     }
 }
+struct QueuedAudioTrack: Identifiable, Equatable {
+    let index: Int
+    let item: LibraryItem
+
+    var id: Int { index }
+}
+
 @MainActor
 final class AudioPlayerController: ObservableObject {
     @Published private(set) var currentItem: LibraryItem?
@@ -304,6 +311,7 @@ final class AudioPlayerController: ObservableObject {
     @Published private(set) var currentTime: TimeInterval = 0
     @Published private(set) var duration: TimeInterval = 0
     @Published private(set) var queue: [LibraryItem] = []
+    @Published private(set) var upcomingQueue: [QueuedAudioTrack] = []
     @Published private(set) var currentMetadata = EmbeddedAudioMetadata.empty
     @Published private(set) var metadataByPath: [String: EmbeddedAudioMetadata] = [:]
     @Published private(set) var playbackRate: Float = 1
@@ -409,11 +417,29 @@ final class AudioPlayerController: ObservableObject {
         }
     }
 
-    func setQueue(_ items: [LibraryItem]) {
-        let filtered = items.filter { $0.kind == .music }
-        guard !filtered.isEmpty, filtered != queue else { return }
-        let selectedIndex = currentItem.flatMap { filtered.firstIndex(of: $0) } ?? 0
-        playbackQueue.replace(with: filtered, startingAt: selectedIndex)
+    func addToQueue(_ item: LibraryItem, playNext: Bool = false) {
+        guard item.kind == .music, item.url.isFileURL else { return }
+        let wasEmpty = queue.isEmpty
+        playbackQueue.insert(item, playNext: playNext)
+        syncQueueState()
+        if wasEmpty {
+            hasActivePlaybackSession = true
+            preparePlayback(for: item, startAt: 0, autoplay: false)
+        } else {
+            updateNowPlayingInfo()
+            persistSnapshot()
+        }
+    }
+
+    func removeUpcomingTrack(at index: Int) {
+        guard playbackQueue.removeUpcoming(at: index) else { return }
+        syncQueueState()
+        updateNowPlayingInfo()
+        persistSnapshot()
+    }
+
+    func moveUpcomingTrack(at index: Int, by offset: Int) {
+        guard playbackQueue.moveUpcoming(at: index, by: offset) else { return }
         syncQueueState()
         updateNowPlayingInfo()
         persistSnapshot()
@@ -630,7 +656,7 @@ final class AudioPlayerController: ObservableObject {
 
     private func restorePlaybackSnapshot() {
         guard let snapshot = persistence.load(), !snapshot.queue.isEmpty else { return }
-        playbackQueue.restore(
+        let restoredSavedTrack = playbackQueue.restore(
             items: snapshot.queue,
             currentIndex: snapshot.currentIndex,
             isShuffled: snapshot.isShuffled,
@@ -646,11 +672,15 @@ final class AudioPlayerController: ObservableObject {
         volume = min(max(snapshot.volume, 0), 1)
         engine.setPlaybackRate(playbackRate)
         engine.setVolume(volume)
-        preparePlayback(for: item, startAt: max(snapshot.progress, 0), autoplay: false)
+        let progress = restoredSavedTrack && snapshot.progress.isFinite ? max(snapshot.progress, 0) : 0
+        preparePlayback(for: item, startAt: progress, autoplay: false)
     }
 
     private func syncQueueState() {
         queue = playbackQueue.items
+        upcomingQueue = playbackQueue.upcomingIndices.map { index in
+            QueuedAudioTrack(index: index, item: playbackQueue.items[index])
+        }
         isShuffleEnabled = playbackQueue.isShuffled
     }
 
@@ -786,7 +816,7 @@ final class AudioPlayerController: ObservableObject {
             currentItem,
             metadata: currentMetadata,
             duration: duration,
-            queueIndex: playbackQueue.currentIndex,
+            queueIndex: playbackQueue.position,
             queueCount: queue.count
         )
         updateNowPlayingState()

@@ -9,7 +9,6 @@ enum NowPlayingPage: String, Hashable {
 
 struct NowPlayingView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(AppSettings.self) private var settings
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var player: AudioPlayerController
@@ -22,7 +21,6 @@ struct NowPlayingView: View {
 
     @AppStorage("yubing.player.rememberedPage") private var rememberedPage = NowPlayingPage.artwork.rawValue
     @State private var page = NowPlayingPage.artwork
-    @State private var showsLyricsControls = true
     @State private var showsSleepTimer = false
     @State private var highlightedLyricID: LyricLine.ID?
     @Namespace private var pageArtworkNamespace
@@ -56,7 +54,6 @@ struct NowPlayingView: View {
                 if proxy.size.width > proxy.size.height {
                     NowPlayingLandscapeView(
                         page: $page,
-                        showsLyricsControls: $showsLyricsControls,
                         showsSleepTimer: $showsSleepTimer,
                         song: song,
                         lyrics: lyrics,
@@ -83,11 +80,6 @@ struct NowPlayingView: View {
         .ignoresSafeArea(.container, edges: .all)
         .onAppear {
             page = NowPlayingPage(rawValue: rememberedPage) ?? .artwork
-            if let queueItems {
-                player.setQueue(queueItems)
-            } else if player.queue.isEmpty {
-                player.setQueue(localTracks)
-            }
             if player.currentItem != startingItem {
                 player.play(startingItem, in: queueItems ?? localTracks)
             }
@@ -99,9 +91,6 @@ struct NowPlayingView: View {
             await synchronizeHighlightedLyric()
         }
         .onChange(of: page) { _, newPage in
-            if newPage != .lyrics {
-                showsLyricsControls = true
-            }
             rememberedPage = (
                 newPage == .details ? NowPlayingPage.artwork : newPage
             ).rawValue
@@ -157,21 +146,10 @@ struct NowPlayingView: View {
             dismissalHandle
                 .padding(.top, max(topSafeInset + 4, 18))
 
-            if usesExpandedAppleMusicLyricsLayout {
-                pageContent
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(alignment: .bottom) {
-                        portraitPlayerControls
-                            .opacity(hidesLyricsControls ? 0 : 1)
-                            .allowsHitTesting(!hidesLyricsControls)
-                            .accessibilityHidden(hidesLyricsControls)
-                    }
-            } else {
-                pageContent
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            pageContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                portraitPlayerControls
-            }
+            portraitPlayerControls
         }
         .padding(.horizontal, 28)
         .padding(.bottom, max(bottomSafeInset + 4, 12))
@@ -184,14 +162,6 @@ struct NowPlayingView: View {
             NowPlayingVolumeControl()
             NowPlayingPageSelector(page: $page)
         }
-    }
-
-    private var hidesLyricsControls: Bool {
-        page == .lyrics && !showsLyricsControls
-    }
-
-    private var usesExpandedAppleMusicLyricsLayout: Bool {
-        page == .lyrics
     }
 
     private var dismissalHandle: some View {
@@ -240,17 +210,10 @@ struct NowPlayingView: View {
                 untimedText: player.currentMetadata.lyrics?.untimedText,
                 errorMessage: lyricError,
                 highlightedLyricID: highlightedLyricID,
-                isInterfaceHidden: hidesLyricsControls,
                 artworkNamespace: pageArtworkNamespace,
                 showsSleepTimer: $showsSleepTimer,
-                onToggleInterface: toggleLyricsControls,
                 onShowDetails: showDetails
             )
-            .accessibilityAction(
-                named: showsLyricsControls ? "隐藏播放器控制" : "显示播放器控制"
-            ) {
-                toggleLyricsControls()
-            }
             .transition(.opacity)
         case .queue:
             NowPlayingQueuePage()
@@ -329,11 +292,6 @@ struct NowPlayingView: View {
         }
     }
 
-    private func toggleLyricsControls() {
-        withAnimation(accessibilityReduceMotion ? nil : .smooth(duration: 0.3)) {
-            showsLyricsControls.toggle()
-        }
-    }
 }
 
 private struct LocalLyricSynchronizationTrigger: Hashable {

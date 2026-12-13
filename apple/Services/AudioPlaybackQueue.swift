@@ -72,25 +72,88 @@ struct AudioPlaybackQueue {
         shuffledOrder
     }
 
+    var position: Int { isShuffled ? shuffledPosition : currentIndex }
+
+    var upcomingIndices: [Int] {
+        let order = isShuffled ? shuffledOrder : Array(items.indices)
+        return Array(order.dropFirst(position + 1))
+    }
+
+    /// Returns whether the saved song survived, so a replacement starts at zero.
     mutating func restore(
         items: [LibraryItem],
         currentIndex: Int,
         isShuffled: Bool,
         shuffledOrder: [Int]
-    ) {
-        self.items = items.filter { $0.kind == .music && FileManager.default.fileExists(atPath: $0.url.path) }
-        self.currentIndex = self.items.isEmpty ? 0 : min(max(currentIndex, 0), self.items.count - 1)
+    ) -> Bool {
+        let retained = items.indices.filter { index in
+            let item = items[index]
+            return item.kind == .music && item.url.isFileURL && FileManager.default.fileExists(atPath: item.url.path)
+        }
+        let remapped = Dictionary(uniqueKeysWithValues: retained.enumerated().map { ($0.element, $0.offset) })
+        self.items = retained.map { items[$0] }
         self.isShuffled = isShuffled
 
-        if isShuffled, isValidShuffleOrder(shuffledOrder) {
-            self.shuffledOrder = shuffledOrder
-            shuffledPosition = shuffledOrder.firstIndex(of: self.currentIndex) ?? 0
+        let isValidSavedOrder = shuffledOrder.count == items.count && Set(shuffledOrder) == Set(items.indices)
+        let savedOrder = isShuffled && isValidSavedOrder ? shuffledOrder : Array(items.indices)
+        let oldPosition = savedOrder.firstIndex(of: currentIndex)
+        let nextIndex = oldPosition.flatMap { position in
+            savedOrder.dropFirst(position + 1).compactMap { remapped[$0] }.first
+        }
+        let previousIndex = oldPosition.flatMap { position in
+            savedOrder.prefix(position).reversed().compactMap { remapped[$0] }.first
+        }
+        self.currentIndex = remapped[currentIndex] ?? nextIndex ?? previousIndex ?? 0
+
+        if isShuffled, isValidSavedOrder {
+            self.shuffledOrder = shuffledOrder.compactMap { remapped[$0] }
+            shuffledPosition = self.shuffledOrder.firstIndex(of: self.currentIndex) ?? 0
         } else if isShuffled {
             rebuildShuffleOrder()
         } else {
             self.shuffledOrder = []
             shuffledPosition = 0
         }
+        return remapped[currentIndex] != nil
+    }
+
+    mutating func insert(_ item: LibraryItem, playNext: Bool) {
+        guard item.kind == .music else { return }
+        if isShuffled {
+            let newIndex = items.count
+            items.append(item)
+            let position = playNext ? min(shuffledPosition + 1, shuffledOrder.count) : shuffledOrder.count
+            shuffledOrder.insert(newIndex, at: position)
+        } else {
+            let index = playNext ? min(currentIndex + 1, items.count) : items.count
+            items.insert(item, at: index)
+        }
+    }
+
+    mutating func removeUpcoming(at index: Int) -> Bool {
+        guard let position = upcomingIndices.firstIndex(of: index) else { return false }
+        items.remove(at: index)
+        if index < currentIndex { currentIndex -= 1 }
+        if isShuffled {
+            shuffledOrder.remove(at: shuffledPosition + position + 1)
+            shuffledOrder = shuffledOrder.map { $0 > index ? $0 - 1 : $0 }
+        }
+        return true
+    }
+
+    mutating func moveUpcoming(at index: Int, by offset: Int) -> Bool {
+        let upcoming = upcomingIndices
+        guard let position = upcoming.firstIndex(of: index),
+              upcoming.indices.contains(position + offset), offset != 0 else { return false }
+        if isShuffled {
+            let source = shuffledPosition + position + 1
+            let track = shuffledOrder.remove(at: source)
+            shuffledOrder.insert(track, at: source + offset)
+        } else {
+            let track = items.remove(at: index)
+            items.insert(track, at: index + offset)
+        }
+        return true
     }
 
     mutating func replace(with items: [LibraryItem], startingAt index: Int) {
@@ -117,7 +180,6 @@ struct AudioPlaybackQueue {
     mutating func move(by offset: Int, wraps: Bool) -> Bool {
         let order = isShuffled ? shuffledOrder : Array(items.indices)
         guard !order.isEmpty else { return false }
-        let position = isShuffled ? shuffledPosition : currentIndex
         var destination = position + offset
 
         if order.indices.contains(destination) {
@@ -166,9 +228,6 @@ struct AudioPlaybackQueue {
         }
     }
 
-    private func isValidShuffleOrder(_ order: [Int]) -> Bool {
-        order.count == items.count && Set(order) == Set(items.indices)
-    }
 }
 
 @MainActor

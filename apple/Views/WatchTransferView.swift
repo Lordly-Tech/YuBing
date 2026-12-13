@@ -9,7 +9,7 @@ struct WatchTransferView: View {
 
     private var compatibleItems: [LibraryItem] {
         store.items
-            .filter { !$0.isDirectory && $0.isWatchCompatible }
+            .filter { $0.kind == .music }
             .filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
             .sorted(by: .date)
     }
@@ -45,7 +45,7 @@ struct WatchTransferView: View {
                     ContentUnavailableView(
                         "没有兼容文件",
                         systemImage: "applewatch",
-                        description: Text("支持 TXT、EPUB、MOBI、AZW3、DOC、DOCX、PDF、图片与影音文件。")
+                        description: Text("从文件导入音乐后，可将歌曲传到手表。")
                     )
                 } else {
                     ForEach(compatibleItems) { item in
@@ -67,9 +67,9 @@ struct WatchTransferView: View {
                 }
             }
 
-            if !transfer.watchItems.isEmpty {
+            if transfer.watchItems.contains(where: { $0.kind == LibraryKind.music.rawValue }) {
                 Section("手表上的资料库") {
-                    ForEach(transfer.watchItems) { item in
+                    ForEach(transfer.watchItems.filter { $0.kind == LibraryKind.music.rawValue }) { item in
                         HStack {
                             Image(systemName: symbol(for: item.kind))
                                 .foregroundStyle(.secondary)

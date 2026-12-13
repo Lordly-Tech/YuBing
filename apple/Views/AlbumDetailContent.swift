@@ -26,14 +26,14 @@ struct AlbumDetailContent: View {
                         title: album.title,
                         subtitle: album.artist,
                         metadataText: metadataText,
-                        tracks: album.tracks,
+                        tracks: tracks,
                         isSaved: isSaved,
                         onToggleSaved: toggleSaved
                     )
 
                     MusicCollectionTrackContent(
                         tracks: filteredTracks,
-                        queue: album.tracks,
+                        queue: tracks,
                         addToPlaylistItem: $addToPlaylistItem
                     )
                 }
@@ -100,7 +100,7 @@ struct MusicCollectionTrackContent: View {
                     ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
                         HStack(spacing: 4) {
                             Button {
-                                if player.currentItem == track {
+                                if player.currentItem?.id == track.id, player.queue == queue {
                                     player.togglePlayback()
                                 } else {
                                     player.play(track, in: queue)
@@ -122,30 +122,11 @@ struct MusicCollectionTrackContent: View {
                             }
 
                             Menu {
-                                Button {
-                                    store.toggleFavorite(track)
-                                } label: {
-                                    Label(
-                                        store.isFavorite(track) ? "取消收藏" : "收藏歌曲",
-                                        systemImage: store.isFavorite(track) ? "star.slash" : "star"
-                                    )
-                                }
-
-                                Button {
-                                    addToPlaylistItem = track
-                                } label: {
-                                    Label("添加到歌单", systemImage: "text.badge.plus")
-                                }
-
-                                ShareLink(item: track.url) {
-                                    Label("分享", systemImage: "square.and.arrow.up")
-                                }
-
-                                Button(role: .destructive) {
-                                    deletingTrack = track
-                                } label: {
-                                    Label("删除歌曲", systemImage: "trash")
-                                }
+                                LocalTrackContextActions(
+                                    item: track,
+                                    addToPlaylistItem: $addToPlaylistItem,
+                                    onDelete: { deletingTrack = track }
+                                )
                             } label: {
                                 Image(systemName: "ellipsis")
                                     .font(.body.weight(.semibold))
@@ -157,7 +138,7 @@ struct MusicCollectionTrackContent: View {
                         .padding(.leading, 20)
                         .padding(.trailing, 8)
                         .background(
-                            player.currentItem == track
+                            player.currentItem?.id == track.id
                                 ? Color.primary.opacity(0.10)
                                 : .clear
                         )

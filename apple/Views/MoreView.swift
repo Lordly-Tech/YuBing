@@ -1,20 +1,9 @@
 import SwiftUI
 
-#if os(iOS)
-import MediaPlayer
-import UIKit
-#endif
-
 struct MoreView: View {
     @EnvironmentObject private var store: LibraryStore
-    @EnvironmentObject private var wifiTransfer: WiFiTransferService
     @Environment(AppSettings.self) private var settings
-    @State private var showsWiFiTransfer = false
     @AppStorage(AppLocalization.preferenceKey) private var appLanguageRaw = AppLanguage.system.rawValue
-
-    #if os(iOS)
-    @State private var musicAuthorization = MPMediaLibrary.authorizationStatus()
-    #endif
 
     var body: some View {
         List {
@@ -24,41 +13,22 @@ struct MoreView: View {
             languageSection
             appearanceSection
             librarySection
-            permissionSection
             legalSection
         }
         .navigationTitle("更多")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.large)
         #endif
-        #if os(iOS)
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                musicAuthorization = MPMediaLibrary.authorizationStatus()
-            }
-        }
-        #endif
-        .sheet(isPresented: $showsWiFiTransfer) {
-            WiFiTransferPanel()
-                .environmentObject(wifiTransfer)
-        }
     }
 
-    @Environment(\.scenePhase) private var scenePhase
-
+    @ViewBuilder
     private var featuresSection: some View {
         Section("功能") {
-            Button {
-                showsWiFiTransfer = true
+            NavigationLink {
+                LyricsEffectsSettingsView()
             } label: {
-                MoreButtonRow(
-                    title: "Wi-Fi 传输",
-                    systemImage: "wifi",
-                    tint: .blue
-                )
+                MoreRowLabel(title: "歌词效果", systemImage: "quote.bubble", tint: .pink)
             }
-            .buttonStyle(.plain)
-
             #if os(iOS)
             NavigationLink {
                 WatchTransferView()
@@ -81,7 +51,7 @@ struct MoreView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("鱼饼")
                         .font(.title3.weight(.bold))
-                    Text("阅读与媒体资料库")
+                    Text("本地音乐")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Text(versionString)
@@ -136,7 +106,7 @@ struct MoreView: View {
             }
 
             LabeledContent {
-                Text("\(store.items.filter { !$0.isDirectory }.count)")
+                Text("\(store.items(of: .music).count)")
                     .foregroundStyle(.secondary)
             } label: {
                 MoreRowLabel(title: "资料库项目", systemImage: "tray.full", tint: .green)
@@ -168,24 +138,6 @@ struct MoreView: View {
         }
     }
 
-    @ViewBuilder
-    private var permissionSection: some View {
-        #if os(iOS)
-        Section("权限") {
-            Button(action: openSystemSettings) {
-                MoreButtonRow(
-                    title: "系统音乐库",
-                    subtitle: AppLocalization.string("打开系统设置"),
-                    systemImage: "music.note.house",
-                    tint: .pink,
-                    value: musicAuthorizationTitle
-                )
-            }
-            .buttonStyle(.plain)
-        }
-        #endif
-    }
-
     private var legalSection: some View {
         Section("法律信息") {
             NavigationLink {
@@ -210,29 +162,6 @@ struct MoreView: View {
                 )
             }
         }
-    }
-
-    #if os(iOS)
-    private var musicAuthorizationTitle: String {
-        switch musicAuthorization {
-        case .authorized: AppLocalization.string("已允许")
-        case .denied: AppLocalization.string("已拒绝")
-        case .restricted: AppLocalization.string("受限制")
-        case .notDetermined: AppLocalization.string("未询问")
-        @unknown default: AppLocalization.string("未知")
-        }
-    }
-
-    private func openSystemSettings() {
-        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-        UIApplication.shared.open(url)
-    }
-    #endif
-
-    private var lyricsEffectsSummary: String {
-        settings.lyricsWordByWord
-            ? AppLocalization.string("已开启")
-            : AppLocalization.string("已关闭")
     }
 
     private var versionString: String {

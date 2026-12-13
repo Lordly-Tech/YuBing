@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct LocalAlbumDetailView: View {
+    @EnvironmentObject private var store: LibraryStore
     @Environment(\.colorScheme) private var systemColorScheme
     let album: MusicAlbum
 
@@ -9,10 +10,15 @@ struct LocalAlbumDetailView: View {
     @State private var artworkPalette: ArtworkDetailPalette?
     @State private var blurredBackdropImage: CGImage?
 
+    private var tracks: [LibraryItem] {
+        let available = Set(store.items(of: .music).map(\.id))
+        return album.tracks.filter { available.contains($0.id) }
+    }
+
     var body: some View {
         AlbumDetailContent(
             album: album,
-            tracks: album.tracks,
+            tracks: tracks,
             palette: resolvedPalette,
             blurredBackdropImage: blurredBackdropImage,
             searchQuery: searchQuery,

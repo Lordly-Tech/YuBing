@@ -1,3 +1,4 @@
+import Combine
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -19,102 +20,131 @@ struct MusicAlbum: Identifiable {
             .joined(separator: " · ")
     }
 }
+private enum MusicLibraryPage: String, CaseIterable, Identifiable {
+    case all, songs, albums, artists, playlists
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .all: "总览"
+        case .songs: "歌曲"
+        case .albums: "专辑"
+        case .artists: "艺人"
+        case .playlists: "歌单"
+        }
+    }
+}
+
+private enum LocalSongOrder: String, CaseIterable, Identifiable {
+    case title, artist, recentlyModified
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .title: "名称"
+        case .artist: "艺人"
+        case .recentlyModified: "最近修改"
+        }
+    }
+}
+
+private struct LocalMusicArtist: Identifiable {
+    let id: String
+    let name: String
+    let artworkData: Data?
+    let tracks: [LibraryItem]
+}
+
+private struct LocalAlbumKey: Hashable {
+    let title: String
+    let artist: String
+
+    var id: String { "\(title.utf8.count):\(title)\(artist)" }
+}
+
 struct MusicLibraryView: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var player: AudioPlayerController
+    @Environment(\.locale) private var locale
+    @AppStorage("yubing.music.library.songOrder") private var songOrder = LocalSongOrder.title
+    @State private var page: MusicLibraryPage = .all
     @State private var query = ""
     @State private var showsCreatePlaylist = false
     @State private var newPlaylistName = ""
     @State private var addToPlaylistItem: LibraryItem?
     @State private var deletingTrack: LibraryItem?
+    @State private var audioTracks: [LibraryItem] = []
+    @State private var catalogMetadata: [String: EmbeddedAudioMetadata] = [:]
+    @State private var displayedTracks: [LibraryItem] = []
+    @State private var displayedAlbums: [MusicAlbum] = []
+    @State private var displayedArtists: [LocalMusicArtist] = []
 
-    private var audioTracks: [LibraryItem] {
-        store.items(of: .music).sorted(by: .name)
-    }
+    var onImport: (() -> Void)? = nil
 
-    private var filteredTracks: [LibraryItem] {
-        audioTracks.filter { item in
-            guard !query.isEmpty else { return true }
-            let metadata = player.metadataByPath[item.relativePath]
-            return [item.displayName, metadata?.title, metadata?.artist, metadata?.album]
-                .compactMap { $0 }
-                .contains { $0.localizedCaseInsensitiveContains(query) }
-        }
-    }
-
-    private var albums: [MusicAlbum] {
-        var grouped: [String: [LibraryItem]] = [:]
-        for track in filteredTracks {
-            guard let metadata = player.metadataByPath[track.relativePath],
-                  let albumTitle = musicCleaned(metadata.album) else { continue }
-            let artist = musicCleaned(metadata.albumArtist)
-                ?? musicCleaned(metadata.artist)
-                ?? AppLocalization.string("未知艺人")
-            grouped["\(albumTitle)|\(artist)", default: []].append(track)
-        }
-
-        return grouped.compactMap { key, tracks in
-            guard let first = tracks.first,
-                  let metadata = player.metadataByPath[first.relativePath],
-                  let title = musicCleaned(metadata.album) else { return nil }
-            return MusicAlbum(
-                id: key,
-                title: title,
-                artist: musicCleaned(metadata.albumArtist)
-                    ?? musicCleaned(metadata.artist)
-                    ?? AppLocalization.string("未知艺人"),
-                year: musicCleaned(metadata.year),
-                genre: musicCleaned(metadata.genre),
-                artworkData: metadata.artworkData,
-                tracks: tracks.sorted(byMusicMetadataFrom: player.metadataByPath)
-            )
-        }
-        .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-    }
+    private let artworkColumns = [GridItem(.adaptive(minimum: 132, maximum: 250), spacing: 15, alignment: .top)]
 
     var body: some View {
-        Group {
-            if audioTracks.isEmpty {
-                ContentUnavailablePanel(
-                    title: "还没有音乐",
-                    message: "支持 MP3、FLAC、WAV、AAC、AIFF、M4A、DSD、DSF、APE、OGG、Opus 与 WMA。请从首页添加音乐。",
-                    symbol: "music.note.list",
-                    action: nil
-                )
-            } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 28) {
-                        libraryHeader
-                        playlistSection
-                        if !albums.isEmpty { albumSection }
-                        trackSection
+        let playlists = page == .all || page == .playlists ? matchingPlaylists : []
+        VStack(spacing: 0) {
+            categoryPicker
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 26) {
+                    switch page {
+                    case .all:
+                        overview(tracks: displayedTracks, albums: displayedAlbums, artists: displayedArtists, playlists: playlists)
+                    case .songs:
+                        songsPage(tracks: displayedTracks)
+                    case .albums:
+                        if displayedAlbums.isEmpty { emptyResults("暂无专辑", symbol: "square.stack") }
+                        else { albumGrid(displayedAlbums) }
+                    case .artists:
+                        if displayedArtists.isEmpty { emptyResults("暂无艺人", symbol: "person.2") }
+                        else { artistGrid(displayedArtists) }
+                    case .playlists:
+                        playlistPage(playlists)
                     }
-                    .frame(maxWidth: YuBingMetrics.contentMaxWidth, alignment: .leading)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 20)
-                    .padding(.bottom, 84)
-                    .frame(maxWidth: .infinity)
+                }
+                .frame(maxWidth: YuBingMetrics.contentMaxWidth, alignment: .leading)
+                .padding(.horizontal, 18)
+                .padding(.top, 16)
+                .padding(.bottom, 92)
+                .frame(maxWidth: .infinity)
+            }
+            .defaultScrollAnchor(.top)
+            .id(page)
+        }
+        .navigationTitle("本地音乐")
+        .searchable(text: $query, prompt: "搜索歌曲、艺人或专辑")
+        .toolbar {
+            if let onImport {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: onImport) { Label("添加音乐", systemImage: "plus") }
                 }
             }
         }
-        .navigationTitle("音乐")
-        .searchable(text: $query, prompt: "搜索歌曲、艺人或专辑")
-        .task(id: audioTracks.map(\.relativePath).joined(separator: "|")) {
+        .onReceive(store.$items) { items in
+            let visibleTracks = items.filter { $0.kind == .music && $0.url.isFileURL }
+            if audioTracks != visibleTracks { audioTracks = visibleTracks }
+        }
+        .onReceive(player.$metadataByPath.throttle(for: .milliseconds(250), scheduler: RunLoop.main, latest: true)) {
+            catalogMetadata = $0
+            refreshCatalog()
+        }
+        .onChange(of: audioTracks, initial: true) { refreshCatalog() }
+        .onChange(of: query) { refreshCatalog() }
+        .onChange(of: songOrder) { refreshCatalog() }
+        .task(id: audioTracks) {
             for track in audioTracks where player.metadataByPath[track.relativePath] == nil {
+                guard !Task.isCancelled else { return }
                 _ = await player.loadMetadata(for: track)
             }
         }
-        #if os(iOS)
-        .task { _ = await SystemMusicLibraryAccess.requestAuthorizationIfNeeded() }
-        #endif
         .sheet(item: $addToPlaylistItem) { item in
             AddToLocalPlaylistSheet(item: item)
         }
-        .confirmationDialog(
-            deleteTrackDialogTitle,
-            isPresented: deleteTrackPresented,
-            titleVisibility: .visible
-        ) {
+        .confirmationDialog(deleteTrackDialogTitle, isPresented: deleteTrackPresented, titleVisibility: .visible) {
             Button("删除", role: .destructive) {
                 if let deletingTrack { store.delete(deletingTrack) }
                 deletingTrack = nil
@@ -130,146 +160,420 @@ struct MusicLibraryView: View {
                 store.createMusicPlaylist(named: newPlaylistName)
                 newPlaylistName = ""
             }
+            .disabled(musicCleaned(newPlaylistName) == nil)
         } message: {
             Text("创建一个本地音乐歌单。")
         }
     }
 
-    private var deleteTrackPresented: Binding<Bool> {
-        Binding(
-            get: { deletingTrack != nil },
-            set: { if !$0 { deletingTrack = nil } }
-        )
+    private var categoryPicker: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(MusicLibraryPage.allCases) { category in
+                    Button { page = category } label: {
+                        Text(category.title)
+                            .font(.subheadline.weight(.semibold))
+                            .fixedSize()
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 42)
+                            .foregroundStyle(page == category ? Color.white : Color.primary)
+                            .background(page == category ? Color.accentColor : Color.primary.opacity(0.06), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(page == category ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 18)
+        }
+        .scrollIndicators(.hidden)
+        .padding(.vertical, 6)
+        .background(.bar)
     }
 
-    private var deleteTrackDialogTitle: String {
+    @ViewBuilder
+    private func overview(
+        tracks: [LibraryItem], albums: [MusicAlbum], artists: [LocalMusicArtist], playlists: [MusicPlaylist]
+    ) -> some View {
+        if audioTracks.isEmpty && !isSearching {
+            ContentUnavailableView {
+                Label("还没有音乐", systemImage: "music.note.list")
+            } description: {
+                Text("支持 MP3、FLAC、WAV、AAC、AIFF、M4A、DSD、DSF、APE、OGG、Opus 与 WMA。")
+            } actions: {
+                if let onImport {
+                    Button(action: onImport) { Label("添加音乐", systemImage: "plus") }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 280)
+        } else if isSearching {
+            if tracks.isEmpty && albums.isEmpty && artists.isEmpty && playlists.isEmpty {
+                ContentUnavailableView.search(text: query)
+            }
+            if !tracks.isEmpty {
+                collectionSection(.songs, count: tracks.count) { trackList(Array(tracks.prefix(8)), queue: tracks) }
+            }
+            if !albums.isEmpty { collectionSection(.albums, count: albums.count) { albumGrid(Array(albums.prefix(6))) } }
+            if !artists.isEmpty { collectionSection(.artists, count: artists.count) { artistGrid(Array(artists.prefix(6))) } }
+            if !playlists.isEmpty { collectionSection(.playlists, count: playlists.count) { playlistGrid(Array(playlists.prefix(6))) } }
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(AppLocalization.format("%@ 首歌曲 · %@ 张专辑", tracks.count.formatted(), albums.count.formatted()))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                playbackActions(tracks)
+            }
+
+            let recent = Array(store.recents.lazy.filter { $0.kind == .music && $0.url.isFileURL }.prefix(5))
+            if !recent.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("最近打开").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    trackList(recent, queue: recent)
+                }
+            }
+            if !playlists.isEmpty { collectionSection(.playlists, count: playlists.count) { playlistGrid(Array(playlists.prefix(6))) } }
+            if !albums.isEmpty { collectionSection(.albums, count: albums.count) { albumGrid(Array(albums.prefix(6))) } }
+            if !artists.isEmpty { collectionSection(.artists, count: artists.count) { artistGrid(Array(artists.prefix(6))) } }
+            if !tracks.isEmpty { collectionSection(.songs, count: tracks.count) { trackList(Array(tracks.prefix(8)), queue: tracks) } }
+        }
+    }
+
+    private func collectionSection<Content: View>(
+        _ destination: MusicLibraryPage, count: Int, @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { page = destination } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Text(destination.title).font(.title2.bold())
+                    Text(count.formatted()).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    Spacer()
+                    Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                }
+                .frame(minHeight: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+
+    @ViewBuilder
+    private func songsPage(tracks: [LibraryItem]) -> some View {
+        if tracks.isEmpty {
+            emptyResults("暂无歌曲", symbol: "music.note.list")
+        } else {
+            HStack {
+                playbackActions(tracks)
+                Spacer(minLength: 0)
+                Menu {
+                    Picker("排序", selection: $songOrder) {
+                        ForEach(LocalSongOrder.allCases) { order in Text(order.title).tag(order) }
+                    }
+                } label: {
+                    Label("排序", systemImage: "arrow.up.arrow.down")
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 40, minHeight: 40)
+                }
+                .menuStyle(.borderlessButton)
+            }
+            trackList(tracks, queue: tracks)
+        }
+    }
+
+    private func playbackActions(_ tracks: [LibraryItem]) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                playButton(tracks)
+                shuffleButton(tracks)
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                playButton(tracks)
+                shuffleButton(tracks)
+            }
+        }
+    }
+
+    private func playButton(_ tracks: [LibraryItem]) -> some View {
+        Button {
+            play(tracks.first, in: tracks, shuffled: false)
+        } label: { Label("播放全部", systemImage: "play.fill") }
+            .buttonStyle(.borderedProminent)
+    }
+
+    private func shuffleButton(_ tracks: [LibraryItem]) -> some View {
+        Button {
+            play(tracks.randomElement(), in: tracks, shuffled: true)
+        } label: { Label("随机播放", systemImage: "shuffle") }
+            .buttonStyle(.bordered)
+    }
+
+    private func play(_ track: LibraryItem?, in tracks: [LibraryItem], shuffled: Bool? = nil) {
+        guard let track else { return }
+        if let shuffled, shuffled != player.isShuffleEnabled { player.toggleShuffle() }
+        if shuffled == nil, player.currentItem?.id == track.id, player.queue == tracks {
+            player.togglePlayback()
+        } else {
+            player.play(track, in: tracks)
+        }
+        store.markOpened(track)
+    }
+
+    private func trackList(_ tracks: [LibraryItem], queue: [LibraryItem]) -> some View {
+        LazyVStack(spacing: 0) {
+            ForEach(tracks) { item in
+                HStack(spacing: 6) {
+                    Button { play(item, in: queue) } label: {
+                        LocalTrackRow(item: item, showsArtwork: true)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu { trackActions(item) }
+
+                    Menu { trackActions(item) } label: {
+                        Label("更多", systemImage: "ellipsis")
+                            .labelStyle(.iconOnly)
+                            .font(.body.weight(.semibold))
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .menuStyle(.borderlessButton)
+                }
+                if item.id != tracks.last?.id { Divider().padding(.leading, 62) }
+            }
+        }
+    }
+
+    private func trackActions(_ item: LibraryItem) -> some View {
+        LocalTrackContextActions(item: item, addToPlaylistItem: $addToPlaylistItem, onDelete: { deletingTrack = item })
+    }
+
+    private func albumGrid(_ albums: [MusicAlbum]) -> some View {
+        LazyVGrid(columns: artworkColumns, alignment: .leading, spacing: 18) {
+            ForEach(albums) { album in
+                NavigationLink {
+                    LocalAlbumDetailView(album: album)
+                } label: {
+                    LocalCollectionCard(
+                        title: album.title, subtitle: album.artist, artworkData: album.artworkData, symbol: "square.stack.fill"
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func artistGrid(_ artists: [LocalMusicArtist]) -> some View {
+        LazyVGrid(columns: artworkColumns, alignment: .leading, spacing: 18) {
+            ForEach(artists) { artist in
+                NavigationLink {
+                    LocalArtistDetailView(artist: artist)
+                } label: {
+                    LocalCollectionCard(
+                        title: artist.name,
+                        subtitle: AppLocalization.format("%@ 首歌曲", artist.tracks.count.formatted()),
+                        artworkData: artist.artworkData,
+                        symbol: "person.crop.circle.fill"
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func playlistPage(_ playlists: [MusicPlaylist]) -> some View {
+        Button { showsCreatePlaylist = true } label: {
+            Label("新建歌单", systemImage: "plus")
+        }
+        .buttonStyle(.bordered)
+        if playlists.isEmpty { ContentUnavailableView.search(text: query) }
+        else { playlistGrid(playlists) }
+    }
+
+    private func playlistGrid(_ playlists: [MusicPlaylist]) -> some View {
+        LazyVGrid(columns: artworkColumns, alignment: .leading, spacing: 18) {
+            ForEach(playlists) { playlist in
+                NavigationLink {
+                    LocalPlaylistDetailView(playlist: playlist)
+                } label: {
+                    LocalPlaylistCard(playlist: playlist)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func emptyResults(_ title: LocalizedStringKey, symbol: String) -> some View {
+        if isSearching { ContentUnavailableView.search(text: query) }
+        else { ContentUnavailableView(title, systemImage: symbol).frame(maxWidth: .infinity, minHeight: 210) }
+    }
+
+    private var isSearching: Bool { musicCleaned(query) != nil }
+
+    private var matchingPlaylists: [MusicPlaylist] {
+        store.orderedMusicPlaylists.filter { !isSearching || matches([store.displayName(for: $0)]) }
+    }
+
+    private func sortedTracks() -> [LibraryItem] {
+        audioTracks.sorted { left, right in
+            let leftMetadata = catalogMetadata[left.id]
+            let rightMetadata = catalogMetadata[right.id]
+            if songOrder == .recentlyModified, left.modifiedAt != right.modifiedAt {
+                return left.modifiedAt > right.modifiedAt
+            }
+            if songOrder == .artist {
+                let comparison = (musicCleaned(leftMetadata?.artist) ?? "").localizedStandardCompare(musicCleaned(rightMetadata?.artist) ?? "")
+                if comparison != .orderedSame { return comparison == .orderedAscending }
+            }
+            let titleComparison = (musicCleaned(leftMetadata?.title) ?? left.displayName)
+                .localizedStandardCompare(musicCleaned(rightMetadata?.title) ?? right.displayName)
+            if titleComparison != .orderedSame { return titleComparison == .orderedAscending }
+            return left.id.localizedStandardCompare(right.id) == .orderedAscending
+        }
+    }
+
+    private func matchesTrack(_ item: LibraryItem) -> Bool {
+        guard isSearching else { return true }
+        let metadata = catalogMetadata[item.id]
+        return matches([item.displayName, metadata?.title, metadata?.artist, metadata?.albumArtist, metadata?.album])
+    }
+
+    private func matches(_ fields: [String?]) -> Bool {
+        let values = fields.compactMap(musicCleaned)
+        return query.split(whereSeparator: \.isWhitespace).allSatisfy { term in
+            values.contains { $0.range(of: String(term), options: [.caseInsensitive, .diacriticInsensitive], locale: locale) != nil }
+        }
+    }
+
+    private func normalized(_ value: String) -> String {
+        value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: locale)
+    }
+
+    private func albumKey(for item: LibraryItem) -> LocalAlbumKey? {
+        guard let metadata = catalogMetadata[item.id], let title = musicCleaned(metadata.album) else { return nil }
+        return LocalAlbumKey(title: normalized(title), artist: normalized(albumArtist(for: metadata)))
+    }
+
+    private func albumArtist(for metadata: EmbeddedAudioMetadata) -> String {
+        musicCleaned(metadata.albumArtist) ?? musicCleaned(metadata.artist) ?? AppLocalization.string("未知艺人")
+    }
+
+    private func refreshCatalog() {
+        let sorted = sortedTracks()
+        displayedTracks = sorted.filter(matchesTrack)
+        displayedAlbums = albums(from: sorted)
+        displayedArtists = artists(from: sorted)
+    }
+
+    private func albums(from tracks: [LibraryItem]) -> [MusicAlbum] {
+        var groups: [LocalAlbumKey: [LibraryItem]] = [:]
+        for track in tracks {
+            if let key = albumKey(for: track) { groups[key, default: []].append(track) }
+        }
+        return groups.compactMap { key, group -> MusicAlbum? in
+            let sorted = group.sorted(byMusicMetadataFrom: catalogMetadata)
+            guard let first = sorted.first,
+                  let metadata = catalogMetadata[first.id],
+                  let title = musicCleaned(metadata.album) else { return nil }
+            let artist = albumArtist(for: metadata)
+            guard !isSearching || matches([title, artist]) || group.contains(where: matchesTrack) else { return nil }
+            return MusicAlbum(
+                id: key.id, title: title, artist: artist,
+                year: musicCleaned(metadata.year), genre: musicCleaned(metadata.genre),
+                artworkData: sorted.lazy.compactMap { catalogMetadata[$0.id]?.artworkData }.first,
+                tracks: sorted
+            )
+        }
+        .sorted {
+            let comparison = $0.title.localizedStandardCompare($1.title)
+            if comparison == .orderedSame { return $0.artist.localizedStandardCompare($1.artist) == .orderedAscending }
+            return comparison == .orderedAscending
+        }
+    }
+
+    private func artists(from tracks: [LibraryItem]) -> [LocalMusicArtist] {
+        var groups: [String: (name: String, tracks: [LibraryItem])] = [:]
+        for track in tracks {
+            guard let metadata = catalogMetadata[track.id],
+                  let name = musicCleaned(metadata.artist) ?? musicCleaned(metadata.albumArtist) else { continue }
+            let key = normalized(name)
+            groups[key, default: (name: name, tracks: [])].tracks.append(track)
+        }
+        return groups.compactMap { key, group -> LocalMusicArtist? in
+            guard !isSearching || matches([group.name]) || group.tracks.contains(where: matchesTrack) else { return nil }
+            return LocalMusicArtist(
+                id: key, name: group.name,
+                artworkData: group.tracks.lazy.compactMap { catalogMetadata[$0.id]?.artworkData }.first,
+                tracks: group.tracks
+            )
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    private var deleteTrackPresented: Binding<Bool> {
+        Binding(get: { deletingTrack != nil }, set: { if !$0 { deletingTrack = nil } })
+    }
+
+    private var deleteTrackDialogTitle: LocalizedStringKey {
         guard let deletingTrack else { return "删除歌曲？" }
         return "删除“\(deletingTrack.displayName)”？"
     }
-
-    private var libraryHeader: some View {
-        HStack(alignment: .lastTextBaseline) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("本地音乐").font(.largeTitle.bold())
-                Text("\(filteredTracks.count) 首歌曲 · \(albums.count) 张专辑")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            if let first = filteredTracks.first {
-                Button {
-                    player.play(first, in: filteredTracks)
-                    store.markOpened(first)
-                } label: {
-                    Label("播放全部", systemImage: "play.fill")
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.pink)
-            }
-        }
-    }
-
-    private var playlistSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                MusicSectionTitle(text: "歌单")
-                Button { showsCreatePlaylist = true } label: {
-                    Image(systemName: "plus").frame(width: 34, height: 34)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityLabel("新建歌单")
-            }
-
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 14) {
-                    ForEach(store.orderedMusicPlaylists) { playlist in
-                        NavigationLink {
-                            LocalPlaylistDetailView(playlist: playlist)
-                        } label: {
-                            LocalPlaylistCard(playlist: playlist)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-            .scrollIndicators(.hidden)
-        }
-    }
-
-    private var albumSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            MusicSectionTitle(text: "专辑")
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 14) {
-                    ForEach(albums) { album in
-                        NavigationLink {
-                            LocalAlbumDetailView(album: album)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 7) {
-                                AudioArtwork(data: album.artworkData, fallbackSymbol: "square.stack.fill")
-                                    .frame(width: 156, height: 156)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                Text(album.title)
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-                                    .lineLimit(1)
-                                Text(album.artist)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
-                            .frame(width: 156, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-            .scrollIndicators(.hidden)
-        }
-    }
-
-    private var trackSection: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
-            MusicSectionTitle(text: "歌曲").padding(.bottom, 4)
-            ForEach(Array(filteredTracks.enumerated()), id: \.element.id) { index, item in
-                Button {
-                    player.play(item, in: filteredTracks)
-                    store.markOpened(item)
-                } label: {
-                    LocalTrackRow(item: item, index: index, showsArtwork: true)
-                }
-                .buttonStyle(.plain)
-                .contextMenu {
-                    LocalTrackContextActions(
-                        item: item,
-                        addToPlaylistItem: $addToPlaylistItem,
-                        onDelete: { deletingTrack = item }
-                    )
-                }
-                .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                    Button(role: .destructive) {
-                        deletingTrack = item
-                    } label: {
-                        Label("删除歌曲", systemImage: "trash")
-                    }
-                }
-                if index < filteredTracks.count - 1 {
-                    Divider().padding(.leading, 62)
-                }
-            }
-        }
-    }
-
 }
 
-struct MusicSectionTitle: View {
-    let text: String
+private struct LocalCollectionCard: View {
+    let title: String
+    let subtitle: String
+    let artworkData: Data?
+    let symbol: String
 
     var body: some View {
-        Text(AppLocalization.string(text))
-            .font(.title2.bold())
-            .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: 4) {
+            ArtworkImage(data: artworkData, cornerRadius: 12, fallbackSymbol: symbol)
+                .background(Color.accentColor.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
+                .padding(.bottom, 3)
+            Text(title).font(.headline).foregroundStyle(.primary).lineLimit(1)
+            Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}
+
+private struct LocalArtistDetailView: View {
+    @EnvironmentObject private var store: LibraryStore
+    @EnvironmentObject private var player: AudioPlayerController
+    let artist: LocalMusicArtist
+    @State private var addToPlaylistItem: LibraryItem?
+
+    private var tracks: [LibraryItem] {
+        let available = Set(store.items(of: .music).map(\.id))
+        return artist.tracks.filter { available.contains($0.id) }
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 18) {
+                ArtworkImage(data: artist.artworkData, cornerRadius: 18, fallbackSymbol: "person.crop.circle.fill")
+                    .frame(width: 156, height: 156)
+                    .background(Color.accentColor.opacity(0.45), in: RoundedRectangle(cornerRadius: 18))
+                Text(AppLocalization.format("%@ 首歌曲", tracks.count.formatted())).foregroundStyle(.secondary)
+                Button {
+                    guard let first = tracks.first else { return }
+                    player.play(first, in: tracks)
+                    store.markOpened(first)
+                } label: { Label("播放全部", systemImage: "play.fill") }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(tracks.isEmpty)
+                MusicCollectionTrackContent(tracks: tracks, queue: tracks, addToPlaylistItem: $addToPlaylistItem)
+            }
+            .frame(maxWidth: YuBingMetrics.contentMaxWidth)
+            .padding(.vertical, 20)
+            .padding(.bottom, 76)
+            .frame(maxWidth: .infinity)
+        }
+        .navigationTitle(artist.name)
+        .sheet(item: $addToPlaylistItem) { AddToLocalPlaylistSheet(item: $0) }
     }
 }
 
@@ -288,7 +592,9 @@ struct LocalTrackRow: View {
             if showsArtwork {
                 AudioArtwork(data: metadata?.artworkData, fallbackSymbol: "music.note")
                     .frame(width: 50, height: 50)
+                    .background(Color.accentColor.opacity(0.45))
                     .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .accessibilityHidden(true)
             } else if let index {
                 Text("\(index + 1)")
                     .font(.caption.monospacedDigit())
@@ -297,10 +603,10 @@ struct LocalTrackRow: View {
             }
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(metadata?.title ?? item.displayName)
+                Text(musicCleaned(metadata?.title) ?? item.displayName)
                     .font(.body.weight(.medium))
                     .foregroundStyle(
-                        player.currentItem == item
+                        player.currentItem?.id == item.id
                             ? AnyShapeStyle(Color.pink)
                             : AnyShapeStyle(Color.primary)
                     )
@@ -317,7 +623,7 @@ struct LocalTrackRow: View {
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(.pink)
             }
-            if player.currentItem == item {
+            if player.currentItem?.id == item.id {
                 Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
                     .foregroundStyle(.pink)
                     .accessibilityLabel("当前歌曲")
@@ -345,26 +651,28 @@ private struct LocalPlaylistCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             playlistArtwork
-            .frame(width: 156, height: 156)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(alignment: .topTrailing) {
-                if store.isFavorite(playlist) {
-                    Image(systemName: "star.fill")
-                        .font(.caption)
-                        .foregroundStyle(.yellow)
-                        .padding(7)
-                        .background(.thinMaterial, in: Circle())
-                        .padding(7)
+                .aspectRatio(1, contentMode: .fit)
+                .background(Color.accentColor.opacity(0.45))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .accessibilityHidden(true)
+                .overlay(alignment: .topTrailing) {
+                    if store.isFavorite(playlist) {
+                        Image(systemName: "star.fill")
+                            .font(.caption)
+                            .foregroundStyle(.yellow)
+                            .padding(7)
+                            .background(.thinMaterial, in: Circle())
+                            .padding(7)
+                    }
                 }
-            }
 
             Text(store.displayName(for: playlist))
                 .font(.headline)
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-            Text("\(tracks.count) 首歌曲").font(.caption).foregroundStyle(.secondary)
+            Text(AppLocalization.format("%@ 首歌曲", tracks.count.formatted())).font(.caption).foregroundStyle(.secondary)
         }
-        .frame(width: 156, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .contextMenu {
             Button { store.toggleFavorite(playlist) } label: {
@@ -419,12 +727,13 @@ private struct LocalPlaylistDetailView: View {
                     LocalPlaylistArtworkView(playlist: currentPlaylist, side: 72)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(store.displayName(for: currentPlaylist)).font(.title2.bold())
-                        Text("\(tracks.count) 首歌曲").foregroundStyle(.secondary)
+                        Text(AppLocalization.format("%@ 首歌曲", tracks.count.formatted())).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Button {
                         guard let first = tracks.first else { return }
                         player.play(first, in: tracks)
+                        store.markOpened(first)
                     } label: {
                         Image(systemName: "play.fill").frame(width: 38, height: 38)
                     }
@@ -436,7 +745,10 @@ private struct LocalPlaylistDetailView: View {
 
             Section("歌曲") {
                 ForEach(Array(tracks.enumerated()), id: \.element.id) { index, item in
-                    Button { player.play(item, in: tracks) } label: {
+                    Button {
+                        player.play(item, in: tracks)
+                        store.markOpened(item)
+                    } label: {
                         LocalTrackRow(item: item, index: index)
                     }
                     .buttonStyle(.plain)
@@ -446,24 +758,11 @@ private struct LocalPlaylistDetailView: View {
                         } label: {
                             Label("从歌单移除", systemImage: "minus.circle")
                         }
-                        Button { store.toggleFavorite(item) } label: {
-                            Label(
-                                store.isFavorite(item) ? "取消收藏" : "收藏",
-                                systemImage: store.isFavorite(item) ? "star.slash" : "star"
-                            )
-                        }
-                        Button { addToPlaylistItem = item } label: {
-                            Label("添加到歌单", systemImage: "text.badge.plus")
-                        }
-                        ShareLink(item: item.url) {
-                            Label("分享", systemImage: "square.and.arrow.up")
-                        }
-                        Divider()
-                        Button(role: .destructive) {
-                            deletingTrack = item
-                        } label: {
-                            Label("删除歌曲", systemImage: "trash")
-                        }
+                        LocalTrackContextActions(
+                            item: item,
+                            addToPlaylistItem: $addToPlaylistItem,
+                            onDelete: { deletingTrack = item }
+                        )
                     }
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
                         Button(role: .destructive) {
@@ -598,7 +897,8 @@ private struct LocalPlaylistArtworkView: View {
 
 }
 
-private struct PlaylistDetailsEditor: View {    @EnvironmentObject private var store: LibraryStore
+private struct PlaylistDetailsEditor: View {
+    @EnvironmentObject private var store: LibraryStore
     @Environment(\.dismiss) private var dismiss
     let playlist: MusicPlaylist
     @State private var name: String
@@ -669,11 +969,18 @@ private struct PlaylistDetailsEditor: View {    @EnvironmentObject private var s
 
 struct LocalTrackContextActions: View {
     @EnvironmentObject private var store: LibraryStore
+    @EnvironmentObject private var player: AudioPlayerController
     let item: LibraryItem
     @Binding var addToPlaylistItem: LibraryItem?
     var onDelete: (() -> Void)? = nil
 
     var body: some View {
+        Button { player.addToQueue(item, playNext: true) } label: {
+            Label("下一首播放", systemImage: "text.insert")
+        }
+        Button { player.addToQueue(item) } label: {
+            Label("加入队列", systemImage: "text.append")
+        }
         Button { store.toggleFavorite(item) } label: {
             Label(
                 store.isFavorite(item) ? "取消收藏" : "收藏",

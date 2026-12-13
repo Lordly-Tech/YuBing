@@ -1,12 +1,10 @@
 import SwiftUI
 
 struct NowPlayingLandscapeView: View {
-    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @EnvironmentObject private var player: AudioPlayerController
     @Environment(AppSettings.self) private var settings
 
     @Binding var page: NowPlayingPage
-    @Binding var showsLyricsControls: Bool
     @Binding var showsSleepTimer: Bool
 
     let song: NowPlayingSong
@@ -17,27 +15,27 @@ struct NowPlayingLandscapeView: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        standardPlayer
-            .onChange(of: page) { _, newPage in
-                if newPage != .lyrics {
-                    showsLyricsControls = true
-                }
-            }
-    }
-
-    private var standardPlayer: some View {
         VStack(spacing: 0) {
             dismissalHandle
 
             GeometryReader { proxy in
                 let artworkSide = min(
-                    proxy.size.height,
+                    proxy.size.height * 0.51,
                     proxy.size.width * 0.43,
-                    460
+                    410
                 )
 
                 HStack(spacing: landscapeSpacing(for: proxy.size.width)) {
-                    artwork(side: artworkSide)
+                    VStack(spacing: 4) {
+                        artwork(side: artworkSide)
+                        NowPlayingProgressControl(song: song)
+                        NowPlayingTransportControls()
+                        if proxy.size.height >= 475 {
+                            NowPlayingVolumeControl()
+                        }
+                    }
+                    .frame(width: proxy.size.width * 0.43)
+                    .frame(maxHeight: .infinity)
 
                     rightPanel
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -83,34 +81,10 @@ struct NowPlayingLandscapeView: View {
         VStack(spacing: 0) {
             songHeader
 
-            if usesExpandedAppleMusicLyricsLayout {
-                pageContent
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(alignment: .bottom) {
-                        pageSelector
-                    }
-            } else {
-                pageContent
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                pageSelector
-            }
+            pageContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            NowPlayingPageSelector(page: $page)
         }
-    }
-
-    private var pageSelector: some View {
-        NowPlayingPageSelector(page: $page)
-            .opacity(hidesLyricsControls ? 0 : 1)
-            .allowsHitTesting(!hidesLyricsControls)
-            .accessibilityHidden(hidesLyricsControls)
-    }
-
-    private var hidesLyricsControls: Bool {
-        page == .lyrics && !showsLyricsControls
-    }
-
-    private var usesExpandedAppleMusicLyricsLayout: Bool {
-        page == .lyrics
     }
 
     private var songHeader: some View {
@@ -140,16 +114,7 @@ struct NowPlayingLandscapeView: View {
     @ViewBuilder
     private var pageContent: some View {
         switch page {
-        case .artwork:
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                NowPlayingProgressControl(song: song)
-                NowPlayingTransportControls()
-                NowPlayingVolumeControl()
-                Spacer(minLength: 0)
-            }
-            .transition(.opacity)
-        case .details:
+        case .artwork, .details:
             NowPlayingSongDetailsPage(
                 song: song,
                 showsSleepTimer: $showsSleepTimer,
@@ -157,47 +122,30 @@ struct NowPlayingLandscapeView: View {
                 artworkNamespace: artworkNamespace,
                 onShowArtwork: toggleArtworkDetails
             )
-            .transition(.opacity)
         case .lyrics:
-            NowPlayingLyricsPage(
-                song: song,
-                lyrics: lyrics,
-                untimedText: player.currentMetadata.lyrics?.untimedText,
-                errorMessage: lyricError,
-                highlightedLyricID: highlightedLyricID,
-                presentation: .landscape,
-                isInterfaceHidden: hidesLyricsControls,
-                artworkNamespace: artworkNamespace,
-                showsSleepTimer: $showsSleepTimer,
-                onToggleInterface: toggleLyricsControls,
-                onShowDetails: { page = .details }
-            )
-            .accessibilityAction(
-                named: showsLyricsControls ? "隐藏播放器控制" : "显示播放器控制"
-            ) {
-                toggleLyricsControls()
-            }
-            .transition(.opacity)
+            lyricsContent
+                .transition(.opacity)
         case .queue:
             NowPlayingQueuePage()
                 .transition(.opacity)
         }
     }
 
+    private var lyricsContent: some View {
+        NowPlayingLyricsPage(
+            song: song,
+            lyrics: lyrics,
+            untimedText: player.currentMetadata.lyrics?.untimedText,
+            errorMessage: lyricError,
+            highlightedLyricID: highlightedLyricID,
+            presentation: .landscape,
+            artworkNamespace: artworkNamespace,
+            showsSleepTimer: $showsSleepTimer,
+            onShowDetails: { page = .details }
+        )
+    }
+
     private func landscapeSpacing(for width: CGFloat) -> CGFloat {
         min(max(width * 0.035, 18), 38)
     }
-
-    private func toggleLyricsControls() {
-        withAnimation(accessibilityReduceMotion ? nil : .smooth(duration: 0.3)) {
-            showsLyricsControls.toggle()
-        }
-    }
-
-    private func toggleArtworkDetails() {
-        withAnimation(accessibilityReduceMotion ? nil : .smooth(duration: 0.3)) {
-            page = page == .details ? .artwork : .details
-        }
-    }
-
 }

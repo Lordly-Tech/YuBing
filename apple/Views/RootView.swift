@@ -1,5 +1,6 @@
 import Combine
 import SwiftUI
+import UniformTypeIdentifiers
 
 #if os(iOS)
 import UIKit
@@ -20,6 +21,7 @@ struct RootView: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var player: AudioPlayerController
     @State private var presentedPlayer: PresentedPlayer?
+    @State private var isImporting = false
     @Namespace private var playerTransitionNamespace
 
     private let playerTransitionID = "now-playing"
@@ -35,12 +37,14 @@ struct RootView: View {
             if horizontalSizeClass == .compact {
                 CompactRootView(
                     openPlayer: presentPlayer,
+                    importMusic: { isImporting = true },
                     playerTransitionID: playerTransitionID,
                     playerTransitionNamespace: playerTransitionNamespace
                 )
             } else {
                 SplitRootView(
                     openPlayer: presentPlayer,
+                    importMusic: { isImporting = true },
                     playerTransitionID: playerTransitionID,
                     playerTransitionNamespace: playerTransitionNamespace
                 )
@@ -48,6 +52,7 @@ struct RootView: View {
             #else
             SplitRootView(
                 openPlayer: presentPlayer,
+                importMusic: { isImporting = true },
                 playerTransitionID: playerTransitionID,
                 playerTransitionNamespace: playerTransitionNamespace
             )
@@ -76,6 +81,14 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .yuBingOpenPlayer)) { notification in
             if let item = notification.object as? LibraryItem {
                 presentPlayer(item)
+            }
+        }
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            switch result {
+            case .success(let urls):
+                player.refreshImportedLyrics(for: store.importMusicFiles(urls))
+            case .failure(let error):
+                store.alert = LibraryAlert(title: AppLocalization.string("无法导入"), message: error.localizedDescription)
             }
         }
         .alert(item: $store.alert) { alert in
@@ -303,9 +316,10 @@ private struct PlayerPresentationContainer: View {
 private struct CompactRootView: View {
     @EnvironmentObject private var player: AudioPlayerController
     let openPlayer: (LibraryItem) -> Void
+    let importMusic: () -> Void
     let playerTransitionID: String
     let playerTransitionNamespace: Namespace.ID
-    @State private var selection: AppSection = .home
+    @State private var selection: AppSection = .music
     @State private var isMiniPlayerHiddenByGesture = false
 
     @ViewBuilder
@@ -323,17 +337,9 @@ private struct CompactRootView: View {
 
     private var tabs: some View {
         TabView(selection: $selection) {
-            compactTab(.home) { DashboardView() }
-            compactTab(.music) { MusicLibraryView() }
-            compactTab(.reading) { ReadingLibraryView() }
-            compactTab(.gallery) { GalleryView() }
+            compactTab(.music) { MusicLibraryView(onImport: importMusic) }
             compactTab(.more) { MoreView() }
         }
-        #if os(iOS)
-        .onReceive(NotificationCenter.default.publisher(for: .yuBingWatchTransferDidStart)) { _ in
-            selection = .home
-        }
-        #endif
         .onReceive(NotificationCenter.default.publisher(for: .yuBingOpenSection)) { notification in
             if let section = notification.object as? AppSection { selection = section }
         }
@@ -391,7 +397,6 @@ private struct CompactRootView: View {
     private var shouldShowMiniPlayer: Bool {
         player.hasActivePlaybackSession
             && player.currentItem != nil
-            && selection != .reading
             && !isMiniPlayerHiddenByGesture
     }
 
@@ -442,9 +447,10 @@ private struct CompactRootView: View {
 private struct SplitRootView: View {
     @EnvironmentObject private var player: AudioPlayerController
     let openPlayer: (LibraryItem) -> Void
+    let importMusic: () -> Void
     let playerTransitionID: String
     let playerTransitionNamespace: Namespace.ID
-    @State private var selection: AppSection = .home
+    @State private var selection: AppSection = .music
     @State private var isMiniPlayerHiddenByGesture = false
 
     var body: some View {
@@ -459,7 +465,7 @@ private struct SplitRootView: View {
     private var modernNav: some View {
         VStack(spacing: 0) {
             NavigationStack {
-                SectionDestinationView(section: selection)
+                SectionDestinationView(section: selection, importMusic: importMusic)
                     .libraryDestinations()
                     .toolbar {
                         ToolbarItem(placement: .principal) {
@@ -538,7 +544,7 @@ private struct SplitRootView: View {
             .navigationTitle("鱼饼")
         } detail: {
             NavigationStack {
-                SectionDestinationView(section: selection)
+                SectionDestinationView(section: selection, importMusic: importMusic)
                     .libraryDestinations()
             }
         }
@@ -558,8 +564,7 @@ private struct SplitRootView: View {
 
     @ViewBuilder
     private func floatingMiniPlayer(maxWidth: CGFloat) -> some View {
-        if player.hasActivePlaybackSession, player.currentItem != nil,
-           selection != .reading, !isMiniPlayerHiddenByGesture {
+        if player.hasActivePlaybackSession, player.currentItem != nil, !isMiniPlayerHiddenByGesture {
             MiniPlayerView(isInline: false, alwaysShowsSubtitle: true) {
                 if let item = player.currentItem { openPlayer(item) }
             }
@@ -590,18 +595,13 @@ private struct SplitRootView: View {
 
 private struct SectionDestinationView: View {
     let section: AppSection
+    let importMusic: () -> Void
 
     @ViewBuilder
     var body: some View {
         switch section {
-        case .home:
-            DashboardView()
         case .music:
-            MusicLibraryView()
-        case .reading:
-            ReadingLibraryView()
-        case .gallery:
-            GalleryView()
+            MusicLibraryView(onImport: importMusic)
         case .more:
             MoreView()
         }

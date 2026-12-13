@@ -237,6 +237,116 @@ final class LibraryStore: ObservableObject {
         persistState()
     }
 
+    /// Copies local audio and its companion lyrics without modifying the source files.
+    @discardableResult
+    func importMusicFiles(_ urls: [URL]) -> [LibraryItem] {
+        let lyricExtensions: Set<String> = ["lrc", "yrc", "tlrc", "tyrc"]
+        var failures: [String] = []
+        var importedLyrics: [URL] = []
+
+        func copy(_ source: URL, to destination: URL) -> Bool {
+            let didAccess = source.startAccessingSecurityScopedResource()
+            defer { if didAccess { source.stopAccessingSecurityScopedResource() } }
+            do {
+                guard try source.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+                    failures.append("\(source.lastPathComponent)：\(AppLocalization.string("仅支持本地音频和歌词文件。"))")
+                    return false
+                }
+                try fileManager.copyItem(at: source, to: destination)
+                return true
+            } catch {
+                failures.append("\(source.lastPathComponent)：\(error.localizedDescription)")
+                return false
+            }
+        }
+
+        func stem(_ url: URL) -> String {
+            url.deletingPathExtension().lastPathComponent.lowercased()
+        }
+
+        func matchesLyrics(_ lyric: URL, to audio: URL) -> Bool {
+            let audioStem = stem(audio)
+            let lyricStem = stem(lyric)
+            return lyricStem == audioStem || ["translation", "translated", "trans", "zh"].contains {
+                lyricStem == "\(audioStem).\($0)"
+            }
+        }
+
+        let files = urls.filter { url in
+            let ext = url.pathExtension.lowercased()
+            if url.isFileURL, !url.hasDirectoryPath,
+               LibraryItem.musicExtensions.contains(ext) || lyricExtensions.contains(ext) {
+                return true
+            }
+            failures.append("\(url.lastPathComponent)：\(AppLocalization.string("仅支持本地音频和歌词文件。"))")
+            return false
+        }
+        let existingAudio = items(of: .music).map(\.url)
+        let audioFiles = files.filter { LibraryItem.musicExtensions.contains($0.pathExtension.lowercased()) }
+        let lyrics = files.filter { lyricExtensions.contains($0.pathExtension.lowercased()) }
+        var destinationBySource: [URL: URL] = [:]
+        var foldersBySourceGroup: [URL: URL] = [:]
+
+        for source in audioFiles {
+            let group = source.deletingLastPathComponent().appendingPathComponent(stem(source))
+            let primaryDestination = libraryURL.appendingPathComponent(source.lastPathComponent)
+            var directory = foldersBySourceGroup[group] ?? libraryURL
+            let claimedStems = existingAudio + Array(destinationBySource.values)
+            let rootStemIsClaimed = claimedStems.contains {
+                $0.deletingLastPathComponent() == libraryURL && stem($0) == stem(source)
+            }
+            if foldersBySourceGroup[group] == nil, rootStemIsClaimed || fileManager.fileExists(atPath: primaryDestination.path) {
+                // Isolate a second copy so its same-name lyric files still match.
+                let folderName = source.deletingPathExtension().lastPathComponent
+                directory = uniqueDestination(in: libraryURL, named: folderName)
+                do {
+                    try fileManager.createDirectory(at: directory, withIntermediateDirectories: false)
+                } catch {
+                    failures.append("\(source.lastPathComponent)：\(error.localizedDescription)")
+                    continue
+                }
+            }
+            let destination = directory.appendingPathComponent(source.lastPathComponent)
+            if copy(source, to: destination) {
+                foldersBySourceGroup[group] = directory
+                destinationBySource[source] = destination
+            }
+        }
+
+        let allAudio = existingAudio + Array(destinationBySource.values)
+        for lyric in lyrics {
+            let batchMatch = audioFiles.filter {
+                $0.deletingLastPathComponent() == lyric.deletingLastPathComponent()
+                    && matchesLyrics(lyric, to: $0)
+            }.max { stem($0).count < stem($1).count }
+            let folder: URL
+            if let batchMatch {
+                guard let importedAudio = destinationBySource[batchMatch] else { continue }
+                folder = importedAudio.deletingLastPathComponent()
+            } else {
+                let matches = Set(allAudio.filter { matchesLyrics(lyric, to: $0) }.map { $0.deletingLastPathComponent() })
+                guard matches.count <= 1 else {
+                    failures.append("\(lyric.lastPathComponent)：\(AppLocalization.string("找到多首同名歌曲，请将音频和歌词一起导入。"))")
+                    continue
+                }
+                folder = matches.first ?? libraryURL
+            }
+            let destination = folder.appendingPathComponent(lyric.lastPathComponent)
+            if copy(lyric, to: destination) { importedLyrics.append(destination) }
+        }
+
+        refresh()
+        if !failures.isEmpty {
+            alert = LibraryAlert(title: AppLocalization.string("部分文件未能导入"), message: failures.joined(separator: "\n"))
+        }
+        guard !importedLyrics.isEmpty else { return [] }
+        let lyricsByFolder = Dictionary(grouping: importedLyrics, by: { $0.deletingLastPathComponent() })
+        return items(of: .music).filter { item in
+            let directory = item.url.deletingLastPathComponent()
+            return lyricsByFolder[directory]?.contains { matchesLyrics($0, to: item.url) } ?? false
+        }
+    }
+
     func importFiles(_ urls: [URL], into folder: URL? = nil) {
         let destinationFolder = folder ?? libraryURL
         var failures: [String] = []

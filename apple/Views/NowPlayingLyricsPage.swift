@@ -7,7 +7,6 @@ enum NowPlayingLyricsPresentation: Equatable {
 }
 
 struct NowPlayingLyricsPage: View {
-    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(AppSettings.self) private var settings
 
     let song: NowPlayingSong
@@ -16,10 +15,8 @@ struct NowPlayingLyricsPage: View {
     let errorMessage: String?
     let highlightedLyricID: LyricLine.ID?
     let presentation: NowPlayingLyricsPresentation
-    let isInterfaceHidden: Bool
     let artworkNamespace: Namespace.ID
     @Binding var showsSleepTimer: Bool
-    let onToggleInterface: (() -> Void)?
     let onShowDetails: (() -> Void)?
 
     init(
@@ -29,10 +26,8 @@ struct NowPlayingLyricsPage: View {
         errorMessage: String?,
         highlightedLyricID: LyricLine.ID?,
         presentation: NowPlayingLyricsPresentation = .portrait,
-        isInterfaceHidden: Bool = false,
         artworkNamespace: Namespace.ID,
         showsSleepTimer: Binding<Bool>,
-        onToggleInterface: (() -> Void)? = nil,
         onShowDetails: (() -> Void)? = nil
     ) {
         self.song = song
@@ -41,10 +36,8 @@ struct NowPlayingLyricsPage: View {
         self.errorMessage = errorMessage
         self.highlightedLyricID = highlightedLyricID
         self.presentation = presentation
-        self.isInterfaceHidden = isInterfaceHidden
         self.artworkNamespace = artworkNamespace
         _showsSleepTimer = showsSleepTimer
-        self.onToggleInterface = onToggleInterface
         self.onShowDetails = onShowDetails
     }
 
@@ -91,15 +84,6 @@ struct NowPlayingLyricsPage: View {
         }
     }
 
-    private var appleMusicBottomOverlayHeight: CGFloat {
-        switch presentation {
-        case .portrait:
-            226
-        case .landscape:
-            50
-        }
-    }
-
     @ViewBuilder
     private var lyricsContent: some View {
         if lyrics.isEmpty, let untimedText = normalizedUntimedText {
@@ -109,19 +93,13 @@ struct NowPlayingLyricsPage: View {
                     .foregroundStyle(Color.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 24)
-                    .padding(.bottom, appleMusicBottomOverlayHeight)
             }
             .scrollIndicators(.hidden)
-            .contentShape(.rect)
-            .onTapGesture { onToggleInterface?() }
         } else {
             AppleMusicLyricsView(
                 lyrics: lyrics,
                 errorMessage: errorMessage,
-                highlightedLyricID: highlightedLyricID,
-                isInterfaceHidden: isInterfaceHidden,
-                bottomOverlayHeight: appleMusicBottomOverlayHeight,
-                onToggleInterface: onToggleInterface
+                highlightedLyricID: highlightedLyricID
             )
         }
     }

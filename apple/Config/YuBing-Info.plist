@@ -14,16 +14,14 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>YuBing Files</string>
+			<string>YuBing Audio</string>
 			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
+			<string>Viewer</string>
 			<key>LSHandlerRank</key>
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>public.data</string>
-				<string>public.content</string>
-				<string>public.audiovisual-content</string>
+				<string>public.audio</string>
 			</array>
 		</dict>
 	</array>
@@ -65,21 +63,11 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSApplicationCategoryType</key>
-	<string>public.app-category.productivity</string>
+	<string>public.app-category.music</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
-	<key>NSAppleMusicUsageDescription</key>
-	<string>用于扫描并导入你已下载到设备的本地音乐。</string>
-	<key>NSBonjourServices</key>
-	<array>
-		<string>_yubing._tcp</string>
-	</array>
-	<key>NSCameraUsageDescription</key>
-	<string>鱼饼使用相机扫描文档和二维码以快速添加文件。</string>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>用于在同一 Wi-Fi 下从电脑向鱼饼快速传入文件。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

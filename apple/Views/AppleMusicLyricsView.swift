@@ -1046,7 +1046,7 @@ struct AppleMusicLyricsView: View {
         browsingGeneration += 1
         isBrowsingLyrics = false
         moveFocus(to: line.id, animated: true)
-        player.seek(to: line.time)
+        player.seek(to: max(0, line.time - settings.lyricsAdvanceTime))
     }
 
     private func lyricTapGesture(for line: LyricLine) -> some Gesture {
