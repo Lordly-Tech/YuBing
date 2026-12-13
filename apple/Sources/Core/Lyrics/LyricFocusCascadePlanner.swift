@@ -117,4 +117,3 @@ enum LyricFocusCascadePlanner {
         return sum.isFinite ? sum : .greatestFiniteMagnitude
     }
 }
-
