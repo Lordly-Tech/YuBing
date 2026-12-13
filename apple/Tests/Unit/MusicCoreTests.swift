@@ -3,150 +3,299 @@ import XCTest
 @testable import YuBing
 
 final class MusicCoreTests: XCTestCase {
-    private let amber = LocalTrack(id: "Amber.wav", title: "Amber", artist: "Kaye", album: "Night", discNumber: 2)
-    private let blue = LocalTrack(id: "Blue.wav", title: "Blue", artist: "Kaye", album: "Night", discNumber: 1)
-    private let copper = LocalTrack(id: "Copper.wav", title: "Copper")
+    func testManagedImportCopiesAndLoadsMatchingLyricSidecar() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appending(path: UUID().uuidString)
+        let incoming = root.appending(path: "Incoming")
+        let libraryRoot = root.appending(path: "Library")
+        try FileManager.default.createDirectory(
+            at: incoming,
+            withIntermediateDirectories: true
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
 
-    func testQueueReorderAndShuffleKeepCurrentTrack() {
-        var queue = PlaybackQueue()
-        queue.replace(with: [amber, blue, copper], startingAt: 1, shuffleOrder: [1, 0, 2])
-        XCTAssertEqual(queue.currentSong, blue)
-        XCTAssertEqual(queue.upcomingIndices(wraps: false), [0, 2])
-        queue.insertNext(copper)
-        XCTAssertEqual(queue.upcomingIndices(wraps: false), [2, 0, 3])
-        queue.moveUpcomingSongs(fromOffsets: [2], toOffset: 0, wraps: false)
-        XCTAssertEqual(queue.upcomingIndices(wraps: false), [3, 2, 0])
-        queue.removeUpcoming(at: 0)
-        XCTAssertEqual(queue.currentSong, blue)
-        XCTAssertEqual(queue.upcomingIndices(wraps: false), [2, 1])
-        XCTAssertTrue(queue.move(by: 1, wraps: false))
-        XCTAssertEqual(queue.currentSong, copper)
+        let audio = incoming.appending(path: "Sample.wav")
+        try makeWaveFile().write(to: audio)
+        try """
+        [00:00.00]First line
+        [00:01.00]
+        [00:02.00]Second line
+        """.write(
+            to: incoming.appending(path: "Sample.LRC"),
+            atomically: true,
+            encoding: .utf8
+        )
+
+        let library = LocalMusicLibrary(
+            root: libraryRoot,
+            legacyRoot: incoming
+        )
+        let id = try await library.importFile(audio)
+        let loadedLyrics = try await library.localLyrics(for: id)
+        let lyrics = try XCTUnwrap(loadedLyrics)
+        XCTAssertEqual(lyrics.lines.map(\.text), ["First line", "Second line"])
+        XCTAssertEqual(lyrics.lines.first?.explicitEndTime, 1)
+
+        let managedFolder = libraryRoot.appending(path: String(id))
+        XCTAssertTrue(
+            FileManager.default.fileExists(
+                atPath: managedFolder.appending(path: "audio.lrc").path
+            )
+        )
     }
 
-    func testRestoreFiltersMissingFilesWithoutLosingOccurrences() throws {
-        var queue = PlaybackQueue()
-        queue.replace(with: [amber, blue, amber, copper], startingAt: 2, shuffleOrder: [2, 0, 1, 3])
-        let save = PlaybackSnapshot(queue: queue, repeatMode: .one, position: 42)
-        let (restored, repeatMode, position) = try XCTUnwrap(save.restored(using: [amber.id: amber, copper.id: copper]))
-        XCTAssertEqual(restored.songs.map(\.id), [amber.id, amber.id, copper.id])
-        XCTAssertEqual(restored.currentIndex, 1)
-        XCTAssertEqual(restored.persistedShuffleOrder, [1, 0, 2])
-        XCTAssertEqual(position, 42)
-        XCTAssertEqual(repeatMode, .one)
-        let (_, _, lostPosition) = try XCTUnwrap(save.restored(using: [copper.id: copper]))
-        XCTAssertEqual(lostPosition, 0)
-    }
+    func testPositiveAndNegativeLRCOffsetsPreserveWordTiming() throws {
+        let advanced = try LocalLyricsDocument(
+            embedded: """
+            [offset:+250]
+            [00:01.00]<00:01.00>Hello <00:02.00>world
+            [00:03.00]Next
+            """
+        ).resolve()
 
-    func testLRCOffsetWordTimingAndLineFocus() throws {
-        let result = LocalLyrics.parse("[offset:+250]\n[00:01.00]<00:01.00>Hello <00:02.00>world\n[00:03.00]Next")
-        let first = try XCTUnwrap(result.timed.first)
+        let first = try XCTUnwrap(advanced.lines.first)
         XCTAssertEqual(first.time, 0.75, accuracy: 0.0001)
         XCTAssertEqual(first.text, "Hello world")
         XCTAssertEqual(first.syllables.map(\.text), ["Hello ", "world"])
-        XCTAssertEqual(LyricPlaybackTimeline.position(at: 1.5, in: result.timed).highlightedLyricID, first.id)
-        XCTAssertEqual(LyricPlaybackTimeline.position(at: 3.5, in: result.timed).highlightedLyricID, result.timed.last?.id)
+        XCTAssertEqual(first.syllables.first?.startTime ?? -1, 0.75, accuracy: 0.0001)
+        XCTAssertEqual(first.syllables.last?.startTime ?? -1, 1.75, accuracy: 0.0001)
+
+        let delayed = try LocalLyricsDocument(
+            embedded: "[offset:-500]\n[00:02.00]Later"
+        ).resolve()
+        XCTAssertEqual(delayed.lines.first?.time ?? -1, 2.5, accuracy: 0.0001)
     }
 
-    func testYRCAndTTML() {
-        let yrc = LocalLyrics.parse("[1200,1000](1200,500,0)Hello (1700,500,0)world", format: "yrc")
-        XCTAssertEqual(yrc.timed.first?.syllables.count, 2)
-        let ttml = LocalLyrics.parse("<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p begin=\"1s\" end=\"4s\">Text</p></div></body></tt>", format: "ttml")
-        XCTAssertEqual(ttml.timed.first?.text, "Text")
-        XCTAssertTrue(LocalLyrics.parse("<!DOCTYPE tt [<!ENTITY a SYSTEM 'file:///secret'>]><tt>&a;</tt>", format: "ttml").isEmpty)
-        XCTAssertEqual(LocalLyrics.parse("[ar:Artist]\nOnly a line").plain, "Only a line")
+    func testLongInstrumentalGapsInProvidedSongRemainUnhighlighted() throws {
+        // Anonymous timestamp fixture based on the user's local FLAC.
+        // It preserves the four interlude boundaries without copying lyrics.
+        let source = """
+        [01:16.000]Verse one
+        [01:23.500]
+        [01:29.500]Verse two
+        [02:20.000]Chorus one
+        [02:23.500]
+        [02:35.500]Chorus two
+        [03:20.000]Bridge
+        [03:28.500]
+        [03:57.500]Final chorus
+        [04:20.000]Outro
+        [04:24.500]
+        """
+        let lines = try LocalLyricsDocument(embedded: source).resolve().lines
+        let gaps: [(end: TimeInterval, next: TimeInterval?)] = [
+            (83.5, 89.5),
+            (143.5, 155.5),
+            (208.5, 237.5),
+            (264.5, nil),
+        ]
+
+        XCTAssertEqual(lines.count, 7)
+        for gap in gaps {
+            let preceding = try XCTUnwrap(
+                lines.last(where: { ($0.explicitEndTime ?? .infinity) == gap.end })
+            )
+            XCTAssertEqual(
+                LyricPlaybackTimeline.position(at: gap.end - 0.01, in: lines)
+                    .highlightedLyricID,
+                preceding.id,
+                "The sung line should remain active until the blank timestamp."
+            )
+
+            let pause = LyricPlaybackTimeline.position(at: gap.end, in: lines)
+            XCTAssertNil(
+                pause.highlightedLyricID,
+                "No lyric should be highlighted during the \(gap.end)-second interlude."
+            )
+            XCTAssertFalse(pause.activeLyricIDs.contains(preceding.id))
+
+            if let nextStart = gap.next {
+                XCTAssertEqual(pause.nextTransitionTime ?? -1, nextStart, accuracy: 0.0001)
+                let following = try XCTUnwrap(lines.first(where: { $0.time == nextStart }))
+                XCTAssertEqual(
+                    LyricPlaybackTimeline.position(at: nextStart, in: lines)
+                        .highlightedLyricID,
+                    following.id
+                )
+            } else {
+                XCTAssertNil(pause.nextTransitionTime)
+                XCTAssertNil(
+                    LyricPlaybackTimeline.position(at: 291.44, in: lines)
+                        .highlightedLyricID
+                )
+            }
+        }
     }
 
-    func testLibraryMigratesFavoritesAndPlaylistPaths() throws {
-        let suite = "YuBingTests.\(UUID())"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let liked = LocalPlaylist(name: "我喜欢", trackPaths: [blue.id])
-        let list = LocalPlaylist(name: "Night", trackPaths: [blue.id, amber.id])
-        defaults.set([amber.id], forKey: "folio.favoritePaths")
-        defaults.set([amber.id], forKey: "folio.recentPaths")
-        defaults.set(liked.id.uuidString, forKey: "yubing.likedMusicPlaylistID")
-        defaults.set(try JSONEncoder().encode([liked, list]), forKey: "yubing.musicPlaylists")
-        let migrated = LibraryPreferences.migrate(from: defaults)
-        XCTAssertEqual(migrated.favorites, [amber.id, blue.id])
-        XCTAssertEqual(migrated.recent, [amber.id])
-        XCTAssertEqual(migrated.playlists, [list])
+    func testYRCWordTimingTTMLAndPlainText() throws {
+        let yrc = try LocalLyricsDocument(
+            embedded: "[1200,1000](1200,500,0)Hello (1700,500,0)world"
+        ).resolve()
+        XCTAssertEqual(yrc.lines.first?.text, "Hello world")
+        XCTAssertEqual(yrc.lines.first?.syllables.count, 2)
+
+        let ttml = try LocalLyricsDocument(
+            embedded: """
+            <tt xmlns="http://www.w3.org/ns/ttml"><body><div>
+            <p begin="1s" end="4s">First line</p>
+            </div></body></tt>
+            """
+        ).resolve()
+        XCTAssertEqual(ttml.lines.first?.time, 1)
+        XCTAssertEqual(ttml.lines.first?.text, "First line")
+
+        XCTAssertThrowsError(
+            try LocalLyricsDocument(
+                embedded: "<!DOCTYPE tt [<!ENTITY x SYSTEM 'file:///secret'>]><tt>&x;</tt>"
+            ).resolve()
+        )
+
+        let plainText = try LocalLyricsDocument(
+            embedded: "[ar:Artist]\nOnly a line\nAnother line"
+        ).resolve()
+        XCTAssertTrue(plainText.lines.isEmpty)
+        XCTAssertEqual(plainText.plainText, "Only a line\nAnother line")
     }
 
-    func testManagedImportMaintainsSidecarsAndDoesNotOverwrite() async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let source = root.appendingPathComponent("Incoming")
-        let paths = LibraryPaths(library: root.appendingPathComponent("Library"), support: root.appendingPathComponent("Support"), artwork: root.appendingPathComponent("Artwork"))
-        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let song = source.appendingPathComponent("Amber.wav")
-        let lyric = source.appendingPathComponent("Amber.LRC")
-        let wav = SimulatorFixtures.tone(seconds: 3)
-        try wav.write(to: song)
-        try Data("[00:00.00]First line".utf8).write(to: lyric)
-        let disk = LibraryDisk(paths: paths)
-        let first = try await disk.importSelections([source])
-        let second = try await disk.importSelections([source])
-        XCTAssertEqual(first.added, 1)
-        XCTAssertEqual(second.existing, 1)
-        XCTAssertEqual(try Data(contentsOf: song), wav)
-        let managedRoot = try await disk.importSelections([paths.library])
-        let managedSubfolder = try await disk.importSelections([paths.library.appendingPathComponent("Imports", isDirectory: true)])
-        XCTAssertEqual(managedRoot.added, 0)
-        XCTAssertEqual(managedRoot.existing, 1)
-        XCTAssertEqual(managedSubfolder.added, 0)
-        XCTAssertEqual(managedSubfolder.existing, 1)
-        let index = try await disk.index()
-        XCTAssertEqual(index.tracks.count, 1)
-        let scanned = try XCTUnwrap(index.tracks.first)
-        XCTAssertEqual(scanned.duration, 3, accuracy: 0.3)
-        let lyrics = await disk.lyrics(for: scanned)
-        XCTAssertEqual(lyrics.timed.first?.text, "First line")
-        XCTAssertThrowsError(try paths.trackURL("../Incoming/Amber.wav"))
-        let override = source.appendingPathComponent("other.lrc")
-        try Data("[00:00.00]Attached line".utf8).write(to: override)
-        _ = try await disk.attachLyrics(override, to: scanned)
-        let replaced = await disk.lyrics(for: scanned)
-        XCTAssertEqual(replaced.timed.first?.text, "Attached line")
-        try SimulatorFixtures.tone(seconds: 4, frequency: 440).write(to: song)
-        let collision = try await disk.importSelections([source])
-        XCTAssertEqual(collision.added, 1)
-        let updated = try await disk.index()
-        XCTAssertEqual(updated.tracks.count, 2)
-        XCTAssertTrue(updated.tracks.contains(where: { $0.id == scanned.id }))
+    func testFlacVorbisLyricsAndArtworkAreReadFromMetadataBlocks() throws {
+        let lyricText = "[00:01.00]Line one\n[00:04.00]\n[00:07.00]Line two"
+        let artwork = Data([0xff, 0xd8, 0xff, 0xd9])
+        let comments = [
+            "TITLE=Local test",
+            "LYRICS=\(lyricText)",
+            "METADATA_BLOCK_PICTURE=\(makePictureBlock(image: artwork).base64EncodedString())",
+        ]
+        var fileData = Data("fLaC".utf8)
+        fileData.append(metadataBlock(type: 0, isLast: false, data: Data(repeating: 0, count: 34)))
+        fileData.append(metadataBlock(type: 4, isLast: true, data: makeVorbisComments(comments)))
+
+        let file = FileManager.default.temporaryDirectory
+            .appending(path: UUID().uuidString)
+            .appendingPathExtension("flac")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try fileData.write(to: file)
+
+        let tags = try FLACTags.read(from: file, includeArtwork: true)
+        XCTAssertEqual(tags["TITLE"], "Local test")
+        XCTAssertEqual(tags.lyrics, lyricText)
+        XCTAssertEqual(tags.artwork, artwork)
+
+        let resolved = try LocalLyricsDocument(embedded: try XCTUnwrap(tags.lyrics)).resolve()
+        XCTAssertEqual(resolved.lines.map(\.text), ["Line one", "Line two"])
+        XCTAssertEqual(resolved.lines.first?.explicitEndTime, 4)
     }
 
-    @MainActor func testTwoConcurrentImportsKeepBothSelections() async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let source = root.appendingPathComponent("Incoming")
-        let paths = LibraryPaths(library: root.appendingPathComponent("Library"), support: root.appendingPathComponent("Support"), artwork: root.appendingPathComponent("Artwork"))
-        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let a = source.appendingPathComponent("Amber.wav")
-        let b = source.appendingPathComponent("Blue.wav")
-        try SimulatorFixtures.tone(seconds: 1).write(to: a)
-        try SimulatorFixtures.tone(seconds: 1, frequency: 440).write(to: b)
-        let library = LibraryStore(paths: paths)
-        async let first: Void = library.importFiles([a])
-        async let second: Void = library.importFiles([b])
-        _ = await (first, second)
-        XCTAssertTrue(library.ready)
-        XCTAssertNil(library.failure)
-        XCTAssertEqual(library.tracks.map(\.title), ["Amber", "Blue"])
+    func testPlaybackQueueKeepsCurrentSongWhenUpcomingSongsMove() {
+        let amber = song(id: -1, name: "Amber")
+        let blue = song(id: -2, name: "Blue")
+        let copper = song(id: -3, name: "Copper")
+        var queue = PlaybackQueue()
+        queue.replace(with: [amber, blue, copper], startingAt: 0)
+
+        queue.moveUpcomingSongs(
+            fromOffsets: IndexSet(integer: 0),
+            toOffset: 2,
+            wraps: false
+        )
+
+        XCTAssertEqual(queue.currentSong?.name, "Amber")
+        XCTAssertEqual(
+            queue.upcomingIndices(wraps: false).map { queue.songs[$0].name },
+            ["Copper", "Blue"]
+        )
+        XCTAssertTrue(queue.move(by: 1, wraps: false))
+        XCTAssertEqual(queue.currentSong?.name, "Copper")
+        XCTAssertTrue(queue.move(by: 1, wraps: false))
+        XCTAssertEqual(queue.currentSong?.name, "Blue")
+        XCTAssertFalse(queue.move(by: 1, wraps: false))
     }
 
-    func testSearchAndAlbumOrder() {
-        XCTAssertTrue(amber.matches("amBER night"))
-        XCTAssertFalse(amber.matches("Blue Night"))
-        XCTAssertTrue(amber.matches("  "))
-        XCTAssertEqual(TrackGroup.albums(from: [amber, blue])[0].tracks, [blue, amber])
+    private func song(id: Int, name: String) -> Song {
+        Song(
+            id: id,
+            name: name,
+            artists: [Artist(id: id, name: "Test Artist")]
+        )
     }
 
-    func testPlaybackClockFollowsSeeksAndDoesNotAdvanceWhenPaused() {
-        var timer = PlaybackTimelineClock()
-        let now = Date(timeIntervalSince1970: 100)
-        timer.reanchor(to: 12, rate: 1, at: now)
-        XCTAssertEqual(timer.position(at: now.addingTimeInterval(3), duration: 60), 15)
-        timer.reanchor(to: 5, rate: 0, at: now.addingTimeInterval(3))
-        XCTAssertEqual(timer.position(at: now.addingTimeInterval(10), duration: 60), 5)
+    private func makeVorbisComments(_ comments: [String]) -> Data {
+        var data = Data()
+        appendLittleEndian(UInt32(4), to: &data)
+        data.append(Data("test".utf8))
+        appendLittleEndian(UInt32(comments.count), to: &data)
+        for comment in comments {
+            let bytes = Data(comment.utf8)
+            appendLittleEndian(UInt32(bytes.count), to: &data)
+            data.append(bytes)
+        }
+        return data
+    }
+
+    private func makePictureBlock(image: Data) -> Data {
+        var data = Data()
+        appendBigEndian(UInt32(3), to: &data)
+        let mime = Data("image/jpeg".utf8)
+        appendBigEndian(UInt32(mime.count), to: &data)
+        data.append(mime)
+        appendBigEndian(UInt32(0), to: &data) // Empty description.
+        for _ in 0..<4 { appendBigEndian(UInt32(1), to: &data) }
+        appendBigEndian(UInt32(image.count), to: &data)
+        data.append(image)
+        return data
+    }
+
+    private func metadataBlock(type: UInt8, isLast: Bool, data: Data) -> Data {
+        let size = data.count
+        var result = Data([
+            type | (isLast ? 0x80 : 0),
+            UInt8((size >> 16) & 0xff),
+            UInt8((size >> 8) & 0xff),
+            UInt8(size & 0xff),
+        ])
+        result.append(data)
+        return result
+    }
+
+    private func appendLittleEndian(_ value: UInt32, to data: inout Data) {
+        var value = value.littleEndian
+        withUnsafeBytes(of: &value) { data.append(contentsOf: $0) }
+    }
+
+    private func appendBigEndian(_ value: UInt32, to data: inout Data) {
+        var value = value.bigEndian
+        withUnsafeBytes(of: &value) { data.append(contentsOf: $0) }
+    }
+
+    private func makeWaveFile(seconds: Int = 3) -> Data {
+        let sampleRate = 12_000
+        let sampleCount = sampleRate * seconds
+        var data = Data("RIFF".utf8)
+        appendLittleEndian(UInt32(sampleCount * 2 + 36), to: &data)
+        data.append(Data("WAVEfmt ".utf8))
+        appendLittleEndian(UInt32(16), to: &data)
+        appendLittleEndian(UInt16(1), to: &data)
+        appendLittleEndian(UInt16(1), to: &data)
+        appendLittleEndian(UInt32(sampleRate), to: &data)
+        appendLittleEndian(UInt32(sampleRate * 2), to: &data)
+        appendLittleEndian(UInt16(2), to: &data)
+        appendLittleEndian(UInt16(16), to: &data)
+        data.append(Data("data".utf8))
+        appendLittleEndian(UInt32(sampleCount * 2), to: &data)
+        for index in 0..<sampleCount {
+            let sample = Int16(
+                (sin(2 * Double.pi * Double(index) * 220 / Double(sampleRate)) * 150)
+                    .rounded()
+            )
+            appendLittleEndian(sample, to: &data)
+        }
+        return data
+    }
+
+    private func appendLittleEndian<T: FixedWidthInteger>(
+        _ value: T,
+        to data: inout Data
+    ) {
+        var value = value.littleEndian
+        withUnsafeBytes(of: &value) { data.append(contentsOf: $0) }
     }
 }

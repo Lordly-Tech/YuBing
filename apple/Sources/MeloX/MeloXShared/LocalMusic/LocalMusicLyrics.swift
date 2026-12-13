@@ -1,0 +1,88 @@
+import AVFoundation
+import Foundation
+
+extension LocalMusicLibrary {
+    func importLyrics(_ url: URL, for id: Int) async throws {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let document = try LocalLyricsDocument(contentsOf: url)
+        _ = try document.resolve()
+        let destination = importedLyricsURL(id, forWriting: true)
+        try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(document).write(to: destination, options: .atomic)
+    }
+
+    func migrateLyricsIfValid(_ url: URL, for id: Int) async throws {
+        guard !FileManager.default.fileExists(atPath: importedLyricsURL(id).path) else { return }
+        do {
+            try await importLyrics(url, for: id)
+        } catch is LocalLyricsError {
+            return
+        }
+    }
+
+    func localLyrics(for id: Int) async throws -> LocalResolvedLyrics? {
+        if let data = try? Data(contentsOf: importedLyricsURL(id)) {
+            let document = try JSONDecoder().decode(LocalLyricsDocument.self, from: data)
+            return try document.resolve()
+        }
+        let audio = try await source(for: id)
+        defer { withExtendedLifetime(audio) {} }
+        do {
+            for url in sidecars(for: audio.url) {
+                try Task.checkCancellation()
+                if let document = try? LocalLyricsDocument(contentsOf: url,
+                       translation: supplemental(for: audio.url, suffixes: ["translation", "trans", "translated"]),
+                       romanization: supplemental(for: audio.url, suffixes: ["romanization", "roma", "romaji"])),
+                   let lyrics = try? document.resolve() { return lyrics }
+            }
+        }
+        if audio.url.pathExtension.lowercased() == "flac",
+           let embedded = try? FLACTags.read(from: audio.url).lyrics,
+           let parsed = try? LocalLyricsDocument(embedded: embedded).resolve() {
+            return parsed
+        }
+        let asset = AVURLAsset(url: audio.url)
+        if let embedded = try? await asset.load(.lyrics),
+           let parsed = try? LocalLyricsDocument(embedded: embedded).resolve() {
+            return parsed
+        }
+        try Task.checkCancellation()
+        return nil
+    }
+
+    private func importedLyricsURL(_ id: Int, forWriting: Bool = false) -> URL {
+        #if os(macOS) && canImport(TagLibSwift)
+        let current = root.appending(path: ".lyrics-overrides/\(id).json")
+        if forWriting || FileManager.default.fileExists(atPath: current.path) { return current }
+        #endif
+        return folder(id).appending(path: "lyrics.json")
+    }
+
+    private func sidecars(for audio: URL) -> [URL] {
+        let directory = audio.deletingLastPathComponent()
+        let basename = audio.deletingPathExtension()
+        let formats: [LocalLyricsDocument.Format] = [.ttml, .yrc, .lrc, .txt]
+        // On case-insensitive volumes, direct lookups avoid listing a large music folder for every song.
+        if (try? directory.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))?
+            .volumeSupportsCaseSensitiveNames == false {
+            return formats.map { basename.appendingPathExtension($0.rawValue) }
+        }
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
+        )) ?? []
+        let matches = files.filter {
+            $0.deletingPathExtension().lastPathComponent.caseInsensitiveCompare(basename.lastPathComponent) == .orderedSame
+        }
+        return formats.compactMap { format in
+            matches.first { $0.pathExtension.lowercased() == format.rawValue }
+        }
+    }
+    private func supplemental(for audio: URL, suffixes: [String]) -> String? {
+        let stem = audio.deletingPathExtension()
+        return suffixes.lazy.compactMap { suffix in
+            let url = stem.appendingPathExtension(suffix).appendingPathExtension("lrc")
+            return try? LocalLyricsDocument.readText(url)
+        }.first
+    }
+}

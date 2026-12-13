@@ -1,0 +1,206 @@
+import AVFoundation
+import MediaPlayer
+import UIKit
+
+@MainActor
+final class NowPlayingSession {
+    var onPlay: (() -> Void)?
+    var onPause: (() -> Void)?
+    var onNext: (() -> Void)?
+    var onPrevious: (() -> Void)?
+    var onSeek: ((TimeInterval) -> Void)?
+
+    private let favoriteCommand: NowPlayingFavoriteCommand
+    private var commandTargets: [(MPRemoteCommand, Any)] = []
+    private var nowPlayingInfo: [String: Any] = [:]
+    private var artworkTask: Task<Void, Never>?
+    private var representedSongID: Int?
+    private let settings: AppSettings
+    private var representedSong: Song?
+    private var nowPlayingCenter: MPNowPlayingInfoCenter {
+        .default()
+    }
+
+    private var commandCenter: MPRemoteCommandCenter {
+        .shared()
+    }
+
+    init(settings: AppSettings, library: LibraryStore) {
+        favoriteCommand = NowPlayingFavoriteCommand(library: library, settings: settings)
+        self.settings = settings
+        installRemoteCommands()
+    }
+
+    deinit {
+        artworkTask?.cancel()
+        for (command, target) in commandTargets {
+            command.removeTarget(target)
+        }
+    }
+
+    func setSong(
+        _ song: Song,
+        duration: TimeInterval,
+        queueIndex: Int,
+        queueCount: Int,
+        lyricsDisplaySettings: NowPlayingLyricsDisplaySettings
+    ) {
+        let artworkChanged = representedSongID != song.id
+            || representedSong?.album?.artworkURL != song.album?.artworkURL
+        let previousArtwork = artworkChanged ? nil : nowPlayingInfo[MPMediaItemPropertyArtwork]
+        representedSongID = song.id
+        representedSong = song
+        favoriteCommand.represent(song)
+        if artworkChanged {
+            artworkTask?.cancel()
+        }
+        let metadata = NowPlayingLyricsFormatter.metadata(
+            songTitle: song.name,
+            songArtist: song.artistText,
+            currentLyric: nil,
+            settings: lyricsDisplaySettings
+        )
+        nowPlayingInfo = [
+            MPMediaItemPropertyTitle: metadata.title,
+            MPMediaItemPropertyArtist: metadata.subtitle,
+            MPMediaItemPropertyAlbumTitle: song.album?.name ?? "",
+            MPMediaItemPropertyPersistentID: NSNumber(value: UInt64(bitPattern: Int64(song.id))),
+            MPMediaItemPropertyPlaybackDuration: max(duration, 0),
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+            MPNowPlayingInfoPropertyIsLiveStream: false,
+            MPNowPlayingInfoPropertyExternalContentIdentifier: "yubing:track:\(song.id)",
+            MPNowPlayingInfoPropertyPlaybackQueueIndex: max(queueIndex, 0),
+            MPNowPlayingInfoPropertyPlaybackQueueCount: max(queueCount, 1),
+        ]
+        nowPlayingInfo[MPMediaItemPropertyArtwork] = previousArtwork
+        if let albumID = song.album?.id {
+            nowPlayingInfo[MPNowPlayingInfoCollectionIdentifier] = "yubing:album:\(albumID)"
+        }
+        nowPlayingCenter.nowPlayingInfo = nowPlayingInfo
+        if artworkChanged {
+            loadArtwork(from: song.album?.artworkURL, songID: song.id)
+        }
+    }
+
+    func updateCurrentLyric(
+        _ lyric: String?,
+        for song: Song,
+        lyricsDisplaySettings: NowPlayingLyricsDisplaySettings
+    ) {
+        guard representedSongID == song.id else { return }
+
+        let metadata = NowPlayingLyricsFormatter.metadata(
+            songTitle: song.name,
+            songArtist: song.artistText,
+            currentLyric: lyric,
+            settings: lyricsDisplaySettings
+        )
+        guard nowPlayingInfo[MPMediaItemPropertyTitle] as? String
+                != metadata.title
+                || nowPlayingInfo[MPMediaItemPropertyArtist] as? String
+                    != metadata.subtitle else {
+            return
+        }
+
+        nowPlayingInfo[MPMediaItemPropertyTitle] = metadata.title
+        nowPlayingInfo[MPMediaItemPropertyArtist] = metadata.subtitle
+        nowPlayingCenter.nowPlayingInfo = nowPlayingInfo
+    }
+
+    func updatePlayback(
+        position: TimeInterval,
+        duration: TimeInterval,
+        isPlaying: Bool
+    ) {
+        guard representedSongID != nil else { return }
+        nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = max(duration, 0)
+        nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = max(position, 0)
+        nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
+        nowPlayingInfo[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1.0
+        nowPlayingCenter.nowPlayingInfo = nowPlayingInfo
+        nowPlayingCenter.playbackState = isPlaying ? .playing : .paused
+        commandCenter.playCommand.isEnabled = !isPlaying
+        commandCenter.pauseCommand.isEnabled = isPlaying
+    }
+
+    func clear() {
+        representedSongID = nil
+        representedSong = nil
+        favoriteCommand.represent(nil)
+        artworkTask?.cancel()
+        artworkTask = nil
+        nowPlayingInfo = [:]
+        nowPlayingCenter.nowPlayingInfo = nil
+        nowPlayingCenter.playbackState = .stopped
+    }
+
+    private func installRemoteCommands() {
+        commandCenter.playCommand.isEnabled = true
+        commandCenter.pauseCommand.isEnabled = false
+        commandCenter.togglePlayPauseCommand.isEnabled = false
+        commandCenter.nextTrackCommand.isEnabled = true
+        commandCenter.previousTrackCommand.isEnabled = true
+        commandCenter.changePlaybackPositionCommand.isEnabled = true
+        commandCenter.stopCommand.isEnabled = false
+        commandCenter.skipForwardCommand.isEnabled = false
+        commandCenter.skipBackwardCommand.isEnabled = false
+        commandCenter.seekForwardCommand.isEnabled = false
+        commandCenter.seekBackwardCommand.isEnabled = false
+        commandCenter.changePlaybackRateCommand.isEnabled = false
+        commandCenter.changeRepeatModeCommand.isEnabled = false
+        commandCenter.changeShuffleModeCommand.isEnabled = false
+
+        addTarget(to: commandCenter.playCommand) { [weak self] _ in
+            Task { @MainActor in self?.onPlay?() }
+            return .success
+        }
+        addTarget(to: commandCenter.pauseCommand) { [weak self] _ in
+            Task { @MainActor in self?.onPause?() }
+            return .success
+        }
+        addTarget(to: commandCenter.nextTrackCommand) { [weak self] _ in
+            Task { @MainActor in self?.onNext?() }
+            return .success
+        }
+        addTarget(to: commandCenter.previousTrackCommand) { [weak self] _ in
+            Task { @MainActor in self?.onPrevious?() }
+            return .success
+        }
+        addTarget(to: commandCenter.changePlaybackPositionCommand) { [weak self] event in
+            guard let event = event as? MPChangePlaybackPositionCommandEvent else {
+                return .commandFailed
+            }
+            let position = event.positionTime
+            Task { @MainActor in self?.onSeek?(position) }
+            return .success
+        }
+    }
+
+    private func addTarget(
+        to command: MPRemoteCommand,
+        handler: @escaping (MPRemoteCommandEvent) -> MPRemoteCommandHandlerStatus
+    ) {
+        let target = command.addTarget(handler: handler)
+        commandTargets.append((command, target))
+    }
+
+    private func loadArtwork(from url: URL?, songID: Int) {
+        guard let url else { return }
+        artworkTask?.cancel()
+        artworkTask = Task { [weak self] in
+            do {
+                let data = try await ArtworkDataLoader.data(from: url, preferredPixelSize: 1024)
+                try Task.checkCancellation()
+                guard let image = UIImage(data: data),
+                      let self,
+                      self.representedSongID == songID,
+                      self.representedSong?.album?.artworkURL == url else { return }
+                let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                self.nowPlayingInfo[MPMediaItemPropertyArtwork] = artwork
+                self.nowPlayingCenter.nowPlayingInfo = self.nowPlayingInfo
+            } catch {
+                // Artwork is optional; metadata and controls remain usable without it.
+            }
+        }
+    }
+}

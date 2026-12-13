@@ -20,6 +20,10 @@ settings:
     SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: false
     CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED: true
 
+packages:
+  AudioStreaming:
+    path: Vendor/AudioStreaming
+
 targets:
   YuBing:
     type: application
@@ -35,6 +39,9 @@ targets:
         GENERATE_INFOPLIST_FILE: false
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PROVISIONING_PROFILE_SPECIFIER: $(IOS_PROFILE_NAME)
+    dependencies:
+      - package: AudioStreaming
+        product: AudioStreaming
   YuBingTests:
     type: bundle.unit-test
     platform: iOS

@@ -1,0 +1,89 @@
+import SwiftUI
+
+@main
+@MainActor
+struct YuBingApp: App {
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var settings: AppSettings
+    @State private var library: LibraryStore
+    @State private var player: PlayerStore
+    @State private var lyrics: LyricsStore
+    @State private var started = false
+    private let persistence: PlaybackPersistence
+    private let migration: LegacyLibraryMigration
+
+    init() {
+        var localMusic = LocalMusicLibrary.shared
+        var defaults = UserDefaults.standard
+        var support = URL.applicationSupportDirectory.appending(path: "YuBing Music")
+        #if DEBUG
+        if let fixture = SimulatorMusicFixture.prepare() {
+            localMusic = fixture.localMusic
+            defaults = fixture.defaults
+            support = fixture.support
+        }
+        #endif
+
+        let settings = AppSettings(defaults: defaults)
+        let library = LibraryStore(localMusic: localMusic, defaults: defaults)
+        let persistence = PlaybackPersistence(defaults: defaults)
+        migration = LegacyLibraryMigration(support: support, defaults: defaults)
+        self.persistence = persistence
+        _settings = State(initialValue: settings)
+        _library = State(initialValue: library)
+        _player = State(initialValue: PlayerStore(settings: settings, library: library,
+                                                    localMusic: localMusic, persistence: persistence))
+        _lyrics = State(initialValue: LyricsStore(localMusic: localMusic))
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView(initialTab: settings.launchTab)
+                .environment(settings)
+                .environment(library)
+                .environment(player)
+                .environment(lyrics)
+                .environment(\.locale, settings.appLanguage.locale)
+                .preferredColorScheme(settings.appearance.preferredColorScheme)
+                .task { await start() }
+                .onChange(of: scenePhase) { _, phase in
+                    guard phase == .active, started else { return }
+                    Task { await updateLibrary() }
+                }
+                .onOpenURL(perform: importExternalFile)
+        }
+    }
+
+    private func start() async {
+        guard !started else { return }
+        await updateLibrary(migrating: true)
+        guard !Task.isCancelled else { return }
+        await player.restore()
+        started = !Task.isCancelled
+    }
+
+    private func updateLibrary(migrating: Bool = false) async {
+        let localMusic = library.localMusic
+        do {
+            try FileManager.default.createDirectory(at: localMusic.legacyRoot, withIntermediateDirectories: true)
+            try await localMusic.scan(localMusic.legacyRoot, isLegacy: true)
+            if migrating { try await migration.run(library: library, playback: persistence) }
+        } catch { library.reportError(error) }
+        await library.refresh()
+    }
+
+    private func importExternalFile(_ url: URL) {
+        guard url.isFileURL else { return }
+        let hasAccess = url.startAccessingSecurityScopedResource()
+        Task {
+            defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let id = try await library.localMusic.importFile(url)
+                await library.refresh()
+                if let song = library.songs.first(where: { $0.id == id }) {
+                    await player.play(song, in: library.songs)
+                }
+            } catch { library.reportError(error) }
+        }
+    }
+}

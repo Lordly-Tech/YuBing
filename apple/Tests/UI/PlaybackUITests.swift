@@ -1,64 +1,115 @@
 import XCTest
 
 final class PlaybackUITests: XCTestCase {
-    @MainActor func testPlayLyricsSeekQueueAndRestore() {
+    @MainActor
+    func testLocalPlaybackLyricsQueueAndRestoration() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-AppleLanguages", "(en)"]
+        app.launchArguments = [
+            "-yubing-ui-fixture",
+            "-yubing-ui-fixture-reset",
+            "-AppleLanguages",
+            "(en)",
+        ]
         app.launch()
 
-        let song = app.buttons["track-Amber"]
-        XCTAssertTrue(song.waitForExistence(timeout: 20))
-        song.tap()
-        let mini = app.buttons["mini-open"]
-        XCTAssertTrue(mini.waitForExistence(timeout: 8))
-        mini.tap()
+        let localMusicAction = app.buttons["home-action-localMusic"]
+        XCTAssertTrue(localMusicAction.waitForExistence(timeout: 20))
+        localMusicAction.tap()
+
+        let amber = app.buttons["local-track-Amber"]
+        XCTAssertTrue(amber.waitForExistence(timeout: 12))
+        amber.tap()
+
+        let miniPlayer = app.buttons["mini-player-open"]
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 12))
+        XCTAssertTrue(miniPlayer.label.contains("Amber"))
+        miniPlayer.tap()
+
+        let progress = app.sliders["player-progress"]
+        XCTAssertTrue(progress.waitForExistence(timeout: 10))
+        let playbackStarted = expectation(
+            for: NSPredicate { element, _ in
+                guard let element = element as? XCUIElement else { return false }
+                return Self.playedSeconds(from: element.value as? String ?? "") > 0
+            },
+            evaluatedWith: progress
+        )
+        wait(for: [playbackStarted], timeout: 10)
+
+        let favorite = app.buttons["player-favorite"]
+        XCTAssertTrue(favorite.waitForExistence(timeout: 8))
+        favorite.tap()
+
         let lyricsPage = app.buttons["player-page-lyrics"]
         XCTAssertTrue(lyricsPage.waitForExistence(timeout: 8))
-        let progress = app.sliders["player-progress"]
-        XCTAssertTrue(progress.waitForExistence(timeout: 8))
-        let moving = NSPredicate { _, _ in
-            let value = progress.value as? String
-            return value != nil && value != "0:00" && progress.isEnabled
-        }
-        expectation(for: moving, evaluatedWith: progress)
-        waitForExpectations(timeout: 10)
-        app.buttons["player-favorite"].tap()
         lyricsPage.tap()
-        let line = app.buttons["lyric-Amber second line"]
-        XCTAssertTrue(line.waitForExistence(timeout: 8))
-        line.tap()
-        let seek = NSPredicate { _, _ in
-            if let value = progress.value as? String, let seconds = Int(value.split(separator: ":").last ?? "") {
-                return seconds >= 12 && seconds <= 19
-            }
-            return false
-        }
-        expectation(for: seek, evaluatedWith: progress)
-        waitForExpectations(timeout: 8)
+        let secondLine = app.buttons["player-lyric-line-1"]
+        XCTAssertTrue(secondLine.waitForExistence(timeout: 10))
+        secondLine.tap()
+
+        let seekCompleted = expectation(
+            for: NSPredicate { element, _ in
+                guard let element = element as? XCUIElement else { return false }
+                return Self.playedSeconds(from: element.value as? String ?? "") >= 12
+            },
+            evaluatedWith: progress
+        )
+        wait(for: [seekCompleted], timeout: 10)
+
         let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "iOS 18 synchronized lyrics"
+        attachment.name = "iOS 18 local lyrics and seeking"
         attachment.lifetime = .keepAlways
         add(attachment)
-        app.buttons["player-page-queue"].tap()
-        let upcoming = app.buttons["queued-Blue"]
-        XCTAssertTrue(upcoming.waitForExistence(timeout: 8))
-        upcoming.tap()
-        XCTAssertTrue(app.staticTexts["Blue"].waitForExistence(timeout: 8))
-        app.buttons["player-toggle"].tap()
-        app.buttons["player-close"].tap()
-        XCTAssertTrue(mini.waitForExistence(timeout: 8))
-        XCTAssertEqual(mini.value as? String, "Blue")
+
+        let queuePage = app.buttons["player-page-queue"]
+        XCTAssertTrue(queuePage.waitForExistence(timeout: 8))
+        queuePage.tap()
+        let blue = app.buttons["queued-Blue"]
+        XCTAssertTrue(blue.waitForExistence(timeout: 10))
+        blue.tap()
+        XCTAssertTrue(app.staticTexts["Blue"].waitForExistence(timeout: 10))
+
+        let toggle = app.buttons["player-toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 8))
+        toggle.tap()
+        let collapse = app.buttons["player-close"]
+        XCTAssertTrue(collapse.waitForExistence(timeout: 8))
+        collapse.tap()
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 8))
+        XCTAssertTrue(miniPlayer.label.contains("Blue"))
 
         app.terminate()
         app.launchArguments = ["-yubing-ui-fixture", "-AppleLanguages", "(en)"]
         app.launch()
-        XCTAssertTrue(mini.waitForExistence(timeout: 12))
-        XCTAssertEqual(mini.value as? String, "Blue")
-        mini.tap()
-        XCTAssertTrue(app.buttons["player-close"].waitForExistence(timeout: 8))
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 15))
+        XCTAssertTrue(miniPlayer.label.contains("Blue"))
+        miniPlayer.tap()
+
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(app.buttons["player-page-lyrics"].waitForExistence(timeout: 8))
+        XCTAssertTrue(lyricsPage.waitForExistence(timeout: 10))
+        lyricsPage.tap()
+        XCTAssertTrue(secondLine.waitForExistence(timeout: 10))
+        let landscapeAttachment = XCTAttachment(screenshot: app.screenshot())
+        landscapeAttachment.name = "iOS 18 landscape lyrics"
+        landscapeAttachment.lifetime = .keepAlways
+        add(landscapeAttachment)
         XCUIDevice.shared.orientation = .portrait
+    }
+
+    private static func playedSeconds(from value: String) -> Int {
+        guard let range = value.range(
+            of: #"^\d+:\d+"#,
+            options: .regularExpression
+        ) else {
+            return 0
+        }
+        let components = value[range].split(separator: ":")
+        guard components.count == 2,
+              let minutes = Int(components[0]),
+              let seconds = Int(components[1]) else {
+            return 0
+        }
+        return minutes * 60 + seconds
     }
 }
