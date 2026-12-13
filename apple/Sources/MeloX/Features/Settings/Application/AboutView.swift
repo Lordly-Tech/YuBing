@@ -31,7 +31,10 @@ struct AboutView: View {
                 Text("ui.offline.about.source_description")
                 Link("MeloX", destination: URL(string: "https://melox.luoxe.cn/")!)
                 Link("ui.offline.about.melox_source", destination: URL(string: "https://github.com/youshen2/MeloX")!)
-                Link("ui.offline.about.yubing_source", destination: URL(string: "https://github.com/Lordly-Tech/YuBing")!)
+                Link(
+                    "ui.offline.about.yubing_source",
+                    destination: yuBingSourceURL
+                )
             }
 
             Section {
@@ -62,5 +65,24 @@ struct AboutView: View {
         Bundle.main.object(
             forInfoDictionaryKey: "CFBundleShortVersionString"
         ) as? String ?? "—"
+    }
+
+    private var yuBingSourceURL: URL {
+        let repositoryURL = URL(
+            string: "https://github.com/Lordly-Tech/YuBing"
+        )!
+        guard let revision = Bundle.main.object(
+            forInfoDictionaryKey: "YuBingSourceRevision"
+        ) as? String,
+              revision.range(
+                of: "^[0-9a-fA-F]{40}$",
+                options: .regularExpression
+              ) != nil else {
+            return repositoryURL
+        }
+        return URL(
+            string:
+                "https://github.com/Lordly-Tech/YuBing/tree/\(revision)"
+        ) ?? repositoryURL
     }
 }

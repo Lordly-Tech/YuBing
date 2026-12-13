@@ -1,8 +1,23 @@
 # Open-source notices
 
-YuBing is licensed under the GNU General Public License, version 3. The license is included in `GPL-3.0.txt`.
+YuBing is a local-player port based on MeloX and is distributed under the
+GNU General Public License, version 3. The complete license text is bundled
+in `GPL-3.0.txt`.
 
-Portions are derived from MeloX, copyright MeloX contributors. The retained components and their source revision are identified in `THIRD_PARTY.md` in the corresponding source tree. The link to that exact source revision is available under Settings → About → YuBing Source Code.
+The iOS playback engine includes AudioStreaming 1.2.8. Its full MIT license is
+bundled in `AudioStreaming-LICENSE.txt`. MeloX also includes a converted Core
+ML BeatNet model under CC BY 4.0. Model attribution and conversion details are
+in `Models/BeatNet/BeatNet-NOTICE.md`.
 
-MeloX source: https://github.com/youshen2/MeloX/tree/0b5ee73a9d0adfc4e35620059c90db033efa0460
-YuBing source: https://github.com/Lordly-Tech/YuBing
+The upstream revisions, retained components, and local modifications are
+listed in `THIRD_PARTY.md` in the source repository. The About screen links to
+the exact YuBing source revision used for a release build.
+
+MeloX source:
+https://github.com/youshen2/MeloX/tree/0b5ee73a9d0adfc4e35620059c90db033efa0460
+
+AudioStreaming source:
+https://github.com/dimitris-c/AudioStreaming/tree/4d9bb98aed4c4a3962fb31d4f7bb44c6696610de
+
+YuBing source:
+https://github.com/Lordly-Tech/YuBing

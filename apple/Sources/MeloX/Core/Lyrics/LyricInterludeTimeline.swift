@@ -55,8 +55,7 @@ struct LyricInterludePlaybackPosition: Equatable {
     /// The slot owns focus until the cue-out animation is visually complete.
     let focusedInterludeID: LyricInterlude.ID?
 
-    /// The lyric promoted after the dots have disappeared, but before its
-    /// authored start timestamp.
+    /// Reserved for a lyric handoff after its authored start timestamp.
     let promotedLyricID: LyricLine.ID?
 
     let nextTransitionTime: TimeInterval?
@@ -86,6 +85,9 @@ enum LyricInterludeTimeline {
             precedingLyricID: nil,
             followingLyric: firstMusicalLyric,
             displayBeforeLyricID: firstMusicalLyric.id,
+            // An explicit end marker describes when the first vocal stops.
+            // It cannot make the silence before that vocal an authored
+            // interlude, so classify the prelude from the source format.
             timingSource: firstMusicalLyric.timingKind.interludeTimingSource
         ) {
             result.append(prelude)
@@ -103,7 +105,7 @@ enum LyricInterludeTimeline {
                 precedingLyricID: precedingLyric.id,
                 followingLyric: followingLyric,
                 displayBeforeLyricID: followingLyric.id,
-                timingSource: precedingLyric.timingKind.interludeTimingSource
+                timingSource: precedingLyric.interludeTimingSource
             ) else {
                 continue
             }
@@ -177,11 +179,12 @@ enum LyricInterludeTimeline {
                 return LyricInterludePlaybackPosition(
                     // Keep the resident slot identifiable until the authored
                     // lyric boundary so the view can recognize this as an
-                    // interlude handoff. Its dot presentation is already
-                    // visually empty after `visualEndTime`.
+                    // interlude handoff. Keep focus on the silent row after
+                    // its dots disappear so the next lyric cannot highlight
+                    // before its authored start time.
                     visibleInterludeID: interlude.id,
-                    focusedInterludeID: nil,
-                    promotedLyricID: interlude.followingLyricID,
+                    focusedInterludeID: interlude.id,
+                    promotedLyricID: nil,
                     nextTransitionTime: interlude.countdownEndTime
                 )
             }
@@ -276,13 +279,25 @@ enum LyricInterludeTimeline {
     }
 }
 
+private extension LyricLine {
+    var interludeTimingSource: LyricInterludeTimingSource {
+        if let explicitEndTime,
+           explicitEndTime.isFinite,
+           explicitEndTime > time {
+            return .precise
+        }
+
+        return timingKind.interludeTimingSource
+    }
+}
+
 private extension LyricLineTimingKind {
     var interludeTimingSource: LyricInterludeTimingSource {
         switch self {
         case .precise:
-            .precise
+            return .precise
         case .lineSynchronized:
-            .lineSynchronized
+            return .lineSynchronized
         }
     }
 }

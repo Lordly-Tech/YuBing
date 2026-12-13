@@ -3,58 +3,19 @@ import SwiftUI
 struct ProjectLicensesView: View {
     var body: some View {
         Form {
-            Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    Label(
-                        "ui.legal.pv_tool.noncommercial.title",
-                        systemImage: "exclamationmark.triangle.fill"
-                    )
-                    .font(.headline)
-                    .foregroundStyle(.orange)
-
-                    Text("ui.legal.pv_tool.noncommercial.message")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 4)
-
-                NavigationLink("ui.legal.pv_tool.view_license") {
-                    LegalDocumentView(document: .pvTool)
-                }
-            } header: {
-                Text("ui.legal.section.important")
-            } footer: {
-                Text("ui.legal.pv_tool.gpl_notice")
-            }
-
             Section("ui.legal.section.licenses") {
                 licenseLink(
-                    title: "MeloX",
+                    title: "MeloX / 鱼饼",
                     license: L10n.string("ui.legal.license.gnu_gpl_v3"),
                     document: .melox
                 )
                 licenseLink(
-                    title: "YesPlayMusic",
+                    title: "AudioStreaming 1.2.8",
                     license: L10n.string("ui.legal.license.mit"),
-                    document: .yesPlayMusic
+                    document: .audioStreaming
                 )
                 licenseLink(
-                    title: L10n.string("ui.legal.netease_audio_fingerprint"),
-                    license: L10n.string("ui.legal.license.mit"),
-                    document: .neteaseAPI
-                )
-                licenseLink(
-                    title: "PV Tool",
-                    license: L10n.string("ui.legal.license.noncommercial"),
-                    document: .pvTool
-                )
-                licenseLink(
-                    title: "Source Han Serif CN",
-                    license: L10n.string("ui.legal.license.sil_ofl"),
-                    document: .sourceHanSerif
-                )
-                licenseLink(
-                    title: "BeatNet",
+                    title: "BeatNet Core ML model",
                     license: L10n.string("ui.legal.license.cc_by"),
                     document: .beatNet
                 )
@@ -62,34 +23,48 @@ struct ProjectLicensesView: View {
 
             Section {
                 projectLink(
-                    name: "jayfunc/BetterLyrics",
-                    contribution: L10n.string("ui.legal.reference.better_lyrics"),
-                    url: URL(string: "https://github.com/jayfunc/BetterLyrics")!
+                    name: "youshen2/MeloX",
+                    contribution: L10n.string(
+                        "ui.legal.reference.melox"
+                    ),
+                    url: URL(
+                        string:
+                            "https://github.com/youshen2/MeloX/tree/0b5ee73a9d0adfc4e35620059c90db033efa0460"
+                    )!
                 )
                 projectLink(
-                    name: "WXRIW/Lyricify-Lyrics-Helper",
-                    contribution: L10n.string("ui.legal.reference.lyricify"),
-                    url: URL(string: "https://github.com/WXRIW/Lyricify-Lyrics-Helper")!
-                )
-                projectLink(
-                    name: "qier222/YesPlayMusic",
-                    contribution: L10n.string("ui.legal.reference.yesplaymusic"),
-                    url: URL(string: "https://github.com/qier222/YesPlayMusic")!
-                )
-                projectLink(
-                    name: "neteasecloudmusicapienhanced/api-enhanced",
-                    contribution: L10n.string("ui.legal.reference.netease_api"),
-                    url: URL(string: "https://github.com/neteasecloudmusicapienhanced/api-enhanced")!
-                )
-                projectLink(
-                    name: "DanteAlighieri13210914/pv-tool",
-                    contribution: L10n.string("ui.legal.reference.pv_tool"),
-                    url: URL(string: "https://github.com/DanteAlighieri13210914/pv-tool")!
+                    name: "dimitris-c/AudioStreaming",
+                    contribution: L10n.string(
+                        "ui.legal.reference.audio_streaming"
+                    ),
+                    url: URL(
+                        string:
+                            "https://github.com/dimitris-c/AudioStreaming/tree/4d9bb98aed4c4a3962fb31d4f7bb44c6696610de"
+                    )!
                 )
                 projectLink(
                     name: "mjhydri/BeatNet",
                     contribution: L10n.string("ui.legal.reference.beatnet"),
                     url: URL(string: "https://github.com/mjhydri/BeatNet")!
+                )
+                projectLink(
+                    name: "jayfunc/BetterLyrics",
+                    contribution: L10n.string(
+                        "ui.legal.reference.better_lyrics"
+                    ),
+                    url: URL(
+                        string: "https://github.com/jayfunc/BetterLyrics"
+                    )!
+                )
+                projectLink(
+                    name: "WXRIW/Lyricify-Lyrics-Helper",
+                    contribution: L10n.string(
+                        "ui.legal.reference.lyricify"
+                    ),
+                    url: URL(
+                        string:
+                            "https://github.com/WXRIW/Lyricify-Lyrics-Helper"
+                    )!
                 )
             } header: {
                 Text("ui.legal.section.references")
@@ -152,110 +127,57 @@ struct ProjectLicensesView: View {
 
 enum LegalDocument: String, Identifiable {
     case melox
-    case yesPlayMusic
-    case neteaseAPI
-    case pvTool
-    case sourceHanSerif
+    case audioStreaming
     case beatNet
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .melox: L10n.string("ui.legal.document.melox.title")
-        case .yesPlayMusic: L10n.string("ui.legal.document.yesplaymusic.title")
-        case .neteaseAPI: L10n.string("ui.legal.document.netease_api.title")
-        case .pvTool: L10n.string("ui.legal.document.pv_tool.title")
-        case .sourceHanSerif: L10n.string("ui.legal.document.source_han_serif.title")
-        case .beatNet: L10n.string("ui.legal.document.beatnet.title")
+        case .melox:
+            L10n.string("ui.legal.document.melox.title")
+        case .audioStreaming:
+            L10n.string("ui.legal.document.audio_streaming.title")
+        case .beatNet:
+            L10n.string("ui.legal.document.beatnet.title")
         }
     }
 
     var text: String {
         switch self {
         case .melox:
-            L10n.string("ui.legal.document.melox.fallback")
-        case .yesPlayMusic:
-            L10n.string("ui.legal.document.yesplaymusic.fallback")
-        case .neteaseAPI:
-            Self.neteaseAPIText
-        case .pvTool:
-            Self.pvToolText
-        case .sourceHanSerif:
-            Self.bundledText(named: "SourceHanSerif-LICENSE", extension: "txt")
-                ?? L10n.string("ui.legal.document.source_han_serif.fallback")
+            Self.bundledText(named: "GPL-3.0", extension: "txt")
+                ?? L10n.string("ui.legal.document.melox.fallback")
+        case .audioStreaming:
+            Self.bundledText(
+                named: "AudioStreaming-LICENSE",
+                extension: "txt"
+            ) ?? L10n.string(
+                "ui.legal.document.audio_streaming.fallback"
+            )
         case .beatNet:
             Self.bundledText(
                 named: "BeatNet-NOTICE",
                 extension: "md"
-            )
-                ?? L10n.string("ui.legal.document.beatnet.fallback")
+            ) ?? L10n.string("ui.legal.document.beatnet.fallback")
         }
     }
 
     var sourceURL: URL? {
         switch self {
         case .melox:
-            URL(string: "https://github.com/youshen2/MeloX/blob/master/LICENSE")
-        case .yesPlayMusic:
-            URL(string: "https://github.com/qier222/YesPlayMusic/blob/main/LICENSE")
-        case .neteaseAPI:
-            URL(string: "https://github.com/neteasecloudmusicapienhanced/api-enhanced")
-        case .pvTool:
-            URL(string: "https://github.com/DanteAlighieri13210914/pv-tool")
-        case .sourceHanSerif:
-            URL(string: "https://openfontlicense.org/open-font-license-official-text/")
+            URL(
+                string:
+                    "https://github.com/youshen2/MeloX/blob/0b5ee73a9d0adfc4e35620059c90db033efa0460/LICENSE"
+            )
+        case .audioStreaming:
+            URL(
+                string:
+                    "https://github.com/dimitris-c/AudioStreaming/blob/4d9bb98aed4c4a3962fb31d4f7bb44c6696610de/LICENSE"
+            )
         case .beatNet:
-            URL(string: "https://github.com/mjhydri/BeatNet")
+            URL(string: "https://creativecommons.org/licenses/by/4.0/")
         }
-    }
-
-    private static var pvToolText: String {
-        let documents = [
-            (L10n.string("ui.legal.document.pv_tool.noncommercial_heading"), "PVTool-LICENSE", "txt"),
-            (L10n.string("ui.legal.document.notice_heading"), "PVTool-NOTICE", "txt"),
-            (L10n.string("ui.legal.document.commercial_heading"), "PVTool-COMMERCIAL", "md"),
-        ]
-
-        let contents = documents.compactMap { title, name, fileExtension in
-            bundledText(named: name, extension: fileExtension).map {
-                "\(title)\n\n\($0)"
-            }
-        }
-        guard !contents.isEmpty else {
-            return L10n.string("ui.legal.document.pv_tool.fallback")
-        }
-        return contents.joined(separator: "\n\n──────────\n\n")
-    }
-
-    private static var neteaseAPIText: String {
-        let documents = [
-            (
-                L10n.string("ui.legal.document.audio_fingerprint_notice_heading"),
-                "NeteaseAudioFingerprint-NOTICE",
-                "txt"
-            ),
-            (
-                L10n.string("ui.legal.license.mit"),
-                "NeteaseAPI-LICENSE",
-                "txt"
-            ),
-        ]
-        let contents = documents.compactMap {
-            title,
-            name,
-            fileExtension in
-            bundledText(
-                named: name,
-                extension: fileExtension
-            ).map {
-                "\(title)\n\n\($0)"
-            }
-        }
-        guard !contents.isEmpty else {
-            return L10n.string("ui.legal.document.netease_api.fallback")
-        }
-        return contents.joined(separator: "\n\n──────────\n\n")
     }
 
     private static func bundledText(
@@ -270,12 +192,12 @@ enum LegalDocument: String, Identifiable {
             Bundle.main.url(
                 forResource: name,
                 withExtension: fileExtension,
-                subdirectory: "AudioFingerprint"
+                subdirectory: "Models/BeatNet"
             ),
             Bundle.main.url(
                 forResource: name,
                 withExtension: fileExtension,
-                subdirectory: "Resources/AudioFingerprint"
+                subdirectory: "Resources/Models/BeatNet"
             ),
         ]
         guard let url = candidateURLs.compactMap({ $0 }).first else {
@@ -303,7 +225,10 @@ struct LegalDocumentView: View {
             if let sourceURL = document.sourceURL {
                 ToolbarItem(placement: .primaryAction) {
                     Link(destination: sourceURL) {
-                        Label("ui.legal.view_source", systemImage: "arrow.up.right")
+                        Label(
+                            "ui.legal.view_source",
+                            systemImage: "arrow.up.right"
+                        )
                     }
                 }
             }

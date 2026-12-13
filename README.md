@@ -5,7 +5,7 @@
 ## 导入和播放
 
 - 在资料库点「导入音乐」，从「文件」选择歌曲或整个文件夹。导入采用副本，源文件会保留。也可以直接在「文件」把歌曲放进「我的 iPhone / iPad → 鱼饼 → YuBing Library」，然后刷新资料库。
-- 播放器使用 Apple 的本地音频解码，支持常见编码的 MP3、M4A、AAC、FLAC、WAV、AIFF 和 CAF。APE、DSD、Ogg 等暂未接入额外解码器。升级不删除任何已有音乐文件。
+- 播放器使用 AudioStreaming 本地音频引擎，支持 MP3、M4A、AAC、FLAC、WAV、AIFF 和 CAF。APE、DSD、Ogg 等暂未接入额外解码器。升级不删除任何已有音乐文件。
 - 曲库按歌曲、专辑、艺人和歌单浏览，可搜索、收藏和加入队列。播放器支持迷你播放条、横竖屏、后台播放、锁屏控制、AirPlay、循环、随机播放、睡眠定时和队列恢复。
 - 歌词可读嵌入标签，或同文件夹、同文件名的 LRC、YRC、TTML、TXT 文件。也能在播放页单独导入。同步歌词可点行跳转，有逐字时间的文件会高亮到词。同名的 `.translation.lrc` 与 `.romanization.lrc` 可补充翻译和音译。
 - 升级会继续读取原 `Documents/YuBing Library`，并迁移收藏、最近播放与普通歌单。请直接从 TestFlight 更新，以保留本机应用数据。

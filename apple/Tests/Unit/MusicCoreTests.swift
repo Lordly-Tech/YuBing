@@ -127,6 +127,75 @@ final class MusicCoreTests: XCTestCase {
         }
     }
 
+    func testExplicitLRCBlankMarkersAreRecognizedAsPreciseInterludes() throws {
+        let source = """
+        [00:10.000]First vocal
+        [00:12.000]
+        [00:16.000]Second vocal
+        [00:25.000]Third vocal
+        """
+        let lines = try LocalLyricsDocument(embedded: source).resolve().lines
+        let candidates = LyricInterludeTimeline.candidates(in: lines)
+        let interludes = LyricInterludeTimeline.interludes(
+            from: candidates,
+            detectionPolicy: .preciseTiming
+        )
+
+        XCTAssertEqual(interludes.count, 1)
+        let interlude = try XCTUnwrap(interludes.first)
+        XCTAssertEqual(interlude.startTime, 12, accuracy: 0.0001)
+        XCTAssertEqual(interlude.countdownEndTime, 16, accuracy: 0.0001)
+
+        let beforeAuthoredStart = LyricInterludeTimeline.position(
+            at: 15.99,
+            in: interludes
+        )
+        XCTAssertEqual(
+            beforeAuthoredStart.focusedInterludeID,
+            interlude.id
+        )
+        XCTAssertNil(beforeAuthoredStart.promotedLyricID)
+        XCTAssertNil(
+            LyricPlaybackTimeline.position(
+                at: 15.99,
+                in: lines
+            ).highlightedLyricID
+        )
+
+        let beforeGap = LyricPlaybackTimeline.position(
+            at: 11.99,
+            in: lines
+        )
+        XCTAssertEqual(
+            beforeGap.highlightedLyricID,
+            lines.first?.id
+        )
+
+        let insideGap = LyricPlaybackTimeline.position(
+            at: 12,
+            in: lines
+        )
+        XCTAssertNil(insideGap.highlightedLyricID)
+        XCTAssertFalse(
+            insideGap.activeLyricIDs.contains(lines[0].id)
+        )
+
+        let atNextVocal = LyricPlaybackTimeline.position(
+            at: 16,
+            in: lines
+        )
+        XCTAssertEqual(atNextVocal.highlightedLyricID, lines[1].id)
+        let atInterludeBoundary = LyricInterludeTimeline.position(
+            at: 16,
+            in: interludes
+        )
+        XCTAssertNil(atInterludeBoundary.focusedInterludeID)
+        XCTAssertEqual(
+            atNextVocal.highlightedLyricID,
+            interlude.followingLyricID
+        )
+    }
+
     func testYRCWordTimingTTMLAndPlainText() throws {
         let yrc = try LocalLyricsDocument(
             embedded: "[1200,1000](1200,500,0)Hello (1700,500,0)world"
