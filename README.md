@@ -40,11 +40,16 @@ Song.tyrc
 
 升级后，旧版已导入的音乐和歌单会沿用原有资料库。旧版文件、阅读和图库入口已移除，升级时不会删除旧文件。在 iPhone 和 iPad 上，可以在「文件」应用的鱼饼目录查看这些文件。
 
+## 运行环境
+
+- iPhone 和 iPad 需要 iOS 或 iPadOS 18.0 及以上。
+- Mac 需要 macOS 15 及以上，Apple Watch 需要 watchOS 10 及以上。
+
 ## 构建
 
 使用 Xcode 26 或更高版本打开 `apple/YuBing.xcodeproj`，为相应的 `YuBing`、`YuBingMac` 和 `YuBingWatch` 目标选择开发团队。如需修改 Bundle Identifier，Watch 标识必须使用手机标识作前缀。工程定义在 `apple/project.yml` 中维护。
 
-iOS TestFlight 工作流会构建 iPhone、iPad 和配对的 Apple Watch 版本。macOS 工作流支持无需签名的编译验证。
+iOS TestFlight 工作流先在 iOS 18.6 模拟器上检查安装和启动，再使用 Xcode 27 构建 iPhone、iPad 和配对的 Apple Watch 版本。macOS 工作流支持无需签名的编译验证。
 
 ## 致谢与许可证
 

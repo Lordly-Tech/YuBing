@@ -673,6 +673,7 @@ final class AudioPlayerController: ObservableObject {
         engine.setPlaybackRate(playbackRate)
         engine.setVolume(volume)
         let progress = restoredSavedTrack && snapshot.progress.isFinite ? max(snapshot.progress, 0) : 0
+        hasActivePlaybackSession = true
         preparePlayback(for: item, startAt: progress, autoplay: false)
     }
 

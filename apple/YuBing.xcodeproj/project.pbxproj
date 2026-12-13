@@ -660,7 +660,7 @@
 			mainGroup = E8DC946879A13B94002C1699;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				8EAA687666B3236DC899A564 /* XCRemoteSwiftPackageReference "ffmpeg-libav-spm" */,
+				8EAA687666B3236DC899A564 /* XCLocalSwiftPackageReference "Packages/FFmpegLibav" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 07E5C5AB804EAF0BCBDFD8C8 /* Products */;
@@ -944,7 +944,7 @@
 				DEVELOPMENT_TEAM = "";
 				INFOPLIST_KEY_CFBundleAllowMixedLocalizations = YES;
 				INFOPLIST_KEY_CFBundleLocalizations = "en zh-Hans zh-Hant ja ko";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.2.0;
 				SWIFT_STRICT_CONCURRENCY = minimal;
@@ -962,7 +962,7 @@
 				DEVELOPMENT_TEAM = 5VP3ZT2DZM;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/YuBing-Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1033,7 +1033,7 @@
 				DEVELOPMENT_TEAM = 5VP3ZT2DZM;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/YuBing-Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1061,7 +1061,7 @@
 				DEVELOPMENT_TEAM = "";
 				INFOPLIST_KEY_CFBundleAllowMixedLocalizations = YES;
 				INFOPLIST_KEY_CFBundleLocalizations = "en zh-Hans zh-Hant ja ko";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.2.0;
 				SWIFT_STRICT_CONCURRENCY = minimal;
@@ -1172,26 +1172,22 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		8EAA687666B3236DC899A564 /* XCRemoteSwiftPackageReference "ffmpeg-libav-spm" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/tylerjonesio/ffmpeg-libav-spm.git";
-			requirement = {
-				kind = revision;
-				revision = 70acff8279dc8a8e87cce5eb53fc52104aa47703;
-			};
+/* Begin XCLocalSwiftPackageReference section */
+		8EAA687666B3236DC899A564 /* XCLocalSwiftPackageReference "Packages/FFmpegLibav" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/FFmpegLibav;
 		};
-/* End XCRemoteSwiftPackageReference section */
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		35E8516176DD0F366353EAFD /* FFmpeg */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 8EAA687666B3236DC899A564 /* XCRemoteSwiftPackageReference "ffmpeg-libav-spm" */;
+			package = 8EAA687666B3236DC899A564 /* XCLocalSwiftPackageReference "Packages/FFmpegLibav" */;
 			productName = FFmpeg;
 		};
 		B88766B066B92885036A2239 /* FFmpeg */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 8EAA687666B3236DC899A564 /* XCRemoteSwiftPackageReference "ffmpeg-libav-spm" */;
+			package = 8EAA687666B3236DC899A564 /* XCLocalSwiftPackageReference "Packages/FFmpegLibav" */;
 			productName = FFmpeg;
 		};
 /* End XCSwiftPackageProductDependency section */

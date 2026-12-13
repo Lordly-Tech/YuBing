@@ -26,8 +26,7 @@ settings:
       - ko
 packages:
   FFmpegLibav:
-    url: https://github.com/tylerjonesio/ffmpeg-libav-spm.git
-    revision: 70acff8279dc8a8e87cce5eb53fc52104aa47703
+    path: Packages/FFmpegLibav
 targets:
   YuBing:
     type: application
@@ -56,7 +55,6 @@ targets:
         SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
         GENERATE_INFOPLIST_FILE: false
         INFOPLIST_FILE: Config/YuBing-Info.plist
-        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: false
