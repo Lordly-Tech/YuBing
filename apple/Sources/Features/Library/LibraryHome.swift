@@ -65,7 +65,7 @@ struct LibraryHome: View {
             if library.busy && library.ready {
                 ProgressView("正在整理本地文件…").font(.footnote)
                     .padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(.regularMaterial, in: .capsule()).padding(8).allowsHitTesting(false)
+                    .background(.regularMaterial, in: Capsule()).padding(8).allowsHitTesting(false)
             }
         }
         .alert("新建歌单", isPresented: $createPlaylist) {
