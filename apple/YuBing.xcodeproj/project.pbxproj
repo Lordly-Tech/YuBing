@@ -1,0 +1,759 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		016F62559B44FF4D600640C3 /* NowPlayingScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = E818B31CBAC0693C02AC49F0 /* NowPlayingScreen.swift */; };
+		141F9CCA1F3BEF743D10AFE1 /* LyricPlaybackTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A78D79A1D3C783EE5A4A5BA /* LyricPlaybackTimeline.swift */; };
+		1439E57C3F30EEF4617CC4BE /* PlaybackController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E4D7C4D1B709A5B2815D962 /* PlaybackController.swift */; };
+		1CFAE0E62EAF405D8F52E984 /* PlayerQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42F677DCCD16A50CA9FE4960 /* PlayerQueue.swift */; };
+		1D2FCB7058ADE11348EFDC83 /* MiniPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 094974B87B4B31020AF7CFDB /* MiniPlayer.swift */; };
+		1D31B6CD44F05D56B05285DF /* ArtworkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D3A4BCA4C7492EFD94177B /* ArtworkView.swift */; };
+		200FE97D99B4B7177B764FAE /* PlaybackUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6E8ECE560AF3E42074680EC /* PlaybackUITests.swift */; };
+		2B05F49B54D32E59D7431F49 /* LocalTrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37DDE9EF2F0139BB1B606CAF /* LocalTrack.swift */; };
+		2C6E26B94D5555AB799241DC /* LyricFocusCascadePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4243B1857F27BCA2A3A2E0E /* LyricFocusCascadePlanner.swift */; };
+		36F455520326B7BAD9D7C168 /* SimulatorFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E839629B0B183D4A09E39B /* SimulatorFixtures.swift */; };
+		495F279BC5F3260781D5CC42 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C68132C4E59FD9C1C1E3531 /* LibraryStore.swift */; };
+		4C8BB73D69C8E69C4F91616A /* LyricParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B4A960AD98A17965D49C280 /* LyricParser.swift */; };
+		55262E8E9B0DD99F2B1AE1CE /* TrackMetadataReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50FF79CA6412B15B1B6CADF7 /* TrackMetadataReader.swift */; };
+		5C8D1E48CABDBF409B532093 /* MusicCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83B25D107A93A32D7A3ED29C /* MusicCoreTests.swift */; };
+		67D19393F26B49C5941433ED /* LocalLyrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FAB6749F7F5367DF4A72231 /* LocalLyrics.swift */; };
+		6BED761ABD899E5A699F7F47 /* TTMLLyricParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 389B8761385961DA99BEAF35 /* TTMLLyricParser.swift */; };
+		75F6EE9D008DC374400DE2A2 /* TrackCollections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2904370A1B6510E439F87C1B /* TrackCollections.swift */; };
+		7C5DEF2AF8475D159A62E2B4 /* LyricModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82E2AE8B9A34498DB32298AB /* LyricModels.swift */; };
+		819508556F2955CE2F3BBB19 /* YuBingApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD41A62910CA1C3550E9F850 /* YuBingApp.swift */; };
+		8B745C546163C6F968C05B74 /* TransportControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 873825ECB2D418F833CAD5B8 /* TransportControls.swift */; };
+		8E75847616F741BF1C1ACF8E /* PlaybackQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A734AA8B0878C2C06231F1C5 /* PlaybackQueue.swift */; };
+		8F4959D0A07E88823C14EA97 /* ThirdPartyNotices.md in Resources */ = {isa = PBXBuildFile; fileRef = F7E863BCF9C13B5234A0E365 /* ThirdPartyNotices.md */; };
+		9575FF06F21E1CA4624E628D /* PlaybackTimelineClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5EBCE4B6D1501EC164AE979 /* PlaybackTimelineClock.swift */; };
+		A39C5D2FDB3C70D82DC3D9A4 /* LibraryHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1204D2A71837B1DB11EA09C /* LibraryHome.swift */; };
+		A8ECF5961A168763D869A57B /* LocalLyricsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D840F848AA86DFE716546E3A /* LocalLyricsScreen.swift */; };
+		ABC2394B0C8F30D0AAC80965 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = AF6999E3222A457995B847E3 /* InfoPlist.strings */; };
+		AED7C1416F723AA1B5CD7184 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 80DACB1D00D3BAD20E3A18CC /* Assets.xcassets */; };
+		B29CDB3C4FD3D3DA95352626 /* GPL-3.0.txt in Resources */ = {isa = PBXBuildFile; fileRef = 28AAA2D376574511957BD764 /* GPL-3.0.txt */; };
+		C7A65DF1068B29FF32B9C7D9 /* LyricVocalDurationEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D01C8A2B89F4C74F9CBA6283 /* LyricVocalDurationEstimator.swift */; };
+		C82EB928452D2D21CFBC4385 /* FlowingLightMotionField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58D6BA48FBDAC6CF618A2008 /* FlowingLightMotionField.swift */; };
+		C8AA2F6A379FC74D0352CCB5 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B129452EAEE39D76CEF4E8EB /* Localizable.xcstrings */; };
+		D75C9AC101BDA2F1FE4F376B /* PlaybackSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7765BDAEDBD9C6667665D764 /* PlaybackSnapshot.swift */; };
+		EC2A6DEEE9A801650CE812FE /* LocalMusicFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19AC8704FD95D72E79671473 /* LocalMusicFiles.swift */; };
+		ED47FB18952CB0ED61546E31 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 3CA8F2250BBBCE1024F3073C /* PrivacyInfo.xcprivacy */; };
+		F60D54F876AC8E0FEE4A0813 /* TTMLDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5B8328BA01F3BCC68C706D /* TTMLDocument.swift */; };
+		F665A0804AB9BCAFF014E978 /* LyricDuetParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A44A268F3C941E95032D44 /* LyricDuetParser.swift */; };
+		FA8A8EF94722E4EE1A88E3D9 /* NowPlayingTransportButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 807AE0B5DA68139E271CE752 /* NowPlayingTransportButtonStyle.swift */; };
+		FB717EBE52731634BBA406E8 /* LibraryDisk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C63BB89AE82AF698281F828 /* LibraryDisk.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		11EAD5BA0985D5198FE30493 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CFABCB26C80B5006000E3FD1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 06CBDA6D362AE0FBD78F6C1A;
+			remoteInfo = YuBing;
+		};
+		E3338951053DF0541471A264 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CFABCB26C80B5006000E3FD1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 06CBDA6D362AE0FBD78F6C1A;
+			remoteInfo = YuBing;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0525F09AEABC1184E9CC83D8 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		05D3A4BCA4C7492EFD94177B /* ArtworkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkView.swift; sourceTree = "<group>"; };
+		094974B87B4B31020AF7CFDB /* MiniPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayer.swift; sourceTree = "<group>"; };
+		19AC8704FD95D72E79671473 /* LocalMusicFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalMusicFiles.swift; sourceTree = "<group>"; };
+		28AAA2D376574511957BD764 /* GPL-3.0.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "GPL-3.0.txt"; sourceTree = "<group>"; };
+		2904370A1B6510E439F87C1B /* TrackCollections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackCollections.swift; sourceTree = "<group>"; };
+		2B4A960AD98A17965D49C280 /* LyricParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricParser.swift; sourceTree = "<group>"; };
+		2FAB6749F7F5367DF4A72231 /* LocalLyrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalLyrics.swift; sourceTree = "<group>"; };
+		31996394FCBEFD8F39A78BB8 /* YuBing.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = YuBing.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		37DDE9EF2F0139BB1B606CAF /* LocalTrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalTrack.swift; sourceTree = "<group>"; };
+		389B8761385961DA99BEAF35 /* TTMLLyricParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTMLLyricParser.swift; sourceTree = "<group>"; };
+		3CA8F2250BBBCE1024F3073C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		42F677DCCD16A50CA9FE4960 /* PlayerQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerQueue.swift; sourceTree = "<group>"; };
+		4E4D7C4D1B709A5B2815D962 /* PlaybackController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackController.swift; sourceTree = "<group>"; };
+		50FF79CA6412B15B1B6CADF7 /* TrackMetadataReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackMetadataReader.swift; sourceTree = "<group>"; };
+		58D6BA48FBDAC6CF618A2008 /* FlowingLightMotionField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowingLightMotionField.swift; sourceTree = "<group>"; };
+		6C63BB89AE82AF698281F828 /* LibraryDisk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryDisk.swift; sourceTree = "<group>"; };
+		7765BDAEDBD9C6667665D764 /* PlaybackSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackSnapshot.swift; sourceTree = "<group>"; };
+		7C68132C4E59FD9C1C1E3531 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
+		807AE0B5DA68139E271CE752 /* NowPlayingTransportButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingTransportButtonStyle.swift; sourceTree = "<group>"; };
+		80DACB1D00D3BAD20E3A18CC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		82E2AE8B9A34498DB32298AB /* LyricModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricModels.swift; sourceTree = "<group>"; };
+		83B25D107A93A32D7A3ED29C /* MusicCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicCoreTests.swift; sourceTree = "<group>"; };
+		84A44A268F3C941E95032D44 /* LyricDuetParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricDuetParser.swift; sourceTree = "<group>"; };
+		873825ECB2D418F833CAD5B8 /* TransportControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportControls.swift; sourceTree = "<group>"; };
+		8A150F9FBF0CE5A7C3F26305 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		993CA4A3329C56B8DF116DB1 /* YuBingUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = YuBingUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9A78D79A1D3C783EE5A4A5BA /* LyricPlaybackTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricPlaybackTimeline.swift; sourceTree = "<group>"; };
+		A4243B1857F27BCA2A3A2E0E /* LyricFocusCascadePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricFocusCascadePlanner.swift; sourceTree = "<group>"; };
+		A734AA8B0878C2C06231F1C5 /* PlaybackQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackQueue.swift; sourceTree = "<group>"; };
+		B129452EAEE39D76CEF4E8EB /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		B3E839629B0B183D4A09E39B /* SimulatorFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatorFixtures.swift; sourceTree = "<group>"; };
+		C5EBCE4B6D1501EC164AE979 /* PlaybackTimelineClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackTimelineClock.swift; sourceTree = "<group>"; };
+		C6E8ECE560AF3E42074680EC /* PlaybackUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackUITests.swift; sourceTree = "<group>"; };
+		D01C8A2B89F4C74F9CBA6283 /* LyricVocalDurationEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricVocalDurationEstimator.swift; sourceTree = "<group>"; };
+		D840F848AA86DFE716546E3A /* LocalLyricsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalLyricsScreen.swift; sourceTree = "<group>"; };
+		DD41A62910CA1C3550E9F850 /* YuBingApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YuBingApp.swift; sourceTree = "<group>"; };
+		E818B31CBAC0693C02AC49F0 /* NowPlayingScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingScreen.swift; sourceTree = "<group>"; };
+		F0BD80A85F3B7496072C8099 /* YuBingTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = YuBingTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1204D2A71837B1DB11EA09C /* LibraryHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryHome.swift; sourceTree = "<group>"; };
+		F7E863BCF9C13B5234A0E365 /* ThirdPartyNotices.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ThirdPartyNotices.md; sourceTree = "<group>"; };
+		FA5B8328BA01F3BCC68C706D /* TTMLDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTMLDocument.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		007E3B6122F53FD8FF01F3CC /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				F453E0F82E0E7E452A1F4D70 /* Library */,
+				D91148E9CAE98B0D7F8E6AAD /* Player */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		07E5C5AB804EAF0BCBDFD8C8 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				31996394FCBEFD8F39A78BB8 /* YuBing.app */,
+				F0BD80A85F3B7496072C8099 /* YuBingTests.xctest */,
+				993CA4A3329C56B8DF116DB1 /* YuBingUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		18BA9A44DD30A0810E514735 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				B3E839629B0B183D4A09E39B /* SimulatorFixtures.swift */,
+				DD41A62910CA1C3550E9F850 /* YuBingApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		3732A1C82372C12BC190D056 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				18BA9A44DD30A0810E514735 /* App */,
+				ADACB8A0DF78EA1A015265B5 /* Core */,
+				007E3B6122F53FD8FF01F3CC /* Features */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		44473D3615F3A42644E90147 /* Library */ = {
+			isa = PBXGroup;
+			children = (
+				6C63BB89AE82AF698281F828 /* LibraryDisk.swift */,
+				7C68132C4E59FD9C1C1E3531 /* LibraryStore.swift */,
+				19AC8704FD95D72E79671473 /* LocalMusicFiles.swift */,
+				37DDE9EF2F0139BB1B606CAF /* LocalTrack.swift */,
+			);
+			path = Library;
+			sourceTree = "<group>";
+		};
+		4C4E1FC64FF1A3B72432B335 /* Unit */ = {
+			isa = PBXGroup;
+			children = (
+				83B25D107A93A32D7A3ED29C /* MusicCoreTests.swift */,
+			);
+			name = Unit;
+			path = Tests/Unit;
+			sourceTree = "<group>";
+		};
+		7B4904161B859697758CD44D /* Playback */ = {
+			isa = PBXGroup;
+			children = (
+				4E4D7C4D1B709A5B2815D962 /* PlaybackController.swift */,
+				A734AA8B0878C2C06231F1C5 /* PlaybackQueue.swift */,
+				7765BDAEDBD9C6667665D764 /* PlaybackSnapshot.swift */,
+				C5EBCE4B6D1501EC164AE979 /* PlaybackTimelineClock.swift */,
+			);
+			path = Playback;
+			sourceTree = "<group>";
+		};
+		A614F3239D1BF6163B0D0B51 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				80DACB1D00D3BAD20E3A18CC /* Assets.xcassets */,
+				28AAA2D376574511957BD764 /* GPL-3.0.txt */,
+				B129452EAEE39D76CEF4E8EB /* Localizable.xcstrings */,
+				3CA8F2250BBBCE1024F3073C /* PrivacyInfo.xcprivacy */,
+				F7E863BCF9C13B5234A0E365 /* ThirdPartyNotices.md */,
+				AF6999E3222A457995B847E3 /* InfoPlist.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		ADACB8A0DF78EA1A015265B5 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				44473D3615F3A42644E90147 /* Library */,
+				CAEBFF6307574E2A3F61C783 /* Lyrics */,
+				B4E93EAA15ABBAA5D5C0E1A5 /* Media */,
+				7B4904161B859697758CD44D /* Playback */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		B4E93EAA15ABBAA5D5C0E1A5 /* Media */ = {
+			isa = PBXGroup;
+			children = (
+				50FF79CA6412B15B1B6CADF7 /* TrackMetadataReader.swift */,
+			);
+			path = Media;
+			sourceTree = "<group>";
+		};
+		C2A71414A8438A066E3B568D /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				C6E8ECE560AF3E42074680EC /* PlaybackUITests.swift */,
+			);
+			name = UI;
+			path = Tests/UI;
+			sourceTree = "<group>";
+		};
+		CAEBFF6307574E2A3F61C783 /* Lyrics */ = {
+			isa = PBXGroup;
+			children = (
+				2FAB6749F7F5367DF4A72231 /* LocalLyrics.swift */,
+				84A44A268F3C941E95032D44 /* LyricDuetParser.swift */,
+				A4243B1857F27BCA2A3A2E0E /* LyricFocusCascadePlanner.swift */,
+				82E2AE8B9A34498DB32298AB /* LyricModels.swift */,
+				2B4A960AD98A17965D49C280 /* LyricParser.swift */,
+				9A78D79A1D3C783EE5A4A5BA /* LyricPlaybackTimeline.swift */,
+				D01C8A2B89F4C74F9CBA6283 /* LyricVocalDurationEstimator.swift */,
+				FA5B8328BA01F3BCC68C706D /* TTMLDocument.swift */,
+				389B8761385961DA99BEAF35 /* TTMLLyricParser.swift */,
+			);
+			path = Lyrics;
+			sourceTree = "<group>";
+		};
+		D91148E9CAE98B0D7F8E6AAD /* Player */ = {
+			isa = PBXGroup;
+			children = (
+				05D3A4BCA4C7492EFD94177B /* ArtworkView.swift */,
+				58D6BA48FBDAC6CF618A2008 /* FlowingLightMotionField.swift */,
+				D840F848AA86DFE716546E3A /* LocalLyricsScreen.swift */,
+				094974B87B4B31020AF7CFDB /* MiniPlayer.swift */,
+				E818B31CBAC0693C02AC49F0 /* NowPlayingScreen.swift */,
+				807AE0B5DA68139E271CE752 /* NowPlayingTransportButtonStyle.swift */,
+				42F677DCCD16A50CA9FE4960 /* PlayerQueue.swift */,
+				873825ECB2D418F833CAD5B8 /* TransportControls.swift */,
+			);
+			path = Player;
+			sourceTree = "<group>";
+		};
+		E8DC946879A13B94002C1699 = {
+			isa = PBXGroup;
+			children = (
+				A614F3239D1BF6163B0D0B51 /* Resources */,
+				3732A1C82372C12BC190D056 /* Sources */,
+				C2A71414A8438A066E3B568D /* UI */,
+				4C4E1FC64FF1A3B72432B335 /* Unit */,
+				07E5C5AB804EAF0BCBDFD8C8 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F453E0F82E0E7E452A1F4D70 /* Library */ = {
+			isa = PBXGroup;
+			children = (
+				F1204D2A71837B1DB11EA09C /* LibraryHome.swift */,
+				2904370A1B6510E439F87C1B /* TrackCollections.swift */,
+			);
+			path = Library;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		06CBDA6D362AE0FBD78F6C1A /* YuBing */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F34ECC73C6C48855376F2230 /* Build configuration list for PBXNativeTarget "YuBing" */;
+			buildPhases = (
+				870A713DD05956FD749899BB /* Sources */,
+				BD54C0CCADC67B137B00B2C5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = YuBing;
+			packageProductDependencies = (
+			);
+			productName = YuBing;
+			productReference = 31996394FCBEFD8F39A78BB8 /* YuBing.app */;
+			productType = "com.apple.product-type.application";
+		};
+		70E35EF2DB7AF9EA2E54AC90 /* YuBingTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 97A00B433847AED59AD1659B /* Build configuration list for PBXNativeTarget "YuBingTests" */;
+			buildPhases = (
+				6B1834A41AD0D98CD7F4DFAF /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				90CD2BA55EA75E6C3759949B /* PBXTargetDependency */,
+			);
+			name = YuBingTests;
+			packageProductDependencies = (
+			);
+			productName = YuBingTests;
+			productReference = F0BD80A85F3B7496072C8099 /* YuBingTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		88DA2A27AC7F4730E13FF86F /* YuBingUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EC66E2BF5C07AF0FF1707FE5 /* Build configuration list for PBXNativeTarget "YuBingUITests" */;
+			buildPhases = (
+				9FD225155FA9991DC12362B1 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B8B4A6859A8EF11D9AC0BDD5 /* PBXTargetDependency */,
+			);
+			name = YuBingUITests;
+			packageProductDependencies = (
+			);
+			productName = YuBingUITests;
+			productReference = 993CA4A3329C56B8DF116DB1 /* YuBingUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		CFABCB26C80B5006000E3FD1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					06CBDA6D362AE0FBD78F6C1A = {
+						ProvisioningStyle = Automatic;
+					};
+					70E35EF2DB7AF9EA2E54AC90 = {
+						ProvisioningStyle = Automatic;
+					};
+					88DA2A27AC7F4730E13FF86F = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = 06CBDA6D362AE0FBD78F6C1A;
+					};
+				};
+			};
+			buildConfigurationList = 7C1715D9B2FD54B2877342D4 /* Build configuration list for PBXProject "YuBing" */;
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				"zh-Hans",
+			);
+			mainGroup = E8DC946879A13B94002C1699;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 07E5C5AB804EAF0BCBDFD8C8 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				06CBDA6D362AE0FBD78F6C1A /* YuBing */,
+				70E35EF2DB7AF9EA2E54AC90 /* YuBingTests */,
+				88DA2A27AC7F4730E13FF86F /* YuBingUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BD54C0CCADC67B137B00B2C5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AED7C1416F723AA1B5CD7184 /* Assets.xcassets in Resources */,
+				B29CDB3C4FD3D3DA95352626 /* GPL-3.0.txt in Resources */,
+				ABC2394B0C8F30D0AAC80965 /* InfoPlist.strings in Resources */,
+				C8AA2F6A379FC74D0352CCB5 /* Localizable.xcstrings in Resources */,
+				ED47FB18952CB0ED61546E31 /* PrivacyInfo.xcprivacy in Resources */,
+				8F4959D0A07E88823C14EA97 /* ThirdPartyNotices.md in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6B1834A41AD0D98CD7F4DFAF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5C8D1E48CABDBF409B532093 /* MusicCoreTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		870A713DD05956FD749899BB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1D31B6CD44F05D56B05285DF /* ArtworkView.swift in Sources */,
+				C82EB928452D2D21CFBC4385 /* FlowingLightMotionField.swift in Sources */,
+				FB717EBE52731634BBA406E8 /* LibraryDisk.swift in Sources */,
+				A39C5D2FDB3C70D82DC3D9A4 /* LibraryHome.swift in Sources */,
+				495F279BC5F3260781D5CC42 /* LibraryStore.swift in Sources */,
+				67D19393F26B49C5941433ED /* LocalLyrics.swift in Sources */,
+				A8ECF5961A168763D869A57B /* LocalLyricsScreen.swift in Sources */,
+				EC2A6DEEE9A801650CE812FE /* LocalMusicFiles.swift in Sources */,
+				2B05F49B54D32E59D7431F49 /* LocalTrack.swift in Sources */,
+				F665A0804AB9BCAFF014E978 /* LyricDuetParser.swift in Sources */,
+				2C6E26B94D5555AB799241DC /* LyricFocusCascadePlanner.swift in Sources */,
+				7C5DEF2AF8475D159A62E2B4 /* LyricModels.swift in Sources */,
+				4C8BB73D69C8E69C4F91616A /* LyricParser.swift in Sources */,
+				141F9CCA1F3BEF743D10AFE1 /* LyricPlaybackTimeline.swift in Sources */,
+				C7A65DF1068B29FF32B9C7D9 /* LyricVocalDurationEstimator.swift in Sources */,
+				1D2FCB7058ADE11348EFDC83 /* MiniPlayer.swift in Sources */,
+				016F62559B44FF4D600640C3 /* NowPlayingScreen.swift in Sources */,
+				FA8A8EF94722E4EE1A88E3D9 /* NowPlayingTransportButtonStyle.swift in Sources */,
+				1439E57C3F30EEF4617CC4BE /* PlaybackController.swift in Sources */,
+				8E75847616F741BF1C1ACF8E /* PlaybackQueue.swift in Sources */,
+				D75C9AC101BDA2F1FE4F376B /* PlaybackSnapshot.swift in Sources */,
+				9575FF06F21E1CA4624E628D /* PlaybackTimelineClock.swift in Sources */,
+				1CFAE0E62EAF405D8F52E984 /* PlayerQueue.swift in Sources */,
+				36F455520326B7BAD9D7C168 /* SimulatorFixtures.swift in Sources */,
+				F60D54F876AC8E0FEE4A0813 /* TTMLDocument.swift in Sources */,
+				6BED761ABD899E5A699F7F47 /* TTMLLyricParser.swift in Sources */,
+				75F6EE9D008DC374400DE2A2 /* TrackCollections.swift in Sources */,
+				55262E8E9B0DD99F2B1AE1CE /* TrackMetadataReader.swift in Sources */,
+				8B745C546163C6F968C05B74 /* TransportControls.swift in Sources */,
+				819508556F2955CE2F3BBB19 /* YuBingApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9FD225155FA9991DC12362B1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				200FE97D99B4B7177B764FAE /* PlaybackUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		90CD2BA55EA75E6C3759949B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 06CBDA6D362AE0FBD78F6C1A /* YuBing */;
+			targetProxy = 11EAD5BA0985D5198FE30493 /* PBXContainerItemProxy */;
+		};
+		B8B4A6859A8EF11D9AC0BDD5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 06CBDA6D362AE0FBD78F6C1A /* YuBing */;
+			targetProxy = E3338951053DF0541471A264 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		AF6999E3222A457995B847E3 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				0525F09AEABC1184E9CC83D8 /* en */,
+				8A150F9FBF0CE5A7C3F26305 /* zh-Hans */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		098E3A88407C00406E917A4F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = top.lordly.yubing.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = YuBing;
+			};
+			name = Debug;
+		};
+		36A8C9568ECF6C1528E2BCBF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 106;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.2.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				YUBING_SOURCE_REVISION = local;
+			};
+			name = Release;
+		};
+		3BEC1E86FD459EC78D49B420 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = top.lordly.yubing;
+				PRODUCT_NAME = YuBing;
+				PROVISIONING_PROFILE_SPECIFIER = "$(IOS_PROFILE_NAME)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		74B36B07DA6B3E7E5B34374B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = top.lordly.yubing;
+				PRODUCT_NAME = YuBing;
+				PROVISIONING_PROFILE_SPECIFIER = "$(IOS_PROFILE_NAME)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7E2A8E0D42E86AB80014AEAE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 106;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.2.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				YUBING_SOURCE_REVISION = local;
+			};
+			name = Debug;
+		};
+		9226B1EF3EBDE3EACC164231 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = top.lordly.yubing.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YuBing.app/YuBing";
+			};
+			name = Release;
+		};
+		B488C440BF6927F336DB37B4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = top.lordly.yubing.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = YuBing;
+			};
+			name = Release;
+		};
+		E8EAD7C7E1D44E84D93F97C2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = top.lordly.yubing.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YuBing.app/YuBing";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7C1715D9B2FD54B2877342D4 /* Build configuration list for PBXProject "YuBing" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E2A8E0D42E86AB80014AEAE /* Debug */,
+				36A8C9568ECF6C1528E2BCBF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		97A00B433847AED59AD1659B /* Build configuration list for PBXNativeTarget "YuBingTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E8EAD7C7E1D44E84D93F97C2 /* Debug */,
+				9226B1EF3EBDE3EACC164231 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EC66E2BF5C07AF0FF1707FE5 /* Build configuration list for PBXNativeTarget "YuBingUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				098E3A88407C00406E917A4F /* Debug */,
+				B488C440BF6927F336DB37B4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F34ECC73C6C48855376F2230 /* Build configuration list for PBXNativeTarget "YuBing" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				74B36B07DA6B3E7E5B34374B /* Debug */,
+				3BEC1E86FD459EC78D49B420 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = CFABCB26C80B5006000E3FD1 /* Project object */;
+}
