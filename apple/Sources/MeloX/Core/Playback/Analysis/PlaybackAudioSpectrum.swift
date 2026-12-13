@@ -347,6 +347,12 @@ nonisolated final class PlaybackAudioSpectrumAnalyzer {
     }
 
     private static func smootherstep(_ value: SIMD3<Float>) -> SIMD3<Float> {
-        value * value * value * (value * (value * 6 - 15) + 10)
+        let squared: SIMD3<Float> = value * value
+        let cubed: SIMD3<Float> = squared * value
+        let innerOffset: SIMD3<Float> =
+            value * 6 - SIMD3<Float>(repeating: 15)
+        let innerCurve: SIMD3<Float> =
+            value * innerOffset + SIMD3<Float>(repeating: 10)
+        return cubed * innerCurve
     }
 }

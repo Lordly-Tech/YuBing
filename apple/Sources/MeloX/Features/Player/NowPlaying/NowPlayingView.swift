@@ -40,21 +40,16 @@ struct NowPlayingView: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                if usesMonochromeLyricsBackground {
-                    Color.black
-                        .ignoresSafeArea()
-                } else {
-                    NowPlayingBackground(
-                        artworkURL:
-                            player.currentSong?
-                                .album?
-                                .artworkURL,
-                        beatTimeline:
-                            player.currentBeatTimeline,
-                        isBehindLyrics:
-                            page == .lyrics
-                    )
-                }
+                NowPlayingBackground(
+                    artworkURL:
+                        player.currentSong?
+                            .album?
+                            .artworkURL,
+                    beatTimeline:
+                        player.currentBeatTimeline,
+                    isBehindLyrics:
+                        page == .lyrics
+                )
 
                 if let song = player.currentSong {
                     if usesExpandedLayout {
@@ -330,10 +325,6 @@ struct NowPlayingView: View {
             || (viewportSize.width >= 700
                 && viewportSize.height >= 500
                 && (UIDevice.current.userInterfaceIdiom == .pad || horizontalSizeClass == .regular))
-    }
-
-    private var usesMonochromeLyricsBackground: Bool {
-        page == .lyrics && settings.lyricsStyle.usesMonochromePlayerBackground
     }
 
     private var dismissalHandle: some View {

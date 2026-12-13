@@ -442,7 +442,6 @@ final class PlayerStore {
     @discardableResult
     func analyzeCurrentSongBeats() async -> PlaybackBeatTimeline? {
         guard let song = currentSong,
-              !song.isPodcastProgram,
               let source = currentPlaybackSource else {
             currentBeatTimeline = nil
             beatAnalysisStatus = .idle
@@ -526,7 +525,7 @@ final class PlayerStore {
             == .flowingLight,
             settings
                 .playerBackgroundBeatEffectsEnabled,
-            currentSong?.isPodcastProgram == false,
+            currentSong != nil,
             currentPlaybackSource != nil,
             currentBeatTimeline == nil else {
             return

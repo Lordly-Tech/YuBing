@@ -300,6 +300,7 @@ private struct RowBuilder {
         }
     }
 
+    @MainActor
     func makeRow() -> LyricRubyRow? {
         guard !placements.isEmpty else { return nil }
 
