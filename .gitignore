@@ -12,3 +12,7 @@ xcuserdata/
 *.csr
 *.pem
 *.cer
+
+__pycache__/
+*.xcresult
+*.ipa

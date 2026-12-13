@@ -1,3 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 cd "$(dirname "$0")"
-xcodegen generate
+xcodegen generate --spec project.yml

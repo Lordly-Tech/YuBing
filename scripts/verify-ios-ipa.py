@@ -1,7 +1,7 @@
 from argparse import ArgumentParser
 from pathlib import PurePosixPath
 import plistlib
-import re
+import struct
 from zipfile import ZipFile
 
 
@@ -24,16 +24,44 @@ CAMERA_REFERENCES = (
 )
 
 
-def verify_ipa(path):
+def verify_main_macho(binary):
+    # Xcode's iOS device archive is a single arm64 Mach-O slice.
+    if len(binary) < 32 or binary[:4] != bytes.fromhex("cffaedfe"):
+        raise SystemExit("Expected a 64-bit little-endian iOS executable.")
+    cpu, _, file_type, num_commands, command_bytes = struct.unpack_from("<5I", binary, 4)
+    if cpu != 0x0100000C or file_type != 2 or command_bytes > len(binary) - 32:
+        raise SystemExit("Expected an arm64 device executable.")
+    offset = 32
+    for _ in range(num_commands):
+        if offset + 8 > len(binary):
+            break
+        command, size = struct.unpack_from("<II", binary, offset)
+        if size < 8 or offset + size > 32 + command_bytes:
+            break
+        if command == 0x32 and size >= 24:
+            platform, minimum, sdk = struct.unpack_from("<3I", binary, offset + 8)
+            if platform != 2 or minimum != (18 << 16) or sdk >> 8 != ((27 << 8) | 2):
+                raise SystemExit(f"Wrong device platform, Mach-O deployment target or SDK: {platform}, {minimum:x}, {sdk:x}.")
+            return
+        offset += size
+    raise SystemExit("Mach-O slice has no iOS build version command.")
+
+
+def verify_ipa(path, revision=None):
     with ZipFile(path) as ipa:
         info = plistlib.loads(ipa.read(str(APP / "Info.plist")))
         sdk = info.get("DTSDKName", "")
-        match = re.fullmatch(r"iphoneos(\d+)(?:\.\d+)*", sdk)
-        if not match or int(match[1]) < 27:
-            raise SystemExit(f"Expected the iOS 27 SDK or newer, found {sdk!r}.")
+        if sdk != "iphoneos27.2":
+            raise SystemExit(f"Expected the iOS 27.2 SDK, found {sdk!r}.")
         minimum = info.get("MinimumOSVersion", "")
         if minimum not in ("18.0", "18.0.0"):
             raise SystemExit(f"Expected minimum iOS 18.0, found {minimum!r}.")
+        if info.get("CFBundleIdentifier") != "top.lordly.yubing" or set(info.get("UIDeviceFamily", [])) != {1, 2}:
+            raise SystemExit("The exported archive does not target both iPhone and iPad with the existing app ID.")
+        if revision and info.get("YuBingSourceRevision") != revision:
+            raise SystemExit("The IPA does not identify the exact public source revision.")
+        if str(APP / "GPL-3.0.txt") not in ipa.namelist() or str(APP / "ThirdPartyNotices.md") not in ipa.namelist():
+            raise SystemExit("The release archive is missing its open-source notices.")
         if "audio" not in info.get("UIBackgroundModes", []):
             raise SystemExit("The exported app is missing background audio support.")
         if "NSCameraUsageDescription" in info:
@@ -44,13 +72,18 @@ def verify_ipa(path):
         for member in ipa.infolist():
             if member.is_dir() or not PurePosixPath(member.filename).is_relative_to(APP):
                 continue
+            if any(part.endswith((".appex", ".app")) for part in PurePosixPath(member.filename).relative_to(APP).parts):
+                raise SystemExit(f"Unexpected nested application or extension in {member.filename}.")
             if any(part.startswith("libavdevice.") for part in PurePosixPath(member.filename).parts):
                 raise SystemExit(f"Unexpected FFmpeg device capture dependency in {member.filename}.")
             with ipa.open(member) as stream:
-                if stream.read(4) not in MACHO_MAGIC:
+                magic = stream.read(4)
+                if magic not in MACHO_MAGIC:
                     continue
-                found_main_binary |= member.filename == main_binary
-                binary = stream.read()
+                binary = magic + stream.read()
+                if member.filename == main_binary:
+                    found_main_binary = True
+                    verify_main_macho(binary)
             for marker in CAMERA_REFERENCES:
                 if marker in binary:
                     raise SystemExit(f"Camera reference {marker.rstrip(bytes(1)).decode()} in {member.filename}.")
@@ -64,4 +97,6 @@ def verify_ipa(path):
 if __name__ == "__main__":
     parser = ArgumentParser(description="Verify release properties of the exported YuBing IPA.")
     parser.add_argument("ipa")
-    verify_ipa(parser.parse_args().ipa)
+    parser.add_argument("--revision")
+    args = parser.parse_args()
+    verify_ipa(args.ipa, args.revision)

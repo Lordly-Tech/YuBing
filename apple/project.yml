@@ -1,137 +1,76 @@
 name: YuBing
 options:
   bundleIdPrefix: top.lordly
-  # 与 Resources/Localizable.xcstrings 的 sourceLanguage 对齐，
-  # 否则 zh-Hans 不会产出 Localizable.strings，简体会回退到 zh-Hant。
   developmentLanguage: zh-Hans
   deploymentTarget:
-    iOS: "18.0"
-    macOS: "15.0"
-    watchOS: "10.0"
-  xcodeVersion: "26.0"
+    iOS: '18.0'
+  xcodeVersion: '27.2'
 settings:
   base:
-    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: '18.0'
+    SWIFT_VERSION: '5.0'
     SWIFT_STRICT_CONCURRENCY: minimal
-    MARKETING_VERSION: "1.2.0"
-    CURRENT_PROJECT_VERSION: "96"
+    TARGETED_DEVICE_FAMILY: '1,2'
+    MARKETING_VERSION: '1.2.0'
+    CURRENT_PROJECT_VERSION: '106'
     CODE_SIGN_STYLE: Automatic
-    DEVELOPMENT_TEAM: ""
-    INFOPLIST_KEY_CFBundleAllowMixedLocalizations: true
-    INFOPLIST_KEY_CFBundleLocalizations:
-      - en
-      - zh-Hans
-      - zh-Hant
-      - ja
-      - ko
-packages:
-  FFmpegLibav:
-    path: Packages/FFmpegLibav
+    YUBING_SOURCE_REVISION: local
+    SUPPORTS_MACCATALYST: false
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: false
+    SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: false
+    CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED: true
+
 targets:
   YuBing:
     type: application
     platform: iOS
     sources:
-      - path: App
-      - path: AudioCodecBridge
-      - path: Components
-      - path: Design
-      - path: Models
+      - path: Sources
       - path: Resources
-      - path: Services
-      - path: Views
-    dependencies:
-      - target: YuBingWatch
-        embed: true
-      - package: FFmpegLibav
-        product: FFmpeg
-    entitlements:
-      path: Config/YuBing.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: top.lordly.yubing
         PRODUCT_NAME: YuBing
-        SDKROOT: iphoneos
-        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
+        INFOPLIST_FILE: Config/Info.plist
         GENERATE_INFOPLIST_FILE: false
-        INFOPLIST_FILE: Config/YuBing-Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        TARGETED_DEVICE_FAMILY: "1,2"
-        SUPPORTS_MACCATALYST: false
-        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
-        OTHER_LDFLAGS: "$(inherited) -Wl,-rpath,@loader_path/Frameworks"
-        SWIFT_OBJC_BRIDGING_HEADER: AudioCodecBridge/YuBingAudioCodec.h
         PROVISIONING_PROFILE_SPECIFIER: $(IOS_PROFILE_NAME)
-  YuBingMac:
-    type: application
-    platform: macOS
-    sources:
-      - path: App
-      - path: AudioCodecBridge
-      - path: Components
-      - path: Design
-      - path: Models
-      - path: Resources
-      - path: Services
-      - path: Views
-    dependencies:
-      - package: FFmpegLibav
-        product: FFmpeg
-    entitlements:
-      path: Config/YuBingMac.entitlements
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: top.lordly.yubing
-        PRODUCT_NAME: YuBing
-        SDKROOT: macosx
-        SUPPORTED_PLATFORMS: macosx
-        GENERATE_INFOPLIST_FILE: true
-        INFOPLIST_KEY_CFBundleDisplayName: "\u9c7c\u997c"
-        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: false
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
-        ENABLE_HARDENED_RUNTIME: true
-        SWIFT_OBJC_BRIDGING_HEADER: AudioCodecBridge/YuBingAudioCodec.h
-  YuBingWatch:
-    type: application
-    platform: watchOS
-    sources:
-      - path: Watch
-      - path: Models/AudioLyrics.swift
-      - path: Resources/Localizable.xcstrings
-    entitlements:
-      path: Config/YuBingWatch.entitlements
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: top.lordly.yubing.watchkitapp
-        PRODUCT_NAME: YuBing Watch
-        SKIP_INSTALL: true
-        SDKROOT: watchos
-        SUPPORTED_PLATFORMS: "watchos watchsimulator"
-        GENERATE_INFOPLIST_FILE: true
-        INFOPLIST_KEY_CFBundleDisplayName: "\u9c7c\u997c"
-        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: false
-        INFOPLIST_KEY_CFBundleIconName: AppIcon
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        INFOPLIST_KEY_WKApplication: true
-        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: top.lordly.yubing
-        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: true
-        INFOPLIST_KEY_UIBackgroundModes: audio
-        TARGETED_DEVICE_FAMILY: "4"
-        PROVISIONING_PROFILE_SPECIFIER: $(WATCH_PROFILE_NAME)
-  YuBingWidget:
-    type: app-extension
+  YuBingTests:
+    type: bundle.unit-test
     platform: iOS
     sources:
-      - path: Widget
+      - path: Tests/Unit
+    dependencies:
+      - target: YuBing
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: top.lordly.yubing.widget
-        PRODUCT_NAME: YuBing Widget
-        SDKROOT: iphoneos
-        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
+        PRODUCT_BUNDLE_IDENTIFIER: top.lordly.yubing.tests
         GENERATE_INFOPLIST_FILE: true
-        INFOPLIST_KEY_CFBundleDisplayName: "鱼饼"
-        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: false
-        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.widgetkit-extension
-        SKIP_INSTALL: true
-        TARGETED_DEVICE_FAMILY: "1,2"
+  YuBingUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/UI
+    dependencies:
+      - target: YuBing
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: top.lordly.yubing.uitests
+        GENERATE_INFOPLIST_FILE: true
+
+schemes:
+  YuBing:
+    build:
+      targets:
+        YuBing: all
+        YuBingTests: [test]
+        YuBingUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - name: YuBingTests
+        - name: YuBingUITests
+    archive:
+      config: Release
