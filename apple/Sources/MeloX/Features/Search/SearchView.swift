@@ -3,12 +3,47 @@ import SwiftUI
 struct SearchView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(LibraryStore.self) private var library
+    @Environment(AppSettings.self) private var settings
     @State private var query = ""
     @State private var scope: Scope = .songs
     @FocusState private var searchFocused: Bool
     let focusRequest: Int
 
     var body: some View {
+        Group {
+            if keywords.isEmpty {
+                SearchDiscoveryView()
+            } else {
+                searchResults
+            }
+        }
+        .navigationTitle("ui.navigation.search")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("ui.offline.search_prompt"))
+        .searchFocused($searchFocused)
+        .searchSuggestions {
+            if settings.searchSuggestionsEnabled, !keywords.isEmpty {
+                ForEach(suggestions, id: \.self) { suggestion in
+                    Text(suggestion).searchCompletion(suggestion)
+                }
+            }
+        }
+        .searchScopes($scope, activation: .onSearchPresentation) {
+            Text("ui.library.songs").tag(Scope.songs)
+            Text("ui.library.albums").tag(Scope.albums)
+            Text("ui.library.artists").tag(Scope.artists)
+            Text("ui.library.playlists").tag(Scope.playlists)
+        }
+        .overlay {
+            if !keywords.isEmpty && resultIsEmpty {
+                ContentUnavailableView.search(text: query)
+            }
+        }
+        .onChange(of: focusRequest, initial: true) { _, request in
+            if request > 0 { searchFocused = true }
+        }
+    }
+
+    private var searchResults: some View {
         List {
             switch scope {
             case .songs:
@@ -55,25 +90,6 @@ struct SearchView: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle("ui.navigation.search")
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("ui.offline.search_prompt"))
-        .searchFocused($searchFocused)
-        .searchScopes($scope, activation: .onSearchPresentation) {
-            Text("ui.library.songs").tag(Scope.songs)
-            Text("ui.library.albums").tag(Scope.albums)
-            Text("ui.library.artists").tag(Scope.artists)
-            Text("ui.library.playlists").tag(Scope.playlists)
-        }
-        .overlay {
-            if keywords.isEmpty && library.songs.isEmpty {
-                ContentUnavailableView("ui.navigation.search", systemImage: "magnifyingglass", description: Text("ui.offline.search_empty"))
-            } else if !keywords.isEmpty && resultIsEmpty {
-                ContentUnavailableView.search(text: query)
-            }
-        }
-        .onChange(of: focusRequest, initial: true) { _, request in
-            if request > 0 { searchFocused = true }
-        }
     }
 
     private var keywords: String { normalizedLibrarySearchQuery(query) }
@@ -84,6 +100,18 @@ struct SearchView: View {
 
     private func matches(_ values: String...) -> Bool {
         keywords.isEmpty || values.contains { $0.localizedStandardContains(keywords) }
+    }
+
+    private var suggestions: [String] {
+        let titles: [String]
+        switch scope {
+        case .songs: titles = songs.prefix(12).map(\.name)
+        case .albums: titles = albums.prefix(12).map(\.name)
+        case .artists: titles = artists.prefix(12).map(\.name)
+        case .playlists: titles = playlists.prefix(12).map(\.name)
+        }
+        var seen = Set([keywords])
+        return Array(titles.filter { seen.insert($0).inserted }.prefix(5))
     }
 
     private var resultIsEmpty: Bool {
@@ -126,3 +154,118 @@ private struct SearchMediaRow: View {
     }
 }
 
+
+private struct SearchDiscoveryView: View {
+    @Environment(LibraryStore.self) private var library
+    @Environment(PlayerStore.self) private var player
+
+    private let columns = [
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12),
+    ]
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 28) {
+                recommendationSection
+
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("ui.search.browse_categories")
+                        .font(.title2.bold())
+
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        ForEach(SearchMusicCategory.all) { category in
+                            NavigationLink(value: MusicRoute.library(category.page)) {
+                                SearchCategoryCard(category: category)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("search-category-\(category.id)")
+                        }
+                    }
+                }
+                .padding(.horizontal)
+            }
+            .padding(.vertical, 8)
+        }
+        .refreshable { await library.refresh(force: true) }
+    }
+
+    @ViewBuilder
+    private var recommendationSection: some View {
+        let recent = library.recentSongs
+        let tracks = recent.isEmpty ? library.recentlyAdded : recent
+        if !tracks.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(recent.isEmpty ? L10n.string("ui.home.recently_added") : L10n.string("ui.navigation.recently_played"))
+                    .font(.title2.bold())
+                    .padding(.horizontal)
+
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 14) {
+                        ForEach(tracks.prefix(12)) { song in
+                            Button { Task { await player.play(song, in: tracks) } } label: {
+                                MediaCardView(title: song.name, subtitle: song.artistText,
+                                              artworkURL: song.album?.artworkURL, artworkSize: 172)
+                                    .frame(width: 172)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .contentMargins(.horizontal, 16, for: .scrollContent)
+                .scrollIndicators(.hidden)
+                .scrollTargetBehavior(.viewAligned)
+            }
+        }
+    }
+}
+
+private struct SearchCategoryCard: View {
+    let category: SearchMusicCategory
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            LinearGradient(
+                colors: category.colors,
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            Image(systemName: category.systemImage)
+                .font(.system(size: 60, weight: .bold))
+                .foregroundStyle(.white.opacity(0.22))
+                .rotationEffect(.degrees(-8))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .padding(14)
+
+            Text(category.localizedName)
+                .font(.title3.bold())
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .padding(14)
+        }
+        .aspectRatio(1.55, contentMode: .fit)
+        .clipShape(.rect(cornerRadius: 14))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct SearchMusicCategory: Identifiable {
+    let page: LibraryPage
+    let systemImage: String
+    let colors: [Color]
+
+    var id: String { page.id }
+    var localizedName: String { page.title }
+
+    static let all: [SearchMusicCategory] = [
+        .init(page: .localMusic, systemImage: "folder.fill", colors: [.pink, .red]),
+        .init(page: .albums, systemImage: "square.stack.fill", colors: [.blue, .indigo]),
+        .init(page: .songs, systemImage: "heart.fill", colors: [.orange, .pink]),
+        .init(page: .artists, systemImage: "music.mic", colors: [.purple, .pink]),
+        .init(page: .history, systemImage: "clock.fill", colors: [.teal, .blue]),
+        .init(page: .playlists, systemImage: "music.note.list", colors: [.pink, .purple]),
+    ]
+}

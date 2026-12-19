@@ -106,6 +106,8 @@ struct SettingsView: View {
             PlayerAppearanceSettingsView()
         case .lyrics:
             LyricsSettingsView()
+        case .floatingLyrics:
+            FloatingLyricsSettingsView()
         case .systemPlayback:
             SystemPlaybackSettingsView()
         case .general:

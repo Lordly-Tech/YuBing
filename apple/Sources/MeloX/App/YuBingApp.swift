@@ -8,6 +8,7 @@ struct YuBingApp: App {
     @State private var library: LibraryStore
     @State private var player: PlayerStore
     @State private var lyrics: LyricsStore
+    @State private var floatingLyrics: FloatingLyricsController
     @State private var screenAwake = ScreenAwakeCoordinator()
     @State private var started = false
     private let persistence: PlaybackPersistence
@@ -32,19 +33,23 @@ struct YuBingApp: App {
         self.persistence = persistence
         _settings = State(initialValue: settings)
         _library = State(initialValue: library)
-        _player = State(initialValue: PlayerStore(settings: settings, library: library,
-                                                    localMusic: localMusic, persistence: persistence))
-        _lyrics = State(initialValue: LyricsStore(localMusic: localMusic))
+        let player = PlayerStore(settings: settings, library: library, localMusic: localMusic, persistence: persistence)
+        let lyrics = LyricsStore(localMusic: localMusic)
+        _player = State(initialValue: player)
+        _lyrics = State(initialValue: lyrics)
+        _floatingLyrics = State(initialValue: FloatingLyricsController(player: player, settings: settings, lyricsStore: lyrics))
     }
 
     var body: some Scene {
         WindowGroup {
             ContentView(initialTab: settings.launchTab)
+                .tint(.red)
                 .environment(settings)
                 .environment(library)
                 .environment(player)
                 .environment(lyrics)
                 .environment(screenAwake)
+                .environment(floatingLyrics)
                 .environment(\.locale, settings.appLanguage.locale)
                 .preferredColorScheme(settings.appearance.preferredColorScheme)
                 .task { await start() }

@@ -162,7 +162,7 @@ struct LyricsContentSettingsView: View {
                         LabeledContent(L10n.string("ui.settings.lyrics.content.long_tone_maximum_emphasis"), value: "114%")
 
                         valueSlider(
-                            title: L10n.string("ui.settings.lyrics.content.netease_yrc_long_tone_threshold"),
+                            title: L10n.string("ui.settings.lyrics.content.yrc_long_tone_threshold"),
                             value:
                                 $settings
                                     .lyricsLongSyllableDurationThreshold,

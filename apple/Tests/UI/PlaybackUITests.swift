@@ -2,6 +2,23 @@ import XCTest
 
 final class PlaybackUITests: XCTestCase {
     @MainActor
+    func testHomeAndSearchDiscovery() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-AppleLanguages", "(en)"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Recently Added"].waitForExistence(timeout: 20))
+        capture(app, name: "Local music home")
+        app.tabBars.buttons["Search"].tap()
+        let category = app.buttons["search-category-localMusic"]
+        XCTAssertTrue(category.waitForExistence(timeout: 10))
+        capture(app, name: "Local discovery")
+        category.tap()
+        XCTAssertTrue(app.buttons["local-track-Amber"].waitForExistence(timeout: 10))
+        capture(app, name: "Local library")
+    }
+
+    @MainActor
     func testLocalPlaybackLyricsQueueAndRestoration() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -52,7 +69,18 @@ final class PlaybackUITests: XCTestCase {
         favorite.tap()
         more.tap()
         XCTAssertTrue(app.buttons["Unfavorite"].waitForExistence(timeout: 8))
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.12)).tap()
+        app.buttons["Adjust Lyrics Timing"].tap()
+        let offset = app.staticTexts["timing-offset"]
+        XCTAssertTrue(offset.waitForExistence(timeout: 8))
+        app.buttons["timing-earlier"].tap()
+        XCTAssertTrue(offset.wait(for: \.label, toEqual: "+0.1 s", timeout: 5))
+        capture(app, name: "Track timing adjustment")
+        app.buttons["timing-later"].tap()
+        XCTAssertTrue(offset.wait(for: \.label, toEqual: "+0.0 s", timeout: 5))
+        app.buttons["timing-earlier"].tap()
+        app.buttons["timing-reset"].tap()
+        XCTAssertTrue(offset.wait(for: \.label, toEqual: "+0.0 s", timeout: 5))
+        app.buttons["Done"].tap()
 
         let lyricsPage = app.buttons["player-page-lyrics"]
         XCTAssertTrue(lyricsPage.waitForExistence(timeout: 8))
@@ -101,14 +129,25 @@ final class PlaybackUITests: XCTestCase {
         miniPlayer.tap()
 
         XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let rotated = expectation(for: NSPredicate { element, _ in
+            guard let window = element as? XCUIElement else { return false }
+            return window.frame.width > window.frame.height
+        }, evaluatedWith: app)
+        wait(for: [rotated], timeout: 10)
         XCTAssertTrue(lyricsPage.waitForExistence(timeout: 10))
         lyricsPage.tap()
         XCTAssertTrue(secondLine.waitForExistence(timeout: 10))
+        let midpoint = app.frame.midX
+        let rightPanel = expectation(for: NSPredicate { element, _ in
+            guard let line = element as? XCUIElement else { return false }
+            return line.isHittable && line.frame.midX > midpoint
+        }, evaluatedWith: secondLine)
+        wait(for: [rightPanel], timeout: 10)
         let landscapeAttachment = XCTAttachment(screenshot: app.screenshot())
         landscapeAttachment.name = "iOS 18 landscape lyrics"
         landscapeAttachment.lifetime = .keepAlways
         add(landscapeAttachment)
-        XCUIDevice.shared.orientation = .portrait
     }
 
     @MainActor

@@ -5,6 +5,7 @@ import Observation
 @Observable
 final class LibraryStore {
     private(set) var songs: [Song] = []
+    private(set) var recentlyAdded: [Song] = []
     private(set) var phase: LoadingPhase = .loading
     private(set) var errorMessage: String?
     private var contents: Contents
@@ -37,7 +38,7 @@ final class LibraryStore {
     var favoriteSongs: [Song] { songs.filter { contents.favorites.contains($0.id) } }
     var recentSongs: [Song] { resolve(contents.recent) }
     var albums: [Album] {
-        let grouped = Dictionary(grouping: songs.compactMap(\.album), by: \.id)
+        let grouped = Dictionary(grouping: songs.compactMap(\.album).filter { !$0.name.isEmpty }, by: \.id)
         return grouped.values.compactMap { $0.first(where: { $0.artworkURL != nil }) ?? $0.first }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
@@ -82,6 +83,9 @@ final class LibraryStore {
             let values = records.map { $0.song(in: localMusic.root) }
             guard generation == reloadGeneration else { return }
             songs = values
+            recentlyAdded = records.indices.sorted {
+                (records[$0].addedAt ?? .distantPast) > (records[$1].addedAt ?? .distantPast)
+            }.map { values[$0] }
             phase = .loaded
         } catch {
             guard generation == reloadGeneration else { return }

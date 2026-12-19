@@ -11,21 +11,18 @@ struct HomeView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 28) {
                     HomeQuickActionsView { openRoute(.library($0.page)) }
-                    if !library.recentSongs.isEmpty {
-                        shelf(title: "ui.navigation.recently_played", layout: layout) {
-                            ForEach(library.recentSongs.prefix(12)) { song in
-                                Button {
-                                    Task { await player.play(song, in: library.recentSongs) }
-                                } label: {
-                                    MediaCardView(title: song.name, subtitle: song.artistText,
-                                                  artworkURL: song.album?.artworkURL,
-                                                  artworkSize: layout.artworkSize(compact: 166))
-                                }
-                                .frame(width: layout.artworkSize(compact: 166))
-                                .buttonStyle(.plain)
-                            }
+                    if library.songs.isEmpty, library.phase == .loaded {
+                        ContentUnavailableView {
+                            Label("ui.local_music.add", systemImage: "music.note")
+                        } description: {
+                            Text("ui.local_music.empty")
+                        } actions: {
+                            Button("ui.local_music.title") { openRoute(.library(.localMusic)) }
+                                .buttonStyle(.borderedProminent)
                         }
                     }
+                    songShelf("ui.navigation.recently_played", songs: library.recentSongs, layout: layout)
+                    songShelf("ui.home.recently_added", songs: library.recentlyAdded, layout: layout)
                     if !library.albums.isEmpty {
                         shelf(title: "ui.common.albums", layout: layout) {
                             ForEach(library.albums.prefix(12)) { album in
@@ -59,6 +56,23 @@ struct HomeView: View {
         }
         .navigationTitle("ui.navigation.home")
         .navigationBarTitleDisplayMode(.large)
+    }
+
+    @ViewBuilder
+    private func songShelf(_ title: LocalizedStringKey, songs: [Song], layout: MusicShelfLayout) -> some View {
+        if !songs.isEmpty {
+            shelf(title: title, layout: layout) {
+                ForEach(songs.prefix(12)) { song in
+                    Button { Task { await player.play(song, in: songs) } } label: {
+                        MediaCardView(title: song.name, subtitle: song.artistText,
+                                      artworkURL: song.album?.artworkURL,
+                                      artworkSize: layout.artworkSize(compact: 166))
+                    }
+                    .frame(width: layout.artworkSize(compact: 166))
+                    .buttonStyle(.plain)
+                }
+            }
+        }
     }
 
     private func shelf<Content: View>(title: LocalizedStringKey, layout: MusicShelfLayout,

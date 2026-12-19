@@ -108,6 +108,12 @@ struct NowPlayingTabletView: View {
 
             MusicGlassGroup(spacing: 12) {
                 HStack(spacing: 12) {
+                    if settings.floatingLyrics.showsPlayerButton {
+                        FloatingLyricsButton()
+                    } else if settings.floatingLyrics.usesAirPlaySlot {
+                        AudioRoutePicker().frame(width: 44, height: 44)
+                    }
+
                     if page == .lyrics {
                         if lyrics.contains(where: { $0.hasTranslation || $0.hasRomanization }) {
                             NowPlayingLyricsLanguageButton(

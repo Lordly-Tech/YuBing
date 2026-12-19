@@ -4,6 +4,7 @@ enum SettingsRoute: Hashable {
     case playback
     case playerAppearance
     case lyrics
+    case floatingLyrics
     case systemPlayback
     case general
     case tabLayout
@@ -40,6 +41,7 @@ enum SettingsCatalog {
                 item(.playback, "playback", "play.circle"),
                 item(.playerAppearance, "player_appearance", "paintpalette"),
                 item(.lyrics, "lyrics", "quote.bubble"),
+                item(.floatingLyrics, "floating", "pip"),
                 item(.systemPlayback, "system_lyrics", "waveform"),
             ]),
             .init(title: L10n.string("ui.settings.catalog.content_storage.section"), items: [

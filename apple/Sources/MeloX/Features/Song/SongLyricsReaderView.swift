@@ -65,8 +65,7 @@ struct SongLyricsReaderView: View {
             player.seekToLyric(line.time, for: song.id)
         } else {
             Task {
-                await player.play(song, in: [song])
-                player.seekToLyric(line.time, for: song.id)
+                await player.playFromLyric(line.time, in: song)
             }
         }
     }

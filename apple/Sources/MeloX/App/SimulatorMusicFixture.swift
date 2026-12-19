@@ -1,6 +1,7 @@
 #if DEBUG
 import AVFoundation
 import Foundation
+import UIKit
 
 /// Synthetic audio for UI and upgrade tests. Release builds exclude it.
 @MainActor
@@ -32,17 +33,70 @@ struct SimulatorMusicFixture {
                 [00:24.00]Third line
                 [00:30.00]
                 """
-                for name in ["Amber", "Blue"] {
-                    try lyrics.write(
-                        to: source.appending(path: "\(name).lrc"),
-                        atomically: true,
-                        encoding: .utf8
-                    )
-                }
+                try embedMetadata(in: source.appending(path: "Amber.flac"), lyrics: lyrics)
+                try lyrics.write(to: source.appending(path: "Blue.lrc"), atomically: true, encoding: .utf8)
             } catch { assertionFailure("Unable to create simulator fixture: \(error)") }
         }
         return Self(localMusic: LocalMusicLibrary(root: root.appending(path: "LocalMusic"), legacyRoot: source),
                     defaults: defaults, support: root.appending(path: "LegacySupport"))
+    }
+
+    /// Exercise the embedded Vorbis comment and front cover path with generated media only.
+    private static func embedMetadata(in url: URL, lyrics: String) throws {
+        let source = try Data(contentsOf: url)
+        guard source.starts(with: Data("fLaC".utf8)) else { throw CocoaError(.fileReadCorruptFile) }
+        var bytes = Data(source.prefix(4))
+        var index = 4
+        while true {
+            guard index + 4 <= source.count else { throw CocoaError(.fileReadCorruptFile) }
+            let header = source[index]
+            let length = source[(index + 1)..<(index + 4)].reduce(0) { $0 * 256 + Int($1) }
+            let next = index + 4 + length
+            guard next <= source.count else { throw CocoaError(.fileReadCorruptFile) }
+            if header & 0x7f != 4 {
+                bytes.append(header & 0x7f)
+                bytes.append(source[(index + 1)..<next])
+            }
+            index = next
+            if header & 0x80 != 0 { break }
+        }
+        func integer(_ value: Int, little: Bool = false) -> Data {
+            let word = UInt32(value)
+            return withUnsafeBytes(of: little ? word.littleEndian : word.bigEndian) { Data($0) }
+        }
+        let field = Data("LYRICS=\(lyrics)".utf8)
+        var comments = integer(0, little: true)
+        comments.append(integer(1, little: true))
+        comments.append(integer(field.count, little: true))
+        comments.append(field)
+        bytes.append(4)
+        bytes.append(integer(comments.count).suffix(3))
+        bytes.append(comments)
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let canvas = CGRect(x: 0, y: 0, width: 512, height: 512)
+        let cover = UIGraphicsImageRenderer(bounds: canvas, format: format).jpegData(withCompressionQuality: 0.9) { ctx in
+            UIColor(red: 0.16, green: 0.08, blue: 0.29, alpha: 1).setFill()
+            ctx.fill(canvas)
+            for step in 0..<16 {
+                let t = CGFloat(step) / 15
+                UIColor(hue: 0.98 + t * 0.15 - (step > 2 ? 1 : 0), saturation: 0.84, brightness: 0.6 + t * 0.4, alpha: 1).setFill()
+                ctx.cgContext.fillEllipse(in: canvas.insetBy(dx: 16 + 10 * CGFloat(step), dy: 16 + 10 * CGFloat(step)).offsetBy(dx: 92 * t, dy: -92 * t))
+            }
+        }
+        var picture = integer(3)
+        let mime = Data("image/jpeg".utf8)
+        picture.append(integer(mime.count))
+        picture.append(mime)
+        for value in [0, 512, 512, 24, 0, cover.count] { picture.append(integer(value)) }
+        picture.append(cover)
+        bytes.append(0x86)
+        bytes.append(integer(picture.count).suffix(3))
+        bytes.append(picture)
+        bytes.append(source[index...])
+        try bytes.write(to: url, options: .atomic)
     }
 
     private static func writeTone(to url: URL, frequency: Double) throws {

@@ -367,6 +367,10 @@ final class PlayerStore {
         playbackTimelineClock.transitionDelay(for: remaining)
     }
 
+    func playFromLyric(_ timestamp: TimeInterval, in song: Song) async {
+        await play(song, in: [song], startAt: settings.lyricSeekTime(timestamp, for: song.id))
+    }
+
     func seekToLyric(_ timestamp: TimeInterval, for id: Int) {
         guard currentSong?.id == id else { return }
         seek(to: settings.lyricSeekTime(timestamp, for: id))
@@ -865,7 +869,7 @@ final class PlayerStore {
         _ event: AudioSessionInterruptionBegan
     ) {
         if AudioPlaybackSessionConfigurator.isApplyingConfiguration,
-           !event.routeDisconnected, !event.wasSuspended {
+           !event.routeDisconnected {
             return
         }
         shouldResumeAfterInterruption =

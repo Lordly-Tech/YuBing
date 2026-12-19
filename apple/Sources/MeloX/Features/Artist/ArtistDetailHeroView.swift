@@ -120,8 +120,8 @@ struct ArtistDetailHeroView: View {
                 .disabled(isChangingFollowState || !canFollow)
                 .accessibilityLabel(
                     isFollowed
-                        ? L10n.string("ui.desktop.artist.following")
-                        : L10n.string("ui.desktop.artist.follow")
+                        ? L10n.string("ui.artist.following")
+                        : L10n.string("ui.artist.follow")
                 )
             }
         }

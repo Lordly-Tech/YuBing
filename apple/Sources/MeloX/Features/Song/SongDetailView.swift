@@ -45,7 +45,7 @@ struct SongDetailView: View {
                     }
                 }
             }
-            if let album = song.album {
+            if let album = song.album, !album.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Section("ui.common.album") {
                     NavigationLink(value: MusicRoute.album(album)) {
                         HStack(spacing: 12) {

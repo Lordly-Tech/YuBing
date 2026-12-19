@@ -15,6 +15,7 @@ nonisolated struct LocalMusicTrack: Codable, Identifiable, Sendable {
     var trackNumber: Int?
     var discNumber: Int?
     var artworkName: String?
+    var addedAt: Date?
 
     func song(in root: URL) -> Song {
         let artworkURL = artworkName.map { root.appending(path: String(id)).appending(path: $0).absoluteString }
@@ -156,7 +157,7 @@ actor LocalMusicLibrary {
             fileExtension: extensionName, location: location,
             albumArtist: nonempty(flac?["ALBUMARTIST"]) ?? nonempty(flac?["ALBUM ARTIST"]) ?? nonempty(albumArtist),
             trackNumber: ordinal(flac?["TRACKNUMBER"] ?? trackNumber), discNumber: ordinal(flac?["DISCNUMBER"] ?? discNumber),
-            artworkName: cachedArtworkName
+            artworkName: cachedArtworkName, addedAt: Date()
         )
     }
 

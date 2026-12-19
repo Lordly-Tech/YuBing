@@ -7,6 +7,7 @@ struct ContentView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(AppSettings.self) private var settings
     @Environment(LibraryStore.self) private var library
+    @Environment(FloatingLyricsController.self) private var floatingLyrics
     @Environment(LyricsStore.self) private var lyrics
 
     @State private var selectedTab: AppTab
@@ -47,6 +48,27 @@ struct ContentView: View {
                 await lyrics.load(for: song)
                 guard !Task.isCancelled, player.currentSong?.id == song?.id, lyrics.songID == song?.id else { return }
                 player.setNowPlayingLyrics(lyrics.lyrics, for: song?.id)
+            }
+            .task { await floatingLyrics.monitor() }
+            .background(alignment: .topLeading) {
+                if floatingLyrics.isSupported {
+                    FloatingLyricsPictureInPictureSource(controller: floatingLyrics)
+                        .frame(width: FloatingLyricsPictureInPictureSource.sourceSize.width,
+                               height: FloatingLyricsPictureInPictureSource.sourceSize.height)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .onChange(of: floatingLyrics.restorationRequestID) {
+                guard player.currentSong != nil else {
+                    floatingLyrics.completeRestoration(success: false)
+                    return
+                }
+                presentPlayer(page: .lyrics)
+                Task { @MainActor in
+                    await Task.yield()
+                    floatingLyrics.completeRestoration(success: true)
+                }
             }
             .onAppear {
                 guard usesTabletNavigation, settings.restoresLastSelectedTab,

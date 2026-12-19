@@ -139,7 +139,7 @@ struct ArtistTopSongRow: View {
                     Label("ui.playlists.add_to", systemImage: "text.badge.plus")
                 }
 
-                if let album = song.album {
+                if let album = song.album, !album.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Button {
                         openMusicRoute(.album(album))
                     } label: {

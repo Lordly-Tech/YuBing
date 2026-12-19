@@ -134,7 +134,7 @@ struct MusicCollectionPrimaryActions: View {
                         if isPreparingPlayback {
                             HStack(spacing: 8) {
                                 ProgressView()
-                                Text("ui.downloads.preparing")
+                                Text("ui.common.preparing")
                             }
                         } else {
                             Label("ui.common.play", systemImage: "play.fill")

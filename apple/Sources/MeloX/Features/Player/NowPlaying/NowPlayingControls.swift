@@ -293,7 +293,9 @@ struct NowPlayingVolumeControl: View {
                     .layoutPriority(1)
                 Image(systemName: "speaker.wave.3.fill").font(.caption)
             }
-            AudioRoutePicker().frame(width: 44, height: 44)
+            if !settings.floatingLyrics.usesAirPlaySlot {
+                AudioRoutePicker().frame(width: 44, height: 44)
+            }
         }
         .foregroundStyle(.white.opacity(0.62))
     }
@@ -386,6 +388,13 @@ struct NowPlayingPageSelector: View {
                 accessibilityLabel: L10n.string("ui.settings.lyrics.title")
             )
             Spacer()
+            if settings.floatingLyrics.showsPlayerButton {
+                FloatingLyricsButton()
+                Spacer()
+            } else if settings.floatingLyrics.usesAirPlaySlot {
+                AudioRoutePicker().frame(width: 44, height: 44)
+                Spacer()
+            }
             pageButton(
                 page: .queue,
                 systemImage: "list.bullet",

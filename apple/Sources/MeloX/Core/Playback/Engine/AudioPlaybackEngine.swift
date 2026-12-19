@@ -10,7 +10,6 @@ enum AudioPlaybackState: Equatable {
 
 struct AudioSessionInterruptionBegan: Sendable {
     var routeDisconnected: Bool
-    var wasSuspended: Bool
     var reason: AVAudioSession.InterruptionReason?
 }
 
@@ -309,11 +308,9 @@ final class AudioPlaybackEngine {
             let reason = rawReason.flatMap {
                 AVAudioSession.InterruptionReason(rawValue: $0)
             }
-            let wasSuspended = reason == .appWasSuspended
             onInterruptionBegan?(
                 AudioSessionInterruptionBegan(
                     routeDisconnected: reason == .routeDisconnected,
-                    wasSuspended: wasSuspended,
                     reason: reason
                 )
             )

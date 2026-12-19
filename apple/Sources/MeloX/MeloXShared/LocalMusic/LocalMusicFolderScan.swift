@@ -48,10 +48,11 @@ extension LocalMusicLibrary {
                 if existing?.location == location { continue }
                 let id = existing?.id ?? availableID()
                 let directory = folder(id)
-                let track = try await Self.readMetadata(
+                var track = try await Self.readMetadata(
                     at: url, fallbackTitle: url.deletingPathExtension().lastPathComponent,
                     id: id, location: location, artworkDirectory: directory
                 )
+                if let existing { track.addedAt = existing.addedAt }
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                 do { try save(track, in: directory) }
                 catch {

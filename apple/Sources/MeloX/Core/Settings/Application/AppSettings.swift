@@ -921,6 +921,7 @@ final class AppSettings {
     let appleMusicLyrics: AppleMusicLyricsPreferences
     let lyricsInterlude: LyricsInterludePreferences
     let equalizer: AudioEqualizerPreferences
+    let floatingLyrics: FloatingLyricsPreferences
     let autoMix: AutoMixPreferences
     @ObservationIgnored
     private let defaults: UserDefaults
@@ -931,6 +932,7 @@ final class AppSettings {
         appleMusicLyrics = AppleMusicLyricsPreferences(defaults: defaults)
         lyricsInterlude = LyricsInterludePreferences(defaults: defaults)
         equalizer = AudioEqualizerPreferences(defaults: defaults)
+        floatingLyrics = FloatingLyricsPreferences(defaults: defaults)
         autoMix = AutoMixPreferences(defaults: defaults)
         let storedAppLanguage = AppLanguage(
             rawValue: defaults.string(forKey: Key.appLanguage) ?? ""
@@ -1404,6 +1406,7 @@ final class AppSettings {
         systemNowPlayingLyricsSubtitleFormat =
             Self.defaultSystemNowPlayingLyricsSubtitleFormat
         equalizer.reset()
+        floatingLyrics.reset()
         autoMix.reset()
         playerBackgroundStyle =
             Self.defaultPlayerBackgroundStyle

@@ -147,7 +147,7 @@ struct NowPlayingSongActions: View {
             }
 
             Divider()
-            if let album = song.album {
+            if let album = song.album, !album.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Button {
                     openMusicRoute(.album(album))
                 } label: {
@@ -233,10 +233,13 @@ private struct SongLyricTimingSheet: View {
                     Text(verbatim: String(format: "%+.1f s", Double(offset) / 1_000))
                         .font(.largeTitle.monospacedDigit().bold())
                         .contentTransition(.numericText())
+                        .accessibilityIdentifier("timing-offset")
                     HStack(spacing: 18) {
                         Button("ui.lyric_timing.later") { adjust(offset - 100) }
+                            .accessibilityIdentifier("timing-later")
                             .disabled(offset <= -30_000)
                         Button("ui.lyric_timing.earlier") { adjust(offset + 100) }
+                            .accessibilityIdentifier("timing-earlier")
                             .disabled(offset >= 30_000)
                     }
                     .buttonStyle(.bordered)
@@ -244,6 +247,7 @@ private struct SongLyricTimingSheet: View {
                     Text("ui.lyric_timing.hint")
                         .font(.footnote).foregroundStyle(.secondary)
                     Button("ui.lyric_timing.reset") { adjust(0) }
+                        .accessibilityIdentifier("timing-reset")
                         .disabled(offset == 0)
                 }
                 .multilineTextAlignment(.center)
