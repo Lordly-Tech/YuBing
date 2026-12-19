@@ -13,8 +13,11 @@
 | `MeloX/Core/Playback/Session/PlaybackTimelineClock.swift` | 保留平滑播放时钟，由 AudioStreaming 的音频时钟驱动。 |
 | `MeloX/Core/Lyrics/` | 保留 LRC、YRC、TTML 解析和逐字同步；增加本地歌词来源、FLAC 标签、偏移、解析限制与文件匹配。 |
 | `MeloX/Features/Player/` | 移植播放页、歌词动效、动态背景、均衡器、队列、迷你播放器及 iPad 布局。 |
+| `MeloX/Features/Home/`、`Search/`、`Library/` | 首页横向卡片、最近添加、搜索分类、资料库与详情导航改用本地曲库。 |
+| `MeloX/Features/FloatingLyrics/` | 画中画歌词、播放控制与设置共用本地歌词时钟。 |
+| `MeloXShared/LocalMusic/` | 移植音频副本导入、目录授权、原地播放和歌词读取，增加重扫、隐藏、升级迁移和手动校准。 |
 | `MeloX/Core/Playback/AutoMix/` | 保留节拍分析、BeatNet 模型和 AutoMix；改为分析本地音频。 |
-| `MeloXDesktop/Core/LocalLibrary/Scanning/LocalLibraryFiles.swift` | 参考目录扫描、路径边界和同目录封面查找。iOS 使用文件协调与应用内副本。 |
+| `MeloXDesktop/Core/LocalLibrary/Scanning/LocalLibraryFiles.swift` | 参考目录扫描和路径边界处理。iOS 使用文件协调、文件夹授权和应用内副本。 |
 
 鱼饼不包含 MeloX 的在线音乐服务、EVA、全屏天际歌词、TextPV 或在线音源。
 

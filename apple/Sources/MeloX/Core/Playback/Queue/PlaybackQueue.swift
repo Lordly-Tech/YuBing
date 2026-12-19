@@ -97,13 +97,12 @@ struct PlaybackQueue {
     }
 
     /// Retain queue entries by index so duplicate songs and the shuffle order survive a rescan.
-    mutating func retainAvailableSongs(_ available: Set<Int>) {
-        let indices = songs.indices.filter { available.contains(songs[$0].id) }
-        guard indices.count != songs.count else { return }
+    mutating func reconcile(with available: [Int: Song]) {
+        let indices = songs.indices.filter { available[songs[$0].id] != nil }
         let mapping = Dictionary(uniqueKeysWithValues: indices.enumerated().map { ($0.element, $0.offset) })
         let next = mapping[currentIndex] ?? upcomingIndices(wraps: true).lazy.compactMap { mapping[$0] }.first ?? 0
         let order = isShuffled ? shuffledOrder.compactMap { mapping[$0] } : nil
-        let retained = indices.map { songs[$0] }
+        let retained = indices.compactMap { available[songs[$0].id] }
         replace(with: retained, startingAt: next, shuffleOrder: retained.isEmpty ? nil : order)
     }
 

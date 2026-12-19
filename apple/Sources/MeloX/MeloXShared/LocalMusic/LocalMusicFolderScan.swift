@@ -62,8 +62,10 @@ extension LocalMusicLibrary {
                 guard file.pathComponents.starts(with: base.pathComponents) else { continue }
                 let existing = indexed.removeValue(forKey: file.path)
                 let inDocuments = file.pathComponents.starts(with: legacyBase.pathComponents)
-                let owner = inDocuments ? Self.legacyFolderID : folderID
-                let ownerRoot = inDocuments ? legacyBase : base
+                // Overlapping grants can enumerate the same file. Keep the first
+                // resolved owner so the relative path is stable across rescans.
+                let owner = inDocuments ? Self.legacyFolderID : (existing?.location?.folderID ?? folderID)
+                let ownerRoot = roots[owner]?.resolvingSymlinksInPath().standardizedFileURL ?? base
                 let relativePath = file.pathComponents.dropFirst(ownerRoot.pathComponents.count).joined(separator: "/")
                 let location = LocalMusicLocation(folderID: owner, relativePath: relativePath,
                                                   modified: values.contentModificationDate, byteCount: values.fileSize)

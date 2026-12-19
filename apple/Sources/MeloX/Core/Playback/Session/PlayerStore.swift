@@ -325,16 +325,25 @@ final class PlayerStore {
 
     func reconcileLibrary() async {
         guard !queue.isEmpty, library.phase == .loaded else { return }
-        let available = Set(library.songs.map(\.id))
-        guard queue.contains(where: { !available.contains($0.id) }) else { return }
+        let available = Dictionary(uniqueKeysWithValues: library.songs.map { ($0.id, $0) })
+        guard queue.contains(where: { available[$0.id] != $0 }) else { return }
         cancelAutoMixPreparation()
-        playbackQueue.retainAvailableSongs(available)
-        if let song = currentSong, available.contains(song.id) {
+        playbackQueue.reconcile(with: available)
+        let resume = isLoading ? currentLoadShouldAutoplay : isPlaying
+        if let song = currentSong, let updated = available[song.id] {
+            if updated.durationMS != song.durationMS {
+                await loadCurrentSong(autoplay: resume, startAt: estimatedProgress())
+                return
+            }
+            currentSong = updated
+            nowPlayingSession.setSong(updated, duration: duration, queueIndex: currentIndex,
+                                     queueCount: queue.count, lyricsDisplaySettings: nowPlayingLyricsDisplaySettings)
+            updateNowPlayingState(forceNowPlayingLyrics: true)
             persistSnapshot()
             prepareAutoMixIfNeeded()
         } else if !queue.isEmpty {
             hasRecordedCurrentStart = false
-            await loadCurrentSong(autoplay: isPlaying)
+            await loadCurrentSong(autoplay: resume)
         } else {
             loadGeneration += 1
             isResolvingSource = false

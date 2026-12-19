@@ -29,7 +29,10 @@ struct LegacyLibraryMigration {
         let migrated = Set(defaults.array(forKey: Self.partialKey) as? [Int] ?? [])
         // A prior interrupted migration may already have written an override.
         let oldLyrics = support.appending(path: "Lyrics")
-        for (path, record) in byPath where !migrated.contains(record.id) {
+        var lyricsCompleted = true
+        // The lyric override has its own existence check. A failed read must be
+        // retried even when this song's favorite and playlist data were saved.
+        for (path, record) in byPath {
             try Task.checkCancellation()
             let hash = SHA256.hash(data: Data(path.utf8)).map { String(format: "%02x", $0) }.joined()
             let override = ["yrc", "ttml", "lrc", "txt"].lazy.map {
@@ -37,7 +40,10 @@ struct LegacyLibraryMigration {
             }.first { FileManager.default.fileExists(atPath: $0.path) }
             if let override {
                 do { try await localMusic.migrateLyricsIfValid(override, for: record.id) }
-                catch { library.reportError(error) }
+                catch {
+                    lyricsCompleted = false
+                    library.reportError(error)
+                }
             }
         }
 
@@ -58,7 +64,7 @@ struct LegacyLibraryMigration {
             },
             previouslyMigrated: migrated
         )
-        if scanCompleted {
+        if scanCompleted && lyricsCompleted {
             defaults.set(true, forKey: Self.key)
             defaults.removeObject(forKey: Self.partialKey)
         } else {

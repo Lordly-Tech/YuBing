@@ -1,4 +1,5 @@
 import CoreML
+import CryptoKit
 import Foundation
 import XCTest
 @testable import YuBing
@@ -456,6 +457,30 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertEqual(lyrics?.lines.first?.text, "Custom")
     }
 
+    func testOverlappingFolderGrantsKeepTheOriginalTrackAndOwner() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let parent = root.appending(path: "External")
+        let child = parent.appending(path: "Child")
+        try FileManager.default.createDirectory(at: child, withIntermediateDirectories: true)
+        let audio = child.appending(path: "Track.wav")
+        try makeWaveFile().write(to: audio)
+        let library = LocalMusicLibrary(root: root.appending(path: "Store"), legacyRoot: root.appending(path: "Documents"))
+        try await library.scan(child)
+        let initial = try await library.tracks()
+        let first = try XCTUnwrap(initial.first)
+        try await library.scan(parent)
+        try makeWaveFile(seconds: 4).write(to: audio)
+        try await library.rescanFolders()
+        let updated = try await library.tracks()
+        XCTAssertEqual(updated.map(\.id), [first.id])
+        XCTAssertEqual(updated.first?.location?.folderID, first.location?.folderID)
+        XCTAssertEqual(updated.first?.location?.relativePath, "Track.wav")
+        XCTAssertEqual(updated.first?.durationMS, 4000)
+        let source = try await library.source(for: first.id)
+        XCTAssertEqual(source.url.resolvingSymlinksInPath().path, audio.resolvingSymlinksInPath().path)
+    }
+
     @MainActor
     func testPartialLibraryUpgradeCanResumeWithoutDuplicatingOrReliking() async throws {
         let suite = UUID().uuidString
@@ -474,6 +499,10 @@ final class MusicCoreTests: XCTestCase {
         """
         try old.write(to: root.appending(path: "library.json"), atomically: true, encoding: .utf8)
         try makeWaveFile().write(to: music.appending(path: "B.wav"))
+        let hash = SHA256.hash(data: Data("B.wav".utf8)).map { String(format: "%02x", $0) }.joined()
+        let legacyLyrics = root.appending(path: "Lyrics/\(hash).lrc", directoryHint: .notDirectory)
+        // Simulate an override that is visible but cannot yet be read as a file.
+        try FileManager.default.createDirectory(at: legacyLyrics, withIntermediateDirectories: true)
         let first = LibraryStore(localMusic: local, defaults: defaults)
         try await local.rescanFolders()
         try await migration.run(library: first, playback: playback, scanCompleted: false)
@@ -481,6 +510,8 @@ final class MusicCoreTests: XCTestCase {
         let existing = try XCTUnwrap(first.favoriteSongs.first)
         XCTAssertEqual(existing.name, "B")
         first.toggle(song: existing)
+        try FileManager.default.removeItem(at: legacyLyrics)
+        try "[00:01.00]Restored".write(to: legacyLyrics, atomically: true, encoding: .utf8)
         try makeWaveFile().write(to: music.appending(path: "A.wav"))
         let second = LibraryStore(localMusic: local, defaults: defaults)
         try await local.rescanFolders()
@@ -489,6 +520,8 @@ final class MusicCoreTests: XCTestCase {
         await second.refresh()
         XCTAssertEqual(second.favoriteSongs.map(\.name), ["A"])
         XCTAssertEqual(second.recentSongs.map(\.name), ["B"])
+        let lyrics = try await local.localLyrics(for: existing.id)
+        XCTAssertEqual(lyrics?.lines.first?.text, "Restored")
         XCTAssertEqual(second.ownedPlaylists.count, 1)
         let tracks = try XCTUnwrap(second.ownedPlaylists.first?.tracks)
         XCTAssertEqual(tracks.map(\.name), ["A", "B"])
@@ -500,14 +533,15 @@ final class MusicCoreTests: XCTestCase {
         let c = song(id: -3, name: "C")
         var queue = PlaybackQueue()
         queue.replace(with: [a, b, a, c], startingAt: 2, shuffleOrder: [1, 2, 3, 0])
-        queue.retainAvailableSongs([a.id, c.id])
+        let updated = song(id: a.id, name: "Retagged")
+        queue.reconcile(with: [a.id: updated, c.id: c])
         XCTAssertEqual(queue.currentIndex, 1)
-        XCTAssertEqual(queue.songs.map(\.name), ["A", "A", "C"])
+        XCTAssertEqual(queue.songs.map(\.name), ["Retagged", "Retagged", "C"])
         XCTAssertEqual(queue.persistedShuffleOrder, [1, 2, 0])
         XCTAssertTrue(queue.isShuffled)
-        queue.retainAvailableSongs([c.id])
+        queue.reconcile(with: [c.id: c])
         XCTAssertEqual(queue.currentSong?.name, "C")
-        queue.retainAvailableSongs([])
+        queue.reconcile(with: [:])
         XCTAssertNil(queue.currentSong)
         XCTAssertTrue(queue.songs.isEmpty)
         XCTAssertFalse(queue.isShuffled)

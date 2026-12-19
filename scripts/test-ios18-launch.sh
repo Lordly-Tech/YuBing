@@ -132,7 +132,7 @@ if (( tablet_status != 0 )); then exit "$tablet_status"; fi
 python3 - "$results" <<'PY'
 import json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
-for filename, minimum in [('test-summary.json', 19), ('ipad-summary.json', 1)]:
+for filename, minimum in [('test-summary.json', 20), ('ipad-summary.json', 1)]:
     summary = json.loads((root / filename).read_text())
     if summary['passedTests'] < minimum or summary['failedTests'] or summary['skippedTests']:
         sys.exit(f'Incomplete simulator test run: {filename}')
