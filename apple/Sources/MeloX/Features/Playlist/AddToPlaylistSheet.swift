@@ -66,7 +66,7 @@ struct AddToPlaylistSheet: View {
             } actions: {
                 Button("ui.common.reload") {
                     Task {
-                        await library.refresh(force: true)
+                        await library.refresh()
                     }
                 }
             }
@@ -109,7 +109,7 @@ struct AddToPlaylistSheet: View {
             }
             .listStyle(.plain)
             .refreshable {
-                await library.refresh(force: true)
+                await library.refresh()
             }
         }
     }

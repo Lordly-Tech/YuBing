@@ -34,6 +34,7 @@ struct SimulatorMusicFixture {
                 [00:30.00]
                 """
                 try embedMetadata(in: source.appending(path: "Amber.flac"), lyrics: lyrics)
+                try "Unsynchronized text".write(to: source.appending(path: "Amber.txt"), atomically: true, encoding: .utf8)
                 try lyrics.write(to: source.appending(path: "Blue.lrc"), atomically: true, encoding: .utf8)
             } catch { assertionFailure("Unable to create simulator fixture: \(error)") }
         }

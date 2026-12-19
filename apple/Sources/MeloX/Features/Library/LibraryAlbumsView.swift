@@ -32,7 +32,7 @@ struct LibraryAlbumsView: View {
         }
         .listStyle(.plain)
         .refreshable {
-            await library.refresh(force: true)
+            await library.refresh()
         }
         .overlay {
             if library.albums.isEmpty, library.phase == .loading {

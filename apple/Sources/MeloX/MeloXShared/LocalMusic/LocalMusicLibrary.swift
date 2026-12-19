@@ -16,6 +16,7 @@ nonisolated struct LocalMusicTrack: Codable, Identifiable, Sendable {
     var discNumber: Int?
     var artworkName: String?
     var addedAt: Date?
+    var excludedFromScan: Bool?
 
     func song(in root: URL) -> Song {
         let artworkURL = artworkName.map { root.appending(path: String(id)).appending(path: $0).absoluteString }
@@ -43,9 +44,26 @@ actor LocalMusicLibrary {
     // Reserve a separate identity range for app-managed files in persisted queues.
     nonisolated static let identifiers = Int.min / 2 ..< Int.min / 4
     nonisolated let root: URL
-    var scanInProgress = false
+    private var scanInProgress = false
+    private var scanWaiters: [CheckedContinuation<Void, Never>] = []
+
+    // An actor can admit another scan while awaiting AVFoundation metadata.
+    // Queue folder changes so a delayed read cannot undo an explicit removal.
+    func beginScan() async {
+        if scanInProgress {
+            await withCheckedContinuation { scanWaiters.append($0) }
+        } else {
+            scanInProgress = true
+        }
+    }
+
+    func endScan() {
+        if scanWaiters.isEmpty { scanInProgress = false }
+        else { scanWaiters.removeFirst().resume() }
+    }
+
     static let legacyFolderID = UUID(uuidString: "9af27081-773a-4a17-9210-4b9e823ea031")!
-    nonisolated static let audioExtensions: Set<String> = ["aac", "aif", "aiff", "alac", "caf", "flac", "m4a", "m4b", "mp3", "mp4", "wav"]
+    nonisolated static let audioExtensions: Set<String> = ["aac", "aif", "aiff", "aifc", "alac", "caf", "flac", "m4a", "m4b", "mp3", "mp4", "wav", "wave"]
     nonisolated let legacyRoot: URL
 
     init(root: URL = URL.applicationSupportDirectory.appending(path: "LocalMusic"),
@@ -58,13 +76,14 @@ actor LocalMusicLibrary {
         LocalMusicFolders(directory: root.appending(path: ".folders"))
     }
 
-    func tracks() throws -> [LocalMusicTrack] {
+    func tracks(includingExcluded: Bool = false) throws -> [LocalMusicTrack] {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let folders = try FileManager.default.contentsOfDirectory(
             at: root, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
         )
         return folders.compactMap { url -> LocalMusicTrack? in
-            guard let id = Int(url.lastPathComponent), let track = try? readTrack(in: url), track.id == id else { return nil }
+            guard let id = Int(url.lastPathComponent), let track = try? readTrack(in: url), track.id == id,
+                  includingExcluded || track.excludedFromScan != true else { return nil }
             return track
         }.sorted {
             let order = $0.title.localizedStandardCompare($1.title)
@@ -165,6 +184,21 @@ actor LocalMusicLibrary {
         try JSONEncoder().encode(track).write(to: directory.appending(path: "track.json"), options: .atomic)
     }
 
+    func removeFromLibrary(_ id: Int) async throws {
+        await beginScan()
+        defer { endScan() }
+        try Task.checkCancellation()
+        let directory = folder(id)
+        var record = try readTrack(in: directory)
+        if record.location != nil {
+            // Automatic scans must respect removal. Explicitly scanning the folder restores it.
+            record.excludedFromScan = true
+            try save(record, in: directory)
+        } else {
+            try remove(id)
+        }
+    }
+
     func remove(_ id: Int) throws {
         try FileManager.default.removeItem(at: folder(id))
     }
@@ -216,7 +250,7 @@ actor LocalMusicLibrary {
         let stem = audio.deletingPathExtension().lastPathComponent
         let suffixes = [
             "ttml", "yrc", "lrc", "txt",
-            "translation.lrc", "trans.lrc", "translated.lrc",
+            "translation.lrc", "trans.lrc", "translated.lrc", "tr.lrc",
             "romanization.lrc", "roma.lrc", "romaji.lrc",
         ]
         let expectedNames = Set(suffixes.map { "\(stem).\($0)".lowercased() })

@@ -5,6 +5,7 @@ import Foundation
 @MainActor
 struct LegacyLibraryMigration {
     private static let key = "yubing.didMigrateLibraryToMeloX"
+    private static let partialKey = "yubing.migratedTrackIDs"
     let support: URL
     let defaults: UserDefaults
 
@@ -14,7 +15,7 @@ struct LegacyLibraryMigration {
         self.defaults = defaults
     }
 
-    func run(library: LibraryStore, playback: PlaybackPersistence) async throws {
+    func run(library: LibraryStore, playback: PlaybackPersistence, scanCompleted: Bool = true) async throws {
         guard !defaults.bool(forKey: Self.key) else { return }
         let localMusic = library.localMusic
         let records = try await localMusic.tracks()
@@ -25,31 +26,44 @@ struct LegacyLibraryMigration {
             }
         }
 
+        let migrated = Set(defaults.array(forKey: Self.partialKey) as? [Int] ?? [])
         // A prior interrupted migration may already have written an override.
         let oldLyrics = support.appending(path: "Lyrics")
-        for (path, record) in byPath {
+        for (path, record) in byPath where !migrated.contains(record.id) {
             try Task.checkCancellation()
             let hash = SHA256.hash(data: Data(path.utf8)).map { String(format: "%02x", $0) }.joined()
             let override = ["yrc", "ttml", "lrc", "txt"].lazy.map {
                 oldLyrics.appending(path: hash).appendingPathExtension($0)
             }.first { FileManager.default.fileExists(atPath: $0.path) }
-            if let override { try await localMusic.migrateLyricsIfValid(override, for: record.id) }
+            if let override {
+                do { try await localMusic.migrateLyricsIfValid(override, for: record.id) }
+                catch { library.reportError(error) }
+            }
         }
 
         let previous = try decode(LegacyLibrary.self, at: support.appending(path: "library.json")) ?? legacyDefaults()
-        if let queue = try decode(LegacyQueue.self, at: support.appending(path: "queue.json")),
-           playback.load() == nil, let snapshot = queue.snapshot(using: byPath, root: localMusic.root) {
-            playback.save(snapshot)
-        }
+        do {
+            if playback.load() == nil,
+               let queue = try decode(LegacyQueue.self, at: support.appending(path: "queue.json")),
+               let snapshot = queue.snapshot(using: byPath, root: localMusic.root) {
+                playback.save(snapshot)
+            }
+        } catch { library.reportError(error) }
         try Task.checkCancellation()
         library.mergeMigrated(
-            favorites: Set(previous.favorites.compactMap { byPath[$0]?.id }),
-            recent: previous.recent.compactMap { byPath[$0]?.id },
+            favorites: Set(previous.favorites.compactMap { byPath[$0]?.id }).subtracting(migrated),
+            recent: previous.recent.compactMap { byPath[$0]?.id }.filter { !migrated.contains($0) },
             collections: previous.playlists.map { playlist in
-                (playlist.name, playlist.trackPaths.compactMap { byPath[$0]?.id })
-            }
+                (playlist.id, playlist.name, playlist.trackPaths.compactMap { byPath[$0]?.id })
+            },
+            previouslyMigrated: migrated
         )
-        defaults.set(true, forKey: Self.key)
+        if scanCompleted {
+            defaults.set(true, forKey: Self.key)
+            defaults.removeObject(forKey: Self.partialKey)
+        } else {
+            defaults.set(Array(migrated.union(byPath.values.map(\.id))), forKey: Self.partialKey)
+        }
     }
 
     private func decode<Value: Decodable>(_ type: Value.Type, at url: URL) throws -> Value? {

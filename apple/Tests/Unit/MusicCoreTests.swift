@@ -419,6 +419,123 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertFalse(queue.move(by: 1, wraps: false))
     }
 
+    func testNestedScanPreservesIdentityLyricsAndHiddenSongs() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let music = root.appending(path: "Music")
+        let album = music.appending(path: "Album")
+        try FileManager.default.createDirectory(at: album, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let audio = album.appending(path: "Track.wav")
+        let manual = root.appending(path: "Manual.lrc")
+        try makeWaveFile().write(to: audio)
+        try makeWaveFile().write(to: music.appending(path: "Sibling.wav"))
+        try "[00:00.500]Custom".write(to: manual, atomically: true, encoding: .utf8)
+        let library = LocalMusicLibrary(root: root.appending(path: "Library"), legacyRoot: music)
+        try await library.rescanFolders()
+        let initial = try await library.tracks()
+        let original = try XCTUnwrap(initial.first { $0.title == "Track" })
+        XCTAssertNotNil(original.addedAt)
+        try await library.importLyrics(manual, for: original.id)
+        try makeWaveFile(seconds: 4).write(to: audio)
+        try await library.scan(album)
+        let rescanned = try await library.tracks()
+        XCTAssertEqual(rescanned.map(\.id), initial.map(\.id))
+        let track = try XCTUnwrap(rescanned.first { $0.id == original.id })
+        XCTAssertEqual(track.durationMS, 4000)
+        XCTAssertEqual(track.addedAt, original.addedAt)
+        XCTAssertEqual(track.location?.relativePath, "Album/Track.wav")
+        try await library.removeFromLibrary(original.id)
+        try await library.rescanFolders()
+        let hidden = try await library.tracks()
+        XCTAssertEqual(hidden.map(\.title), ["Sibling"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: audio.path))
+        try await library.scan(album)
+        let restored = try await library.tracks()
+        XCTAssertEqual(restored.map(\.id), initial.map(\.id))
+        let lyrics = try await library.localLyrics(for: original.id)
+        XCTAssertEqual(lyrics?.lines.first?.text, "Custom")
+    }
+
+    @MainActor
+    func testPartialLibraryUpgradeCanResumeWithoutDuplicatingOrReliking() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let root = FileManager.default.temporaryDirectory.appending(path: suite)
+        let music = root.appending(path: "Music")
+        try FileManager.default.createDirectory(at: music, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let local = LocalMusicLibrary(root: root.appending(path: "Library"), legacyRoot: music)
+        let migration = LegacyLibraryMigration(support: root, defaults: defaults)
+        let playback = PlaybackPersistence(defaults: defaults)
+        let old = """
+        {"favorites":["A.wav","B.wav"],"recent":["B.wav"],
+         "playlists":[{"id":"\(UUID().uuidString)","name":"Mix","trackPaths":["A.wav","B.wav"]}]}
+        """
+        try old.write(to: root.appending(path: "library.json"), atomically: true, encoding: .utf8)
+        try makeWaveFile().write(to: music.appending(path: "B.wav"))
+        let first = LibraryStore(localMusic: local, defaults: defaults)
+        try await local.rescanFolders()
+        try await migration.run(library: first, playback: playback, scanCompleted: false)
+        await first.refresh()
+        let existing = try XCTUnwrap(first.favoriteSongs.first)
+        XCTAssertEqual(existing.name, "B")
+        first.toggle(song: existing)
+        try makeWaveFile().write(to: music.appending(path: "A.wav"))
+        let second = LibraryStore(localMusic: local, defaults: defaults)
+        try await local.rescanFolders()
+        try await migration.run(library: second, playback: playback)
+        try await migration.run(library: second, playback: playback)
+        await second.refresh()
+        XCTAssertEqual(second.favoriteSongs.map(\.name), ["A"])
+        XCTAssertEqual(second.recentSongs.map(\.name), ["B"])
+        XCTAssertEqual(second.ownedPlaylists.count, 1)
+        let tracks = try XCTUnwrap(second.ownedPlaylists.first?.tracks)
+        XCTAssertEqual(tracks.map(\.name), ["A", "B"])
+    }
+
+    func testRemovingQueueEntriesPreservesDuplicateIndexAndShuffleOrder() {
+        let a = song(id: -1, name: "A")
+        let b = song(id: -2, name: "B")
+        let c = song(id: -3, name: "C")
+        var queue = PlaybackQueue()
+        queue.replace(with: [a, b, a, c], startingAt: 2, shuffleOrder: [1, 2, 3, 0])
+        queue.retainAvailableSongs([a.id, c.id])
+        XCTAssertEqual(queue.currentIndex, 1)
+        XCTAssertEqual(queue.songs.map(\.name), ["A", "A", "C"])
+        XCTAssertEqual(queue.persistedShuffleOrder, [1, 2, 0])
+        XCTAssertTrue(queue.isShuffled)
+        queue.retainAvailableSongs([c.id])
+        XCTAssertEqual(queue.currentSong?.name, "C")
+        queue.retainAvailableSongs([])
+        XCTAssertNil(queue.currentSong)
+        XCTAssertTrue(queue.songs.isEmpty)
+        XCTAssertFalse(queue.isShuffled)
+    }
+
+    @MainActor
+    func testSupersededLyricReadCannotOverwriteNextSong() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let local = LocalMusicLibrary(root: root)
+        let store = LyricsStore(localMusic: local)
+        let first = song(id: -1, name: "A")
+        let second = song(id: -2, name: "B")
+        for track in [first, second] {
+            let url = root.appending(path: track.name + ".lrc")
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            try "[00:01.000]\(track.name)".write(to: url, atomically: true, encoding: .utf8)
+            try await local.importLyrics(url, for: track.id)
+        }
+        let task = Task { @MainActor in await store.load(for: first) }
+        while store.songID == nil { await Task.yield() }
+        await store.load(for: second)
+        await task.value
+        XCTAssertEqual(store.songID, second.id)
+        XCTAssertEqual(store.lyrics.map(\.text), ["B"])
+        XCTAssertFalse(store.isLoading)
+    }
+
     private func song(id: Int, name: String) -> Song {
         Song(
             id: id,

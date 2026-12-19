@@ -71,12 +71,19 @@ struct YuBingApp: App {
 
     private func updateLibrary(migrating: Bool = false) async {
         let localMusic = library.localMusic
+        var scanCompleted = false
         do {
             try FileManager.default.createDirectory(at: localMusic.legacyRoot, withIntermediateDirectories: true)
-            try await localMusic.scan(localMusic.legacyRoot, isLegacy: true)
-            if migrating { try await migration.run(library: library, playback: persistence) }
+            try await localMusic.scan(localMusic.legacyRoot, automatically: true)
+            scanCompleted = true
         } catch { library.reportError(error) }
+        if migrating && !Task.isCancelled {
+            do {
+                try await migration.run(library: library, playback: persistence, scanCompleted: scanCompleted)
+            } catch { library.reportError(error) }
+        }
         await library.refresh()
+        if !migrating { await player.reconcileLibrary() }
     }
 
     private func importExternalFile(_ url: URL) {

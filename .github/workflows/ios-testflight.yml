@@ -48,7 +48,11 @@ jobs:
           path: apple/YuBing.xcodeproj
           if-no-files-found: error
 
+      - name: Verify decoded samples after seeking in FLAC, AAC and MP3
+        run: swift test --package-path apple/Vendor/AudioStreaming --filter AudioSeekTests
+
       - name: Install and exercise playback on iOS 18.6
+        if: ${{ !cancelled() }}
         run: bash scripts/test-ios18-launch.sh
 
       - uses: actions/upload-artifact@v4

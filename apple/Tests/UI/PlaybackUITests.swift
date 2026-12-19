@@ -144,7 +144,13 @@ final class PlaybackUITests: XCTestCase {
             return line.isHittable && line.frame.midX > midpoint
         }, evaluatedWith: secondLine)
         wait(for: [rightPanel], timeout: 10)
-        let landscapeAttachment = XCTAttachment(screenshot: app.screenshot())
+        secondLine.tap()
+        let landscapeSeek = expectation(for: NSPredicate { element, _ in
+            guard let slider = element as? XCUIElement else { return false }
+            return Self.playedSeconds(from: slider.value as? String ?? "") == 12
+        }, evaluatedWith: progress)
+        wait(for: [landscapeSeek], timeout: 10)
+        let landscapeAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         landscapeAttachment.name = "iOS 18 landscape lyrics"
         landscapeAttachment.lifetime = .keepAlways
         add(landscapeAttachment)

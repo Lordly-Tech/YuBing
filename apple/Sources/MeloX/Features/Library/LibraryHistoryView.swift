@@ -32,7 +32,7 @@ struct LibraryHistoryView: View {
         }
         .listStyle(.plain)
         .refreshable {
-            await library.refresh(force: true)
+            await library.refresh()
         }
         .overlay {
             if displayedSongs.isEmpty {

@@ -27,11 +27,11 @@ nonisolated struct LocalLyricsDocument: Codable {
         self.romanization = romanization
     }
 
-    init(embedded: String) {
+    init(embedded: String, translation: String? = nil, romanization: String? = nil) {
         format = nil
         text = embedded
-        translation = nil
-        romanization = nil
+        self.translation = translation
+        self.romanization = romanization
     }
 
     static func readText(_ url: URL) throws -> String {

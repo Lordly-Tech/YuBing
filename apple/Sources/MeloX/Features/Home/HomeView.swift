@@ -52,7 +52,7 @@ struct HomeView: View {
                 .padding(.vertical, 8)
             }
             .environment(\.musicShelfLayout, layout)
-            .refreshable { await library.refresh(force: true) }
+            .refreshable { await library.refresh() }
         }
         .navigationTitle("ui.navigation.home")
         .navigationBarTitleDisplayMode(.large)

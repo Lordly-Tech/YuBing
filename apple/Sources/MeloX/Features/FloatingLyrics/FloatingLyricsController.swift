@@ -422,7 +422,7 @@ final class FloatingLyricsController: NSObject {
     }
 }
 
-extension FloatingLyricsController: AVPictureInPictureControllerDelegate {
+extension FloatingLyricsController: @MainActor AVPictureInPictureControllerDelegate {
     func pictureInPictureControllerWillStartPictureInPicture(
         _ pictureInPictureController: AVPictureInPictureController
     ) {
@@ -468,7 +468,7 @@ extension FloatingLyricsController: AVPictureInPictureControllerDelegate {
 }
 
 extension FloatingLyricsController:
-    AVPictureInPictureSampleBufferPlaybackDelegate {
+    @MainActor AVPictureInPictureSampleBufferPlaybackDelegate {
     func pictureInPictureController(
         _ pictureInPictureController: AVPictureInPictureController,
         setPlaying playing: Bool

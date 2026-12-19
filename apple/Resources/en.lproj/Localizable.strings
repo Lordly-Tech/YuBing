@@ -557,6 +557,8 @@
 "ui.local_music.import_lyrics" = "Import Lyrics…";
 "ui.local_music.import" = "Import Audio Files";
 "ui.local_music.empty" = "Scan a folder to play music in place, or import audio files for an offline copy.";
+"ui.local_music.remove_folder" = "“%@” will be hidden. The original file stays in its folder. Select the folder again to restore the song.";
+"ui.local_music.remove_copy" = "The app’s copy of “%@” and its imported lyrics will be deleted. The original file will be kept.";
 "ui.local_music.remove" = "Remove from Local Music";
 "ui.common.pause" = "Pause";
 "ui.song.credits.title" = "Credits";

@@ -557,6 +557,8 @@
 "ui.local_music.import_lyrics" = "导入歌词…";
 "ui.local_music.import" = "导入音频文件";
 "ui.local_music.empty" = "扫描文件夹可直接播放其中的歌曲，也可导入音频文件以保存离线副本。";
+"ui.local_music.remove_folder" = "将隐藏《%@》，原文件会留在文件夹中。重新选择并扫描该文件夹即可恢复。";
+"ui.local_music.remove_copy" = "将删除《%@》在鱼饼中的副本和为它导入的歌词，原文件会保留。";
 "ui.local_music.remove" = "从本地音乐移除";
 "ui.common.pause" = "暂停";
 "ui.song.credits.title" = "制作团队";

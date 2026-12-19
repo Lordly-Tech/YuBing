@@ -9,6 +9,9 @@ final class LibraryStore {
     private(set) var phase: LoadingPhase = .loading
     private(set) var errorMessage: String?
     private var contents: Contents
+    private var folderTracks = Set<Int>()
+
+    func isFolderTrack(_ id: Int) -> Bool { folderTracks.contains(id) }
     @ObservationIgnored let localMusic: LocalMusicLibrary
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var reloadGeneration = 0
@@ -17,6 +20,7 @@ final class LibraryStore {
         let id: Int
         let name: String
         var trackIDs: [Int]
+        var legacyID: UUID?
     }
 
     private struct Contents: Codable {
@@ -74,7 +78,7 @@ final class LibraryStore {
         }
     }
 
-    func refresh(force: Bool = false) async {
+    func refresh() async {
         reloadGeneration += 1
         let generation = reloadGeneration
         if songs.isEmpty { phase = .loading }
@@ -82,6 +86,7 @@ final class LibraryStore {
             let records = try await localMusic.tracks()
             let values = records.map { $0.song(in: localMusic.root) }
             guard generation == reloadGeneration else { return }
+            folderTracks = Set(records.filter { $0.location != nil }.map(\.id))
             songs = values
             recentlyAdded = records.indices.sorted {
                 (records[$0].addedAt ?? .distantPast) > (records[$1].addedAt ?? .distantPast)
@@ -165,13 +170,24 @@ final class LibraryStore {
         persist()
     }
 
-    func mergeMigrated(favorites: Set<Int>, recent: [Int], collections: [(String, [Int])]) {
+    func mergeMigrated(favorites: Set<Int>, recent: [Int], collections: [(UUID, String, [Int])],
+                       previouslyMigrated: Set<Int>) {
         contents.favorites.formUnion(favorites)
         let previous = Set(contents.recent)
         contents.recent += recent.filter { !previous.contains($0) }
-        for (name, tracks) in collections where !contents.collections.contains(where: { $0.name == name && $0.trackIDs == tracks }) {
+        for (legacyID, name, tracks) in collections {
+            if let index = contents.collections.firstIndex(where: { $0.legacyID == legacyID }) {
+                var existing = contents.collections[index].trackIDs
+                var known = Set(existing)
+                for (position, id) in tracks.enumerated() where !previouslyMigrated.contains(id) && known.insert(id).inserted {
+                    existing.insert(id, at: min(position, existing.count))
+                }
+                contents.collections[index].trackIDs = existing
+                continue
+            }
+            guard previouslyMigrated.isEmpty else { continue }
             let id = (contents.collections.map(\.id).max() ?? 0) + 1
-            contents.collections.append(Collection(id: id, name: name, trackIDs: tracks))
+            contents.collections.append(Collection(id: id, name: name, trackIDs: tracks, legacyID: legacyID))
         }
         persist()
     }

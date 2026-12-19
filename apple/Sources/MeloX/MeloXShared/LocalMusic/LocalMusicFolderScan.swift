@@ -2,22 +2,41 @@ import Foundation
 import UniformTypeIdentifiers
 
 extension LocalMusicLibrary {
-    // A rescan refreshes changed metadata and keeps queue references to existing files valid.
-    func scan(_ selectedFolder: URL, isLegacy: Bool = false) async throws {
-        guard !scanInProgress else { throw CocoaError(.fileLocking) }
-        scanInProgress = true
-        defer { scanInProgress = false }
+    func rescanFolders() async throws {
+        try FileManager.default.createDirectory(at: legacyRoot, withIntermediateDirectories: true)
+        let saved = try folders.urls()
+        var failure: Error?
+        for folder in [legacyRoot] + Array(saved.values) {
+            try Task.checkCancellation()
+            do { try await scan(folder, automatically: true) }
+            catch { if failure == nil { failure = error } }
+        }
+        if let failure { throw failure }
+    }
+
+    // Only explicitly choosing a folder again restores songs removed by the user.
+    func scan(_ selectedFolder: URL, automatically: Bool = false) async throws {
+        await beginScan()
+        defer { endScan() }
+        try Task.checkCancellation()
 
         let access = LocalMusicFolderAccess(selectedFolder)
         defer { withExtendedLifetime(access) {} }
         let base = selectedFolder.resolvingSymlinksInPath().standardizedFileURL
         var roots = try folders.urls()
-        let folderID = isLegacy ? Self.legacyFolderID : (roots.first { $0.value.resolvingSymlinksInPath().standardizedFileURL.path == base.path }?.key ?? UUID())
-        if !isLegacy { try folders.save(selectedFolder, id: folderID) }
-        roots[folderID] = base
+        let legacyBase = legacyRoot.resolvingSymlinksInPath().standardizedFileURL
+        roots[Self.legacyFolderID] = legacyBase
+        let inLegacy = base.pathComponents.starts(with: legacyBase.pathComponents)
+        let folderID = inLegacy ? Self.legacyFolderID : (roots.first {
+            $0.value.resolvingSymlinksInPath().standardizedFileURL.path == base.path
+        }?.key ?? UUID())
+        if !inLegacy {
+            if !automatically { try folders.save(selectedFolder, id: folderID) }
+            roots[folderID] = base
+        }
 
         var indexed: [String: LocalMusicTrack] = [:]
-        for track in try tracks() {
+        for track in try tracks(includingExcluded: true) {
             if let location = track.location, let root = roots[location.folderID] {
                 indexed[root.resolvingSymlinksInPath().appending(path: location.relativePath).standardizedFileURL.path] = track
             }
@@ -40,19 +59,31 @@ extension LocalMusicLibrary {
                 guard values.isRegularFile == true,
                       (values.contentType?.conforms(to: .audio) == true || Self.audioExtensions.contains(url.pathExtension.lowercased())) else { continue }
                 let file = url.resolvingSymlinksInPath().standardizedFileURL
-                let existing = indexed.removeValue(forKey: file.path)
                 guard file.pathComponents.starts(with: base.pathComponents) else { continue }
-                let relativePath = file.pathComponents.dropFirst(base.pathComponents.count).joined(separator: "/")
-                let location = LocalMusicLocation(folderID: folderID, relativePath: relativePath,
+                let existing = indexed.removeValue(forKey: file.path)
+                let inDocuments = file.pathComponents.starts(with: legacyBase.pathComponents)
+                let owner = inDocuments ? Self.legacyFolderID : folderID
+                let ownerRoot = inDocuments ? legacyBase : base
+                let relativePath = file.pathComponents.dropFirst(ownerRoot.pathComponents.count).joined(separator: "/")
+                let location = LocalMusicLocation(folderID: owner, relativePath: relativePath,
                                                   modified: values.contentModificationDate, byteCount: values.fileSize)
-                if existing?.location == location { continue }
+                if var record = existing, record.location == location {
+                    if !automatically, record.excludedFromScan == true {
+                        record.excludedFromScan = nil
+                        try save(record, in: folder(record.id))
+                    }
+                    continue
+                }
                 let id = existing?.id ?? availableID()
                 let directory = folder(id)
                 var track = try await Self.readMetadata(
                     at: url, fallbackTitle: url.deletingPathExtension().lastPathComponent,
                     id: id, location: location, artworkDirectory: directory
                 )
-                if let existing { track.addedAt = existing.addedAt }
+                if let existing {
+                    track.addedAt = existing.addedAt
+                    if automatically { track.excludedFromScan = existing.excludedFromScan }
+                }
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                 do { try save(track, in: directory) }
                 catch {
@@ -65,7 +96,9 @@ extension LocalMusicLibrary {
         }
         // A partially unreadable directory must not make its tracks disappear.
         if let firstError { throw firstError }
-        for track in indexed.values where track.location?.folderID == folderID {
+        for (path, track) in indexed where track.location?.folderID == folderID {
+            // Selecting a subfolder must leave siblings elsewhere in Documents intact.
+            guard URL(fileURLWithPath: path).pathComponents.starts(with: base.pathComponents) else { continue }
             try remove(track.id)
         }
     }

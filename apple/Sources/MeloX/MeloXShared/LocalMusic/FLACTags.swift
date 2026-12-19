@@ -8,9 +8,11 @@ nonisolated struct FLACTags {
 
     subscript(_ name: String) -> String? { comments[name.uppercased()] }
 
-    var lyrics: String? {
+    var lyrics: String? { lyricCandidates.first }
+
+    var lyricCandidates: [String] {
         ["SYNCEDLYRICS", "SYNCHRONIZEDLYRICS", "LYRICS", "UNSYNCEDLYRICS", "UNSYNCED LYRICS", "LYRIC"]
-            .compactMap { self[$0] }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .compactMap { self[$0] }.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
     static func read(from url: URL, includeArtwork: Bool = false) throws -> Self {

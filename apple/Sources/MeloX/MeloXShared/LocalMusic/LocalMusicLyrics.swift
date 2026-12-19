@@ -31,35 +31,39 @@ extension LocalMusicLibrary {
         }
         let audio = try await source(for: id)
         defer { withExtendedLifetime(audio) {} }
-        do {
-            for url in sidecars(for: audio.url) {
-                try Task.checkCancellation()
-                if let document = try? LocalLyricsDocument(contentsOf: url,
-                       translation: supplemental(for: audio.url, suffixes: ["translation", "trans", "translated"]),
-                       romanization: supplemental(for: audio.url, suffixes: ["romanization", "roma", "romaji"])),
-                   let lyrics = try? document.resolve(
-                       metadataTitle: metadataTitle
-                   ) {
-                    return lyrics
-                }
+        try Task.checkCancellation()
+        let translation = supplemental(for: audio.url, suffixes: ["translation", "trans", "translated", "tr"])
+        let romanization = supplemental(for: audio.url, suffixes: ["romanization", "roma", "romaji"])
+        // A plain text file beside the audio must not hide its embedded timeline.
+        var fallback: LocalResolvedLyrics?
+        for url in sidecars(for: audio.url) {
+            try Task.checkCancellation()
+            if let lyrics = try? LocalLyricsDocument(contentsOf: url, translation: translation, romanization: romanization)
+                .resolve(metadataTitle: metadataTitle) {
+                if !lyrics.lines.isEmpty { return lyrics }
+                if fallback == nil { fallback = lyrics }
             }
         }
+        func embeddedLyrics(_ text: String) -> LocalResolvedLyrics? {
+            try? LocalLyricsDocument(embedded: text, translation: translation, romanization: romanization)
+                .resolve(metadataTitle: metadataTitle)
+        }
         if audio.url.pathExtension.lowercased() == "flac",
-           let embedded = try? FLACTags.read(from: audio.url).lyrics,
-           let parsed = try? LocalLyricsDocument(
-               embedded: embedded
-           ).resolve(metadataTitle: metadataTitle) {
-            return parsed
+           let tags = try? FLACTags.read(from: audio.url) {
+            for candidate in tags.lyricCandidates {
+                try Task.checkCancellation()
+                guard let parsed = embeddedLyrics(candidate) else { continue }
+                if !parsed.lines.isEmpty { return parsed }
+                if fallback == nil { fallback = parsed }
+            }
         }
         let asset = AVURLAsset(url: audio.url)
-        if let embedded = try? await asset.load(.lyrics),
-           let parsed = try? LocalLyricsDocument(
-               embedded: embedded
-           ).resolve(metadataTitle: metadataTitle) {
-            return parsed
+        if let embedded = try? await asset.load(.lyrics), let parsed = embeddedLyrics(embedded) {
+            if !parsed.lines.isEmpty { return parsed }
+            if fallback == nil { fallback = parsed }
         }
         try Task.checkCancellation()
-        return nil
+        return fallback
     }
 
     private func importedLyricsURL(_ id: Int, forWriting: Bool = false) -> URL {

@@ -323,6 +323,39 @@ final class PlayerStore {
         await loadCurrentSong(autoplay: true)
     }
 
+    func reconcileLibrary() async {
+        guard !queue.isEmpty, library.phase == .loaded else { return }
+        let available = Set(library.songs.map(\.id))
+        guard queue.contains(where: { !available.contains($0.id) }) else { return }
+        cancelAutoMixPreparation()
+        playbackQueue.retainAvailableSongs(available)
+        if let song = currentSong, available.contains(song.id) {
+            persistSnapshot()
+            prepareAutoMixIfNeeded()
+        } else if !queue.isEmpty {
+            hasRecordedCurrentStart = false
+            await loadCurrentSong(autoplay: isPlaying)
+        } else {
+            loadGeneration += 1
+            isResolvingSource = false
+            currentLoadShouldAutoplay = false
+            engine.unload()
+            resetBeatAnalysis()
+            currentSong = nil
+            currentPlaybackSource = nil
+            playbackIssue = nil
+            progress = 0
+            duration = 0
+            isLoading = false
+            isPlaying = false
+            reanchorPlaybackTimeline(to: 0, rate: 0)
+            nowPlayingLyrics = []
+            nowPlayingLyricsSongID = nil
+            nowPlayingSession.clear()
+            persistence.clear()
+        }
+    }
+
     func addToPlaybackQueue(_ song: Song) {
         cancelAutoMixPreparation()
         playbackQueue.append(song)
@@ -728,7 +761,6 @@ final class PlayerStore {
         }
     }
 
-    /// `/api/song/enhance/player/url/v1` sometimes returns HTTP 200 with a null
     private func handlePlaybackEnded() async {
         if repeatMode == .one {
             hasRecordedCurrentStart = false
@@ -832,12 +864,16 @@ final class PlayerStore {
             self.updateNowPlayingState()
         }
         engine.onPlaybackEnded = { [weak self] in
+            let generation = self?.loadGeneration
             Task { @MainActor in
+                guard self?.loadGeneration == generation else { return }
                 await self?.handlePlaybackEnded()
             }
         }
         engine.onFailure = { [weak self] error in
+            let generation = self?.loadGeneration
             Task { @MainActor in
+                guard self?.loadGeneration == generation else { return }
                 await self?.handleEngineFailure(error)
             }
         }

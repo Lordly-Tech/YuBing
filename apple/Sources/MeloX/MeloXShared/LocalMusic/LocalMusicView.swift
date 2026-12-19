@@ -85,19 +85,29 @@ struct LocalMusicView: View {
                       allowsMultipleSelection: selection == .audio) { result in
             Task { await handleImport(result) }
         }
-        .refreshable { await library.refresh(force: true) }
+        .refreshable {
+            do { try await library.localMusic.rescanFolders() }
+            catch is CancellationError { return }
+            catch { errorMessage = error.localizedDescription }
+            await updateLibraryAndLyrics()
+        }
         .confirmationDialog("ui.offline.remove.title", isPresented: Binding(
             get: { removeCandidate != nil }, set: { if !$0 { removeCandidate = nil } }
         ), titleVisibility: .visible, presenting: removeCandidate) { song in
             Button("ui.local_music.remove", role: .destructive) {
                 Task {
-                    do { try await library.localMusic.remove(song.id) }
+                    do { try await library.localMusic.removeFromLibrary(song.id) }
                     catch { errorMessage = error.localizedDescription }
                     await library.refresh()
+                    await player.reconcileLibrary()
                 }
             }
             Button("ui.common.cancel", role: .cancel) {}
-        } message: { song in Text(song.name) }
+        } message: { song in
+            Text(L10n.format(library.isFolderTrack(song.id)
+                ? "ui.local_music.remove_folder"
+                : "ui.local_music.remove_copy", song.name))
+        }
         .alert("ui.error.operation_failed.title", isPresented: Binding(
             get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
         )) { Button("ui.common.ok") {} } message: { Text(errorMessage ?? "") }
@@ -118,9 +128,6 @@ struct LocalMusicView: View {
                     case .audio: try await library.localMusic.importFile(url)
                     case .folder:
                         try await library.localMusic.scan(url)
-                        if let id = player.currentSong?.id, LocalMusicLibrary.identifiers.contains(id) {
-                            await refreshLyrics(for: id)
-                        }
                     case .lyrics(let id):
                         try await library.localMusic.importLyrics(url, for: id)
                         await refreshLyrics(for: id)
@@ -128,7 +135,14 @@ struct LocalMusicView: View {
                 } catch { errorMessage = url.lastPathComponent + " · " + error.localizedDescription }
             }
         } catch { errorMessage = error.localizedDescription }
+        if selection == .folder { await updateLibraryAndLyrics() }
+        else { await library.refresh() }
+    }
+
+    private func updateLibraryAndLyrics() async {
         await library.refresh()
+        await player.reconcileLibrary()
+        if let id = player.currentSong?.id { await refreshLyrics(for: id) }
     }
 
     private func refreshLyrics(for id: Int) async {
