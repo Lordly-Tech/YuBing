@@ -9,15 +9,15 @@ final class PlaybackUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["home-action-localMusic"].waitForExistence(timeout: 20))
         let tabs = app.tabBars.buttons.allElementsBoundByIndex.sorted { $0.frame.midX < $1.frame.midX }
-        XCTAssertEqual(tabs.map(\.label), ["Ê×Ò³", "ÒôÀÖ¿â", "ËÑË÷", "ÉèÖÃ"])
+        XCTAssertEqual(tabs.map(\.label), ["é¦–é¡µ", "éŸ³ä¹åº“", "æœç´¢", "è®¾ç½®"])
         capture(app, name: "Chinese home tabs")
         tabs[2].tap()
         XCTAssertTrue(app.buttons["search-category-localMusic"].waitForExistence(timeout: 10))
         tabs[3].tap()
-        XCTAssertTrue(app.staticTexts["²¥·ÅÆ÷"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.navigationBars["ÉèÖÃ"].exists)
-        XCTAssertFalse(app.navigationBars.buttons["¹Ø±Õ"].exists)
-        XCTAssertFalse(app.navigationBars.staticTexts["Óã±ý"].exists)
+        XCTAssertTrue(app.staticTexts["æ’­æ”¾å™¨"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["è®¾ç½®"].exists)
+        XCTAssertFalse(app.navigationBars.buttons["å…³é—­"].exists)
+        XCTAssertFalse(app.navigationBars.staticTexts["é±¼é¥¼"].exists)
         capture(app, name: "Chinese settings header")
     }
 
