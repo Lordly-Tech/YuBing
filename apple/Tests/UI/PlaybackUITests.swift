@@ -2,6 +2,44 @@ import XCTest
 
 final class PlaybackUITests: XCTestCase {
     @MainActor
+    func testRemovePlayingSongsAndRelaunch() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-AppleLanguages", "(en)"]
+        app.launch()
+        let local = app.buttons["home-action-localMusic"]
+        XCTAssertTrue(local.waitForExistence(timeout: 20))
+        local.tap()
+        let amber = app.buttons["local-track-Amber"]
+        let blue = app.buttons["local-track-Blue"]
+        let mini = app.buttons["mini-player-open"]
+        XCTAssertTrue(amber.waitForExistence(timeout: 12))
+        amber.tap()
+        XCTAssertTrue(mini.wait(for: \.label, toEqual: "Amber", timeout: 10))
+        for track in [amber, blue] {
+            track.press(forDuration: 1)
+            let action = app.buttons["Remove from Local Music"]
+            XCTAssertTrue(action.waitForExistence(timeout: 8))
+            action.tap()
+            let confirmation = app.sheets.buttons["Remove from Local Music"]
+            XCTAssertTrue(confirmation.waitForExistence(timeout: 8))
+            confirmation.tap()
+            XCTAssertTrue(track.waitForNonExistence(timeout: 10))
+            if track === amber {
+                XCTAssertTrue(mini.wait(for: \.label, toEqual: "Blue", timeout: 10))
+            }
+        }
+        XCTAssertTrue(mini.waitForNonExistence(timeout: 10))
+        app.terminate()
+        app.launchArguments = ["-yubing-ui-fixture", "-AppleLanguages", "(en)"]
+        app.launch()
+        XCTAssertTrue(local.waitForExistence(timeout: 20))
+        local.tap()
+        XCTAssertTrue(app.buttons["Import Audio Files"].waitForExistence(timeout: 10))
+        XCTAssertFalse(amber.exists || blue.exists || mini.exists)
+    }
+
+    @MainActor
     func testHomeAndSearchDiscovery() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -145,26 +183,28 @@ final class PlaybackUITests: XCTestCase {
         }, evaluatedWith: secondLine)
         wait(for: [rightPanel], timeout: 10)
         secondLine.tap()
+        capture(app, name: "iOS 18 landscape lyrics")
+        // Landscape keeps the progress control on the artwork page only.
+        XCTAssertTrue(lyricsPage.waitForExistence(timeout: 8))
+        lyricsPage.tap()
+        XCTAssertTrue(progress.waitForExistence(timeout: 8))
         let landscapeSeek = expectation(for: NSPredicate { element, _ in
             guard let slider = element as? XCUIElement else { return false }
             return Self.playedSeconds(from: slider.value as? String ?? "") == 12
         }, evaluatedWith: progress)
         wait(for: [landscapeSeek], timeout: 10)
-        let landscapeAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        landscapeAttachment.name = "iOS 18 landscape lyrics"
-        landscapeAttachment.lifetime = .keepAlways
-        add(landscapeAttachment)
+        capture(app, name: "Landscape playback controls")
     }
 
     @MainActor
     private func capture(_ app: XCUIApplication, name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
     }
 
-    private static func playedSeconds(from value: String) -> Int {
+    fileprivate static func playedSeconds(from value: String) -> Int {
         guard let range = value.range(
             of: #"^\d+:\d+"#,
             options: .regularExpression
@@ -178,5 +218,56 @@ final class PlaybackUITests: XCTestCase {
             return 0
         }
         return minutes * 60 + seconds
+    }
+}
+
+final class TabletPlaybackUITests: XCTestCase {
+    @MainActor
+    func testSplitPlayerLyricsAndQueue() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-AppleLanguages", "(en)"]
+        app.launch()
+        let local = app.buttons["home-action-localMusic"]
+        XCTAssertTrue(local.waitForExistence(timeout: 20))
+        local.tap()
+        let amber = app.buttons["local-track-Amber"]
+        XCTAssertTrue(amber.waitForExistence(timeout: 12))
+        amber.tap()
+        let expand = app.buttons["tablet-mini-lyrics"]
+        XCTAssertTrue(expand.waitForExistence(timeout: 12))
+        expand.tap()
+        let collapse = app.buttons["tablet-player-collapse"]
+        XCTAssertTrue(collapse.waitForExistence(timeout: 10))
+        let toggle = app.buttons["player-toggle"]
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Pause", timeout: 10))
+        toggle.tap()
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Play", timeout: 8))
+        let progress = app.sliders["player-progress"]
+        XCTAssertTrue(progress.waitForExistence(timeout: 8))
+        let secondLine = app.buttons["player-lyric-line-1"]
+        XCTAssertTrue(secondLine.waitForExistence(timeout: 10))
+        XCTAssertTrue(secondLine.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        XCTAssertLessThan(progress.frame.midX, app.frame.midX)
+        XCTAssertGreaterThan(secondLine.frame.midX, app.frame.midX)
+        secondLine.tap()
+        let seek = expectation(for: NSPredicate { element, _ in
+            guard let slider = element as? XCUIElement else { return false }
+            return PlaybackUITests.playedSeconds(from: slider.value as? String ?? "") == 12
+        }, evaluatedWith: progress)
+        wait(for: [seek], timeout: 10)
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "iPad split lyrics and playback controls"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let queue = app.buttons["tablet-page-queue"]
+        XCTAssertTrue(queue.waitForExistence(timeout: 8))
+        queue.tap()
+        let blue = app.buttons["queued-Blue"]
+        XCTAssertTrue(blue.waitForExistence(timeout: 10))
+        blue.tap()
+        collapse.tap()
+        let mini = app.buttons["tablet-mini-open"]
+        XCTAssertTrue(mini.wait(for: \.label, toEqual: "Blue", timeout: 10))
     }
 }

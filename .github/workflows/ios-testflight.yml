@@ -28,7 +28,7 @@ env:
 jobs:
   ios18-smoke:
     runs-on: macos-15
-    timeout-minutes: 28
+    timeout-minutes: 38
     permissions:
       contents: read
     env:
@@ -66,6 +66,8 @@ jobs:
             ${{ runner.temp }}/YuBing-results/*.png
             ${{ runner.temp }}/YuBing-results/attachments/*
             !${{ runner.temp }}/YuBing-results/attachments/*.mp4
+            ${{ runner.temp }}/YuBing-results/ipad-attachments/*
+            !${{ runner.temp }}/YuBing-results/ipad-attachments/*.mp4
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4

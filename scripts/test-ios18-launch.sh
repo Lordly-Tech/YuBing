@@ -44,9 +44,11 @@ if [[ -z "$tablet" ]]; then
   created_tablet=true
 fi
 
-project=( -project apple/YuBing.xcodeproj -scheme YuBing -destination "platform=iOS Simulator,id=$phone,arch=$(uname -m)" CODE_SIGNING_ALLOWED=NO )
+project=( -project apple/YuBing.xcodeproj -scheme YuBing CODE_SIGNING_ALLOWED=NO )
+phone_destination="platform=iOS Simulator,id=$phone,arch=$(uname -m)"
+tablet_destination="platform=iOS Simulator,id=$tablet,arch=$(uname -m)"
 xcrun simctl bootstatus "$phone" -b
-xcodebuild build "${project[@]}" -configuration Release -derivedDataPath "$RUNNER_TEMP/YuBing-iOS18-release" -quiet
+xcodebuild build "${project[@]}" -destination "$phone_destination" -configuration Release -derivedDataPath "$RUNNER_TEMP/YuBing-iOS18-release" -quiet
 app="$RUNNER_TEMP/YuBing-iOS18-release/Build/Products/Release-iphonesimulator/YuBing.app"
 test "$(/usr/libexec/PlistBuddy -c 'Print MinimumOSVersion' "$app/Info.plist")" = 18.0
 
@@ -71,7 +73,8 @@ smoke_launch() {
 
 smoke_launch "$phone" iPhone
 test_status=0
-xcodebuild test "${project[@]}" -configuration Debug -parallel-testing-enabled NO \
+xcodebuild test "${project[@]}" -destination "$phone_destination" -configuration Debug -parallel-testing-enabled NO \
+  -only-testing:YuBingTests -only-testing:YuBingUITests/PlaybackUITests \
   -derivedDataPath "$RUNNER_TEMP/YuBing-iOS18-test" \
   -resultBundlePath "$results/Tests.xcresult" -quiet \
   > "$results/xcodebuild-test.log" 2>&1 || test_status=$?
@@ -106,8 +109,31 @@ xcrun simctl shutdown "$phone"
 xcrun simctl bootstatus "$tablet" -b
 tablet_status=0
 smoke_launch "$tablet" iPad || tablet_status=$?
-
-if (( test_status != 0 )); then
-  exit "$test_status"
+if (( tablet_status == 0 )); then
+  xcodebuild test-without-building "${project[@]}" -destination "$tablet_destination" \
+    -configuration Debug -parallel-testing-enabled NO \
+    -only-testing:YuBingUITests/TabletPlaybackUITests \
+    -derivedDataPath "$RUNNER_TEMP/YuBing-iOS18-test" \
+    -resultBundlePath "$results/iPad.xcresult" -quiet \
+    > "$results/xcodebuild-ipad.log" 2>&1 || tablet_status=$?
+  tail -n 100 "$results/xcodebuild-ipad.log"
+  if (( tablet_status != 0 )); then
+    xcrun simctl io "$tablet" screenshot "$results/iPad-Failure.png" || true
+    xcrun simctl spawn "$tablet" log show --last 5m --style compact \
+      --predicate 'process == "YuBing"' > "$results/ipad-app.log" 2>&1 || true
+  fi
+  xcrun xcresulttool get test-results summary --path "$results/iPad.xcresult" > "$results/ipad-summary.json" || true
+  xcrun xcresulttool export attachments --path "$results/iPad.xcresult" --output-path "$results/ipad-attachments" || true
+  cat "$results/ipad-summary.json"
 fi
-exit "$tablet_status"
+
+if (( test_status != 0 )); then exit "$test_status"; fi
+if (( tablet_status != 0 )); then exit "$tablet_status"; fi
+python3 - "$results" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+for filename, minimum in [('test-summary.json', 19), ('ipad-summary.json', 1)]:
+    summary = json.loads((root / filename).read_text())
+    if summary['passedTests'] < minimum or summary['failedTests'] or summary['skippedTests']:
+        sys.exit(f'Incomplete simulator test run: {filename}')
+PY
