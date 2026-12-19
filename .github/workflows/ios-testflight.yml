@@ -54,6 +54,19 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          name: iOS18-diagnostics
+          path: |
+            ${{ runner.temp }}/YuBing-results/*.log
+            ${{ runner.temp }}/YuBing-results/*.ips
+            ${{ runner.temp }}/YuBing-results/*.json
+            ${{ runner.temp }}/YuBing-results/*.png
+            ${{ runner.temp }}/YuBing-results/attachments/*
+            !${{ runner.temp }}/YuBing-results/attachments/*.mp4
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
           name: iOS18-test-results
           path: ${{ runner.temp }}/YuBing-results
           if-no-files-found: ignore

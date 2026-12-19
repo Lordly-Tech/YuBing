@@ -127,6 +127,90 @@ final class MusicCoreTests: XCTestCase {
         }
     }
 
+    func testInitialLyricFocusDoesNotReturnDuringTheProvidedSongsOutro() throws {
+        let source = """
+        [00:59.500]First vocal
+        [04:21.500]Last vocal
+        [04:24.500]
+        """
+        let lines = try LocalLyricsDocument(embedded: source).resolve().lines
+        let first = try XCTUnwrap(lines.first?.id)
+
+        XCTAssertEqual(
+            LyricPlaybackTimeline.initialFocusLyricID(at: 0, in: lines),
+            first
+        )
+        XCTAssertEqual(
+            LyricPlaybackTimeline.initialFocusLyricID(
+                at: 59.499,
+                in: lines
+            ),
+            first
+        )
+        XCTAssertNil(
+            LyricPlaybackTimeline.initialFocusLyricID(
+                at: 59.5,
+                in: lines
+            )
+        )
+        XCTAssertNil(
+            LyricPlaybackTimeline.initialFocusLyricID(
+                at: 264.5,
+                in: lines
+            )
+        )
+        XCTAssertNil(
+            LyricPlaybackTimeline.initialFocusLyricID(
+                at: 291.44,
+                in: lines
+            )
+        )
+        XCTAssertNil(
+            LyricPlaybackTimeline.initialFocusLyricID(
+                at: .nan,
+                in: lines
+            )
+        )
+    }
+
+    func testEmbeddedTitleAndMusicEditMarkersDoNotAppearAsLyrics() throws {
+        let source = """
+        [00:02.500]Same title
+        [00:25.500]music
+        [00:59.500]Opening lyric
+        [01:23.500]
+        [01:29.500]Next lyric
+        """
+        let lines = try LocalLyricsDocument(embedded: source)
+            .resolve(metadataTitle: "Same title")
+            .lines
+
+        XCTAssertEqual(lines.map(\.text), ["Opening lyric", "Next lyric"])
+        XCTAssertEqual(lines.first?.time ?? -1, 59.5, accuracy: 0.0001)
+        XCTAssertEqual(
+            lines.first?.explicitEndTime ?? -1,
+            83.5,
+            accuracy: 0.0001
+        )
+
+        let unrelatedCue = try LocalLyricsDocument(embedded: source)
+            .resolve(metadataTitle: "Different title")
+            .lines
+        XCTAssertEqual(unrelatedCue.first?.text, "Same title")
+
+        let shortLeadIn = """
+        [00:02.500]Same title
+        [00:25.500]music
+        [00:30.000]Opening lyric
+        """
+        XCTAssertEqual(
+            try LocalLyricsDocument(embedded: shortLeadIn)
+                .resolve(metadataTitle: "Same title")
+                .lines.first?.text,
+            "Same title"
+        )
+    }
+
     func testExplicitLRCBlankMarkersAreRecognizedAsPreciseInterludes() throws {
         let source = """
         [00:10.000]First vocal

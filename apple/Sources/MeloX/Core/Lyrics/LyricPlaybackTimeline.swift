@@ -30,6 +30,22 @@ struct LyricFocusCascadeTiming: Equatable {
 }
 
 enum LyricPlaybackTimeline {
+    /// Keep the first lyric available as an initial scroll target before its
+    /// authored start time. Once playback has passed that point, a missing
+    /// highlight represents a real vocal gap or the end of the lyric track.
+    static func initialFocusLyricID(
+        at playbackTime: TimeInterval,
+        in lyrics: [LyricLine]
+    ) -> LyricLine.ID? {
+        guard playbackTime.isFinite,
+              let firstLyric = lyrics.first,
+              firstLyric.time.isFinite,
+              playbackTime < firstLyric.time else {
+            return nil
+        }
+        return firstLyric.id
+    }
+
     static func position(
         at playbackTime: TimeInterval,
         in lyrics: [LyricLine]

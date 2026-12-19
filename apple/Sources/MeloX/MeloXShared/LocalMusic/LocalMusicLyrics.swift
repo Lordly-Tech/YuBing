@@ -21,10 +21,13 @@ extension LocalMusicLibrary {
         }
     }
 
-    func localLyrics(for id: Int) async throws -> LocalResolvedLyrics? {
+    func localLyrics(
+        for id: Int,
+        metadataTitle: String? = nil
+    ) async throws -> LocalResolvedLyrics? {
         if let data = try? Data(contentsOf: importedLyricsURL(id)) {
             let document = try JSONDecoder().decode(LocalLyricsDocument.self, from: data)
-            return try document.resolve()
+            return try document.resolve(metadataTitle: metadataTitle)
         }
         let audio = try await source(for: id)
         defer { withExtendedLifetime(audio) {} }
@@ -34,17 +37,25 @@ extension LocalMusicLibrary {
                 if let document = try? LocalLyricsDocument(contentsOf: url,
                        translation: supplemental(for: audio.url, suffixes: ["translation", "trans", "translated"]),
                        romanization: supplemental(for: audio.url, suffixes: ["romanization", "roma", "romaji"])),
-                   let lyrics = try? document.resolve() { return lyrics }
+                   let lyrics = try? document.resolve(
+                       metadataTitle: metadataTitle
+                   ) {
+                    return lyrics
+                }
             }
         }
         if audio.url.pathExtension.lowercased() == "flac",
            let embedded = try? FLACTags.read(from: audio.url).lyrics,
-           let parsed = try? LocalLyricsDocument(embedded: embedded).resolve() {
+           let parsed = try? LocalLyricsDocument(
+               embedded: embedded
+           ).resolve(metadataTitle: metadataTitle) {
             return parsed
         }
         let asset = AVURLAsset(url: audio.url)
         if let embedded = try? await asset.load(.lyrics),
-           let parsed = try? LocalLyricsDocument(embedded: embedded).resolve() {
+           let parsed = try? LocalLyricsDocument(
+               embedded: embedded
+           ).resolve(metadataTitle: metadataTitle) {
             return parsed
         }
         try Task.checkCancellation()

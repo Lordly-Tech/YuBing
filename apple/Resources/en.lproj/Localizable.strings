@@ -245,12 +245,13 @@
 "ui.error.playback.audio_source_retry" = "Could not load the audio source. Try again later.";
 "ui.error.automix.preload_failed" = "Could not preload the next song.";
 "ui.error.automix.model_missing" = "The BeatNet Core ML model is not included in the app.";
+"ui.error.automix.feature_extractor_unavailable" = "BeatNet analysis is unavailable on this device.";
+"ui.error.automix.local_audio_required" = "BeatNet analysis is available for local audio files.";
 "ui.error.automix.no_audio_track" = "The song has no audio track to analyze.";
 "ui.error.automix.analysis_start_failed" = "Could not start song analysis.";
 "ui.error.automix.audio_read_failed" = "Could not read the song audio.";
 "ui.error.automix.invalid_decoded_audio" = "The decoded song audio cannot be analyzed.";
 "ui.error.automix.invalid_result" = "BeatNet returned an invalid result.";
-"ui.error.automix.download_failed" = "Could not download the song audio for BeatNet analysis.";
 
 "ui.listen_together.connection.idle" = "Not Connected";
 "ui.listen_together.connection.connected" = "Synced";

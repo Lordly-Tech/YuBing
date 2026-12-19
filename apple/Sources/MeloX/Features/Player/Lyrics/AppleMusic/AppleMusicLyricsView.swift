@@ -1985,8 +1985,13 @@ struct AppleMusicLyricsView: View {
         }
 
         guard let highlightedLyricID else {
-            resetMovementOffsets()
-            guard let firstLyricID = lyrics.first?.id else { return }
+            handleHighlightedLyricChange(nil)
+            guard let firstLyricID = LyricPlaybackTimeline.initialFocusLyricID(
+                at: player.estimatedProgress() + effectiveLyricsAdvanceTime,
+                in: lyrics
+            ) else {
+                return
+            }
             await ensureFocusAlignment(
                 to: firstLyricID,
                 viewportHeight: viewportHeight,
@@ -2006,7 +2011,7 @@ struct AppleMusicLyricsView: View {
             completeCascadeMovement(to: highlightedLyricID)
             return
         }
-        let isInterludeHandoff = visibleInterludeID.flatMap {
+        let isInterludeHandoff = (visibleInterludeID ?? scrollPositionID).flatMap {
             interludeByID[$0]
         }?.followingLyricID == highlightedLyricID
         if isInterludeHandoff && !isManualSeekTransition {
@@ -3461,10 +3466,34 @@ struct AppleMusicLyricsView: View {
         let playbackLyricID =
             playbackFocus?.lyricID
             ?? highlightedLyricID
+        let initialFocusLyricID = playbackLyricID == nil
+            ? LyricPlaybackTimeline.initialFocusLyricID(
+                at: player.estimatedProgress() + effectiveLyricsAdvanceTime,
+                in: lyrics
+            )
+            : nil
         guard let focusID =
             interlude?.id
                 ?? playbackLyricID
-                ?? lyrics.first?.id else {
+                ?? initialFocusLyricID else {
+            guard visualHighlightedLyricID != nil
+                    || visualCascadeFocusLyricID != nil
+                    || lyricFocusColorTransition != nil
+                    || lyricMovementTransition != nil
+                    || !lyricMovementOffsetByID.isEmpty
+                    || !retainedCascadeLyrics.isEmpty else {
+                return
+            }
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                visualHighlightedLyricID = nil
+                lyricFocusColorTransition = nil
+                visualCascadeFocusLyricID = nil
+                lyricMovementOffsetByID.removeAll()
+                lyricMovementTransition = nil
+                retainedCascadeLyrics.removeAll()
+            }
             return
         }
         let visualFocusID = interlude == nil

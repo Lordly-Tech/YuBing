@@ -88,15 +88,15 @@ private final class AppleMusicBackdropArtworkCache {
         }
 
         let task = Task<UIImage?, Never> {
-            let optimizedURL = Self.optimizedArtworkURL(for: sourceURL)
-            if let image = await Self.download(from: optimizedURL) {
-                return image
+            guard let data = try? await ArtworkDataLoader.data(
+                from: sourceURL,
+                preferredPixelSize: 1_024
+            ), !Task.isCancelled else {
+                return nil
             }
-            if optimizedURL != sourceURL,
-               let image = await Self.download(from: sourceURL) {
-                return image
-            }
-            return nil
+            return await Task.detached(priority: .userInitiated) {
+                UIImage(data: data)
+            }.value
         }
         rawTasks[sourceURL] = task
         let image = await task.value
@@ -113,45 +113,6 @@ private final class AppleMusicBackdropArtworkCache {
         return image
     }
 
-    private static func download(from url: URL) async -> UIImage? {
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 20
-        request.cachePolicy = .useProtocolCachePolicy
-        request.setValue("MeloX/1.0", forHTTPHeaderField: "User-Agent")
-
-        guard let (data, response) = try? await URLSession.shared.data(for: request) else {
-            return nil
-        }
-        if let httpResponse = response as? HTTPURLResponse,
-           !(200..<300).contains(httpResponse.statusCode) {
-            return nil
-        }
-        return await Task.detached(priority: .userInitiated) {
-            UIImage(data: data)
-        }.value
-    }
-
-    nonisolated private static func optimizedArtworkURL(for url: URL) -> URL {
-        guard var components = URLComponents(
-            url: url,
-            resolvingAgainstBaseURL: false
-        ) else {
-            return url
-        }
-        if components.scheme?.lowercased() == "http" {
-            components.scheme = "https"
-        }
-        guard components.host?.hasSuffix(".music.126.net") == true else {
-            return components.url ?? url
-        }
-        var queryItems = components.queryItems ?? []
-        queryItems.removeAll {
-            $0.name.caseInsensitiveCompare("param") == .orderedSame
-        }
-        queryItems.append(URLQueryItem(name: "param", value: "300y300"))
-        components.queryItems = queryItems
-        return components.url ?? url
-    }
 }
 
 /// Manages pre-blurred artwork loading and smooth song-switch crossfades

@@ -8,6 +8,7 @@ struct YuBingApp: App {
     @State private var library: LibraryStore
     @State private var player: PlayerStore
     @State private var lyrics: LyricsStore
+    @State private var screenAwake = ScreenAwakeCoordinator()
     @State private var started = false
     private let persistence: PlaybackPersistence
     private let migration: LegacyLibraryMigration
@@ -43,6 +44,7 @@ struct YuBingApp: App {
                 .environment(library)
                 .environment(player)
                 .environment(lyrics)
+                .environment(screenAwake)
                 .environment(\.locale, settings.appLanguage.locale)
                 .preferredColorScheme(settings.appearance.preferredColorScheme)
                 .task { await start() }

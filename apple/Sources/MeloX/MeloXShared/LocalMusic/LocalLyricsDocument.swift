@@ -51,7 +51,7 @@ nonisolated struct LocalLyricsDocument: Codable {
         return text
     }
 
-    func resolve() throws -> LocalResolvedLyrics {
+    func resolve(metadataTitle: String? = nil) throws -> LocalResolvedLyrics {
         let content = text.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{feff}")))
         guard !content.isEmpty, content.utf8.count <= 4 * 1024 * 1024 else { throw LocalLyricsError.unavailable }
         guard !content.localizedCaseInsensitiveContains("<!DOCTYPE"),
@@ -63,18 +63,67 @@ nonisolated struct LocalLyricsDocument: Codable {
             return LocalResolvedLyrics(lines: lines, plainText: nil)
         }
         let isYRC = format == .yrc || content.range(of: #"(?m)^\[\d+,\d+\]"#, options: .regularExpression) != nil
-        let lines = LyricParser.parse(
+        let parsedLines = LyricParser.parse(
             yrc: isYRC ? content : "",
             lrc: isYRC ? "" : LocalLibraryLRC.applyingOffset(to: content),
             translatedLRC: LocalLibraryLRC.applyingOffset(to: translation ?? ""),
             romanizedLRC: LocalLibraryLRC.applyingOffset(to: romanization ?? "")
         )
+        let lines = isYRC || content.range(of: #"<\d+:\d+"#, options: .regularExpression) != nil
+            ? parsedLines
+            : Self.removingLeadingTitleAndMusicCue(
+                from: parsedLines,
+                matching: metadataTitle
+            )
         if !lines.isEmpty {
             return LocalResolvedLyrics(lines: lines.map(LocalLibraryLRC.resolvingEnhancedTiming), plainText: nil)
         }
         let plainText = LocalLibraryLRC.plainText(content)
         guard !plainText.isEmpty else { throw LocalLyricsError.unavailable }
         return LocalResolvedLyrics(lines: [], plainText: plainText)
+    }
+
+    private static func removingLeadingTitleAndMusicCue(
+        from lines: [LyricLine],
+        matching metadataTitle: String?
+    ) -> [LyricLine] {
+        guard lines.count >= 3,
+              let metadataTitle,
+              let title = lines.first,
+              let cue = lines.dropFirst().first,
+              let firstVocal = lines.dropFirst(2).first,
+              title.time < cue.time,
+              cue.time < firstVocal.time,
+              firstVocal.time - cue.time >= 10,
+              !normalizedLyricText(metadataTitle).isEmpty,
+              normalizedLyricText(title.text)
+                == normalizedLyricText(metadataTitle),
+              isMusicEditingCue(cue.text) else {
+            return lines
+        }
+        return Array(lines.dropFirst(2))
+    }
+
+    private static func normalizedLyricText(_ text: String) -> String {
+        String(
+            text.folding(
+                options: [.caseInsensitive, .diacriticInsensitive],
+                locale: .current
+            )
+            .filter { $0.isLetter || $0.isNumber }
+        )
+    }
+
+    private static func isMusicEditingCue(_ text: String) -> Bool {
+        let cue = normalizedLyricText(text)
+        return [
+            "music",
+            "instrumental",
+            "伴奏",
+            "纯音乐",
+            "間奏",
+            "间奏",
+        ].contains(cue)
     }
 }
 

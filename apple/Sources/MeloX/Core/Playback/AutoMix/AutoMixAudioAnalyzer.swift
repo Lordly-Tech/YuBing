@@ -6,7 +6,6 @@ nonisolated struct AutoMixAnalysisRequest: Sendable {
     let songID: Int
     let source: PlaybackSource
     let duration: TimeInterval
-    let isDownloaded: Bool
 }
 
 nonisolated struct AutoMixSpectralProfile: Sendable {
@@ -191,17 +190,22 @@ nonisolated struct AutoMixPairAnalysis: Sendable {
 
 nonisolated enum AutoMixAnalysisError: LocalizedError {
     case modelMissing
+    case featureExtractorUnavailable
+    case localAudioRequired
     case audioTrackMissing
     case readerCouldNotStart
     case readerFailed(Error?)
     case invalidAudioBuffer
     case invalidModelOutput
-    case invalidRemoteResponse
 
     var errorDescription: String? {
         switch self {
         case .modelMissing:
             L10n.string("ui.error.automix.model_missing")
+        case .featureExtractorUnavailable:
+            L10n.string("ui.error.automix.feature_extractor_unavailable")
+        case .localAudioRequired:
+            L10n.string("ui.error.automix.local_audio_required")
         case .audioTrackMissing:
             L10n.string("ui.error.automix.no_audio_track")
         case .readerCouldNotStart:
@@ -213,8 +217,6 @@ nonisolated enum AutoMixAnalysisError: LocalizedError {
             L10n.string("ui.error.automix.invalid_decoded_audio")
         case .invalidModelOutput:
             L10n.string("ui.error.automix.invalid_result")
-        case .invalidRemoteResponse:
-            L10n.string("ui.error.automix.download_failed")
         }
     }
 }
@@ -239,31 +241,11 @@ actor AutoMixAudioAnalyzer {
     private var cachedAnalyses: [CacheKey: AutoMixTrackAnalysis] = [:]
     private var cachedFullTrackAnalyses:
         [FullTrackCacheKey: AutoMixTrackAnalysis] = [:]
-    private var stagedSourceURLs: [Int: URL] = [:]
-    private var stagedSourceOrder: [Int] = []
     private var model: MLModel?
-    private let featureExtractor: BeatNetFeatureExtractor
-    private let stagingDirectory: URL
+    private let featureExtractor: BeatNetFeatureExtractor?
 
     init() {
-        featureExtractor = try! BeatNetFeatureExtractor()
-        stagingDirectory =
-            FileManager.default.temporaryDirectory
-                .appending(
-                    path:
-                        "YuBing-beat-analysis-\(UUID().uuidString)",
-                    directoryHint: .isDirectory
-                )
-        try? FileManager.default.createDirectory(
-            at: stagingDirectory,
-            withIntermediateDirectories: true
-        )
-    }
-
-    deinit {
-        try? FileManager.default.removeItem(
-            at: stagingDirectory
-        )
+        featureExtractor = try? BeatNetFeatureExtractor()
     }
 
     func analyzePair(
@@ -283,6 +265,9 @@ actor AutoMixAudioAnalyzer {
     func analyzeFullTrack(
         _ request: AutoMixAnalysisRequest
     ) async throws -> AutoMixTrackAnalysis {
+        guard request.source.url.isFileURL else {
+            throw AutoMixAnalysisError.localAudioRequired
+        }
         let duration = max(request.duration, 0)
         let cacheKey = FullTrackCacheKey(
             songID: request.songID,
@@ -293,13 +278,6 @@ actor AutoMixAudioAnalyzer {
         if let cached =
             cachedFullTrackAnalyses[cacheKey] {
             return cached
-        }
-
-        if !request.source.url.isFileURL {
-            _ = try await stagedSourceURL(
-                for: request
-            )
-            try Task.checkCancellation()
         }
 
         let windowDuration =
@@ -350,15 +328,6 @@ actor AutoMixAudioAnalyzer {
     func clearCache() {
         cachedAnalyses.removeAll()
         cachedFullTrackAnalyses.removeAll()
-        stagedSourceURLs.removeAll()
-        stagedSourceOrder.removeAll()
-        try? FileManager.default.removeItem(
-            at: stagingDirectory
-        )
-        try? FileManager.default.createDirectory(
-            at: stagingDirectory,
-            withIntermediateDirectories: true
-        )
     }
 
     private func analyze(
@@ -397,6 +366,9 @@ actor AutoMixAudioAnalyzer {
             )
         )
         try Task.checkCancellation()
+        guard let featureExtractor else {
+            throw AutoMixAnalysisError.featureExtractorUnavailable
+        }
         let features = featureExtractor.extract(from: samples)
         let activations = try predict(features.values)
         let analysis = BeatNetTemporalDecoder.decode(
@@ -745,133 +717,11 @@ actor AutoMixAudioAnalyzer {
         startTime: TimeInterval,
         duration: TimeInterval
     ) async throws -> [Float] {
-        if let stagedURL =
-            stagedSourceURLs[request.songID],
-           FileManager.default.fileExists(
-               atPath: stagedURL.path
-           ) {
-            return try await decodeSamples(
-                from: stagedURL,
-                startTime: startTime,
-                duration: duration
-            )
-        }
-
-        do {
-            return try await decodeSamples(
-                from: request.source.url,
-                startTime: startTime,
-                duration: duration
-            )
-        } catch {
-            try Task.checkCancellation()
-            guard !request.source.url.isFileURL else {
-                throw error
-            }
-
-            let stagedURL = try await stagedSourceURL(
-                for: request
-            )
-            try Task.checkCancellation()
-            return try await decodeSamples(
-                from: stagedURL,
-                startTime: startTime,
-                duration: duration
-            )
-        }
-    }
-
-    private func stagedSourceURL(
-        for request: AutoMixAnalysisRequest
-    ) async throws -> URL {
-        if let cachedURL =
-            stagedSourceURLs[request.songID],
-           FileManager.default.fileExists(
-               atPath: cachedURL.path
-           ) {
-            return cachedURL
-        }
-
-        let temporaryURL: URL
-        let response: URLResponse
-        do {
-            (temporaryURL, response) =
-                try await URLSession.shared.download(
-                    from: request.source.url
-                )
-        } catch let error as URLError
-            where error.code == .cancelled {
-            throw CancellationError()
-        }
-        try Task.checkCancellation()
-
-        if let httpResponse =
-            response as? HTTPURLResponse,
-           !(200..<300).contains(
-               httpResponse.statusCode
-           ) {
-            throw AutoMixAnalysisError
-                .invalidRemoteResponse
-        }
-
-        try FileManager.default.createDirectory(
-            at: stagingDirectory,
-            withIntermediateDirectories: true
+        try await decodeSamples(
+            from: request.source.url,
+            startTime: startTime,
+            duration: duration
         )
-        let baseURL = stagingDirectory.appending(
-            path:
-                "\(request.songID)-\(UUID().uuidString)",
-            directoryHint: .notDirectory
-        )
-        let sourceExtension =
-            request.source.url.pathExtension
-        let format = request.source.format ?? ""
-        let pathExtension = sourceExtension.isEmpty
-            ? format
-            : sourceExtension
-        let destinationURL = pathExtension.isEmpty
-            ? baseURL
-            : baseURL.appendingPathExtension(
-                pathExtension
-            )
-
-        do {
-            try FileManager.default.moveItem(
-                at: temporaryURL,
-                to: destinationURL
-            )
-            try Task.checkCancellation()
-        } catch {
-            try? FileManager.default.removeItem(
-                at: destinationURL
-            )
-            throw error
-        }
-
-        stagedSourceURLs[request.songID] =
-            destinationURL
-        stagedSourceOrder.removeAll {
-            $0 == request.songID
-        }
-        stagedSourceOrder.append(request.songID)
-        removeExpiredStagedSources()
-        return destinationURL
-    }
-
-    private func removeExpiredStagedSources() {
-        while stagedSourceOrder.count > 3 {
-            let songID =
-                stagedSourceOrder.removeFirst()
-            guard let url =
-                stagedSourceURLs.removeValue(
-                    forKey: songID
-                ) else {
-                continue
-            }
-            try? FileManager.default.removeItem(
-                at: url
-            )
-        }
     }
 
     private func decodeSamples(

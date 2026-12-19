@@ -134,60 +134,31 @@ struct NowPlayingBackground: View {
         let renderHeight = max((size.height * downscale).rounded(.up), 1)
         let effectiveBlur = blur * downscale
 
-        AsyncImage(url: Self.sizedBlurredArtworkURL(artworkURL, isBlurred: blur > 2)) { phase in
-            if case .success(let image) = phase {
-                let artworkLayer = image
-                    .resizable()
-                    .scaledToFill()
-                    .frame(
-                        width: renderWidth,
-                        height: renderHeight
-                    )
-                    .clipped()
-                    .scaleEffect(1.35)
-                    .blur(radius: effectiveBlur, opaque: true)
-                    .saturation(settings.playerBackgroundSaturation)
-                    .frame(width: renderWidth, height: renderHeight)
-                    .clipped()
+        let artworkLayer = LocalArtworkView(url: artworkURL) {
+            Color.black
+        }
+        .frame(
+            width: renderWidth,
+            height: renderHeight
+        )
+        .clipped()
+        .scaleEffect(1.35)
+        .blur(radius: effectiveBlur, opaque: true)
+        .saturation(settings.playerBackgroundSaturation)
+        .frame(width: renderWidth, height: renderHeight)
+        .clipped()
 
-                if downscale < 0.999 {
-                    artworkLayer
-                        .drawingGroup(opaque: true)
-                        .scaleEffect(
-                            x: size.width / renderWidth,
-                            y: size.height / renderHeight
-                        )
-                        .frame(width: size.width, height: size.height)
-                } else {
-                    artworkLayer
-                }
-            }
+        if downscale < 0.999 {
+            artworkLayer
+                .drawingGroup(opaque: true)
+                .scaleEffect(
+                    x: size.width / renderWidth,
+                    y: size.height / renderHeight
+                )
+                .frame(width: size.width, height: size.height)
+        } else {
+            artworkLayer
         }
-    }
-
-    private static func sizedBlurredArtworkURL(
-        _ url: URL?,
-        isBlurred: Bool
-    ) -> URL? {
-        guard isBlurred,
-              let url,
-              var components = URLComponents(
-                url: url,
-                resolvingAgainstBaseURL: false
-              ),
-              components.host?.hasSuffix(".music.126.net") == true else {
-            return url
-        }
-        if components.scheme?.lowercased() == "http" {
-            components.scheme = "https"
-        }
-        var queryItems = components.queryItems ?? []
-        queryItems.removeAll {
-            $0.name.caseInsensitiveCompare("param") == .orderedSame
-        }
-        queryItems.append(URLQueryItem(name: "param", value: "300y300"))
-        components.queryItems = queryItems
-        return components.url ?? url
     }
 
     private var backgroundVeilOpacity: Double {

@@ -289,16 +289,12 @@ final class AutoMixPlaybackCoordinator {
             outgoing: AutoMixAnalysisRequest(
                 songID: outgoingSong.id,
                 source: outgoingSource,
-                duration: outgoingDuration,
-                isDownloaded:
-                    outgoingSourceIsDownloaded
+                duration: outgoingDuration
             ),
             incoming: AutoMixAnalysisRequest(
                 songID: incomingSong.id,
                 source: incomingSource.source,
-                duration: Self.duration(of: incomingSong),
-                isDownloaded:
-                    incomingSource.isDownloaded
+                duration: Self.duration(of: incomingSong)
             )
         )
     }

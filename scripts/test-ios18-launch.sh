@@ -68,6 +68,14 @@ xcodebuild test "${project[@]}" -configuration Debug -parallel-testing-enabled N
   -resultBundlePath "$results/Tests.xcresult" -quiet \
   > "$results/xcodebuild-test.log" 2>&1 || test_status=$?
 tail -n 120 "$results/xcodebuild-test.log"
+if (( test_status != 0 )); then
+  xcrun simctl io "$phone" screenshot "$results/Failure.png" || true
+  xcrun simctl spawn "$phone" log show --last 5m --style compact \
+    --predicate 'process == "YuBing"' > "$results/app.log" 2>&1 || true
+  grep -E 'Fatal error:|Terminating app|Assertion failed' "$results/app.log" | tail -n 10 || true
+  find "$HOME/Library/Logs/DiagnosticReports" -name 'YuBing-*.ips' -mmin -15 \
+    -exec cp {} "$results/" \; || true
+fi
 
 # Keep actionable diagnostics even when xcodebuild test exits with a failure.
 xcrun xcresulttool get test-results summary \

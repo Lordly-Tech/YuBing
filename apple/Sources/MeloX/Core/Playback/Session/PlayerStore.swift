@@ -464,8 +464,7 @@ final class PlayerStore {
             duration: max(
                 duration,
                 TimeInterval(song.durationMS) / 1_000
-            ),
-            isDownloaded: true
+            )
         )
 
         do {

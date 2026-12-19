@@ -30,7 +30,10 @@ final class LyricsStore {
         guard let song else { return }
         defer { if generation == loadGeneration { isLoading = false; revision += 1 } }
         do {
-            let loaded = try await localMusic.localLyrics(for: song.id)
+            let loaded = try await localMusic.localLyrics(
+                for: song.id,
+                metadataTitle: song.name
+            )
             try Task.checkCancellation()
             guard generation == loadGeneration else { return }
             lyrics = loaded?.lines ?? []
@@ -44,6 +47,9 @@ final class LyricsStore {
     }
 
     func fetch(for song: Song) async throws -> [LyricLine] {
-        try await localMusic.localLyrics(for: song.id)?.lines ?? []
+        try await localMusic.localLyrics(
+            for: song.id,
+            metadataTitle: song.name
+        )?.lines ?? []
     }
 }
