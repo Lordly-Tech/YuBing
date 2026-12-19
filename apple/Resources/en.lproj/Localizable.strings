@@ -2294,3 +2294,9 @@
 "ui.offline.home.albums.detail" = "Explore music by album";
 "ui.offline.home.artists.detail" = "Explore music by artist";
 "ui.offline.home.history.detail" = "Return to music you played recently";
+
+"ui.lyric_timing.title" = "Adjust Lyrics Timing";
+"ui.lyric_timing.later" = "Later 0.1 s";
+"ui.lyric_timing.earlier" = "Earlier 0.1 s";
+"ui.lyric_timing.hint" = "Changes are saved for this song only. If the words appear late, choose Earlier.";
+"ui.lyric_timing.reset" = "Reset Timing";

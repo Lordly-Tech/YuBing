@@ -19,10 +19,11 @@ struct SimulatorMusicFixture {
         guard let defaults = UserDefaults(suiteName: suite) else { return nil }
         if flags.contains("-yubing-ui-fixture-reset") {
             defaults.removePersistentDomain(forName: suite)
+            defaults.set(15.0, forKey: "appleMusicLyricsInterfaceAutoHideDelay")
             try? fm.removeItem(at: root)
             do {
                 try fm.createDirectory(at: source, withIntermediateDirectories: true)
-                try writeTone(to: source.appending(path: "Amber.wav"), frequency: 220)
+                try writeTone(to: source.appending(path: "Amber.flac"), frequency: 220)
                 try writeTone(to: source.appending(path: "Blue.wav"), frequency: 297)
                 let lyrics = """
                 [00:00.00]First line
@@ -47,7 +48,13 @@ struct SimulatorMusicFixture {
     private static func writeTone(to url: URL, frequency: Double) throws {
         let rate: Double = 44_100
         let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2)!
-        let file = try AVAudioFile(forWriting: url, settings: format.settings)
+        let settings: [String: Any] = url.pathExtension == "flac" ? [
+            AVFormatIDKey: kAudioFormatFLAC,
+            AVSampleRateKey: rate,
+            AVNumberOfChannelsKey: 2,
+            AVEncoderBitDepthHintKey: 16,
+        ] : format.settings
+        let file = try AVAudioFile(forWriting: url, settings: settings)
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_410)!
         buffer.frameLength = buffer.frameCapacity
         for index in 0..<Int(buffer.frameLength) {

@@ -22,9 +22,17 @@ print(next((d["udid"] for d in devices if d["name"].startswith("iPad")), ""))
 ' "$runtime")
 phone=$(printf '%s\n' "$readarray_output" | sed -n '1p')
 tablet=$(printf '%s\n' "$readarray_output" | sed -n '2p')
+created_phone=false
+if ! xcrun simctl list devices available | grep -F "iPhone 15 Pro Max ($phone)" >/dev/null; then
+  if custom_phone=$(xcrun simctl create 'YuBing iPhone 15 Pro Max' 'com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro-Max' "$runtime"); then
+    phone="$custom_phone"
+    created_phone=true
+  fi
+fi
 created_tablet=false
 cleanup() {
   xcrun simctl shutdown "$phone" >/dev/null 2>&1 || true
+  if [[ "$created_phone" == true ]]; then xcrun simctl delete "$phone" || true; fi
   if [[ -n "$tablet" ]]; then
     xcrun simctl shutdown "$tablet" >/dev/null 2>&1 || true
     if [[ "$created_tablet" == true ]]; then xcrun simctl delete "$tablet" || true; fi

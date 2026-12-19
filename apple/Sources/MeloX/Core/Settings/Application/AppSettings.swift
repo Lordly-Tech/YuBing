@@ -823,6 +823,31 @@ final class AppSettings {
         }
     }
 
+    // Positive values bring the words forward. Store integer milliseconds so
+    // repeated 100 ms adjustments always return to exactly zero.
+    private var lyricOffsets: [String: Int] = [:]
+
+    func lyricOffsetMS(for id: Int) -> Int {
+        lyricOffsets[String(id)] ?? 0
+    }
+
+    func setLyricOffsetMS(_ milliseconds: Int, for id: Int) {
+        let clamped = min(30_000, max(-30_000, milliseconds))
+        lyricOffsets[String(id)] = clamped == 0 ? nil : clamped
+        defaults.set(lyricOffsets, forKey: "localLyrics.offsetsMS")
+    }
+
+    func lyricOffset(for id: Int?) -> TimeInterval {
+        guard let id else { return 0 }
+        return Double(lyricOffsetMS(for: id)) / 1_000
+    }
+
+    func lyricSeekTime(_ timestamp: TimeInterval, for id: Int) -> TimeInterval {
+        // Only the file calibration changes the underlying media position.
+        // Output latency and the display preference do not shift the audio.
+        max(0, timestamp - lyricOffset(for: id))
+    }
+
     var lyricsAdvanceTime: Double {
         didSet { defaults.set(lyricsAdvanceTime, forKey: Key.lyricsAdvanceTime) }
     }
@@ -902,6 +927,7 @@ final class AppSettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        lyricOffsets = defaults.dictionary(forKey: "localLyrics.offsetsMS") as? [String: Int] ?? [:]
         appleMusicLyrics = AppleMusicLyricsPreferences(defaults: defaults)
         lyricsInterlude = LyricsInterludePreferences(defaults: defaults)
         equalizer = AudioEqualizerPreferences(defaults: defaults)

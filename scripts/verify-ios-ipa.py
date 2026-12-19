@@ -60,8 +60,12 @@ def verify_ipa(path, revision=None):
             raise SystemExit("The exported archive does not target both iPhone and iPad with the existing app ID.")
         if revision and info.get("YuBingSourceRevision") != revision:
             raise SystemExit("The IPA does not identify the exact public source revision.")
-        if str(APP / "GPL-3.0.txt") not in ipa.namelist() or str(APP / "ThirdPartyNotices.md") not in ipa.namelist():
-            raise SystemExit("The release archive is missing its open-source notices.")
+        for name in ("GPL-3.0.txt", "ThirdPartyNotices.md", "AudioStreaming-LICENSE.txt", "BeatNet-NOTICE.md"):
+            if str(APP / name) not in ipa.namelist() or not ipa.getinfo(str(APP / name)).file_size:
+                raise SystemExit(f"The release archive is missing {name}.")
+        model = str(APP / "BeatNetBDA.mlmodelc") + "/"
+        if not any(entry.filename.startswith(model) and entry.file_size for entry in ipa.infolist()):
+            raise SystemExit("The release archive is missing the compiled BeatNet model.")
         if "audio" not in info.get("UIBackgroundModes", []):
             raise SystemExit("The exported app is missing background audio support.")
         if "NSCameraUsageDescription" in info:

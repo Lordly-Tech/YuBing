@@ -1,3 +1,4 @@
+import CoreML
 import Foundation
 import XCTest
 @testable import YuBing
@@ -36,12 +37,68 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertEqual(lyrics.lines.map(\.text), ["First line", "Second line"])
         XCTAssertEqual(lyrics.lines.first?.explicitEndTime, 1)
 
+        let manual = incoming.appending(path: "Manual.lrc")
+        try "[00:00.500]Override".write(to: manual, atomically: true, encoding: .utf8)
+        try await library.importLyrics(manual, for: id)
+        let reloaded = try await library.localLyrics(for: id)
+        XCTAssertEqual(reloaded?.lines.first?.text, "Override")
+        XCTAssertEqual(reloaded?.lines.first?.time, 0.5)
+
         let managedFolder = libraryRoot.appending(path: String(id))
         XCTAssertTrue(
             FileManager.default.fileExists(
                 atPath: managedFolder.appending(path: "audio.lrc").path
             )
         )
+    }
+
+    @MainActor
+    func testOffsetsArePerSongPersistentAndReversible() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        XCTAssertEqual(settings.lyricOffset(for: nil), 0)
+        settings.setLyricOffsetMS(300, for: -1)
+        XCTAssertEqual(settings.lyricOffset(for: -2), 0)
+        settings.setLyricOffsetMS(-200, for: -2)
+        let restored = AppSettings(defaults: defaults)
+        XCTAssertEqual(restored.lyricSeekTime(59.5, for: -1), 59.2, accuracy: 0.0001)
+        XCTAssertEqual(restored.lyricSeekTime(59.5, for: -2), 59.7, accuracy: 0.0001)
+        XCTAssertEqual(restored.lyricSeekTime(0.1, for: -1), 0)
+        restored.setLyricOffsetMS(0, for: -1)
+        XCTAssertEqual(AppSettings(defaults: defaults).lyricOffset(for: -1), 0)
+        XCTAssertEqual(restored.lyricOffsetMS(for: -2), -200)
+    }
+
+    func testClockRatePauseSeekAndInterludeHandoff() throws {
+        var clock = PlaybackTimelineClock()
+        let anchor = Date(timeIntervalSinceReferenceDate: 100)
+        clock.reanchor(to: 89.2, rate: 1.5, at: anchor)
+        XCTAssertEqual(try XCTUnwrap(clock.transitionDelay(for: 0.3)), 0.2, accuracy: 0.0001)
+        XCTAssertEqual(clock.position(at: anchor.addingTimeInterval(0.2), duration: 291), 89.5, accuracy: 0.0001)
+        clock.reanchor(to: 59.5, rate: 0, at: anchor)
+        XCTAssertNil(clock.transitionDelay(for: 0.3))
+        XCTAssertEqual(clock.position(at: anchor.addingTimeInterval(8), duration: 291), 59.5)
+        clock.synchronizePeriodic(to: 60.5, rate: 0.75, at: anchor, duration: 291)
+        XCTAssertEqual(try XCTUnwrap(clock.transitionDelay(for: 0.3)), 0.4, accuracy: 0.0001)
+        let lines = try LocalLyricsDocument(embedded: "[01:20.00]A\n[01:23.50]\n[01:29.50]B").resolve().lines
+        let pauses = LyricInterludeTimeline.interludes(from: LyricInterludeTimeline.candidates(in: lines), detectionPolicy: .preciseTiming)
+        for time in [89.2, 89.49] {
+            XCTAssertNil(LyricPlaybackTimeline.position(at: time, in: lines).highlightedLyricID)
+            XCTAssertNotNil(LyricInterludeTimeline.position(at: time, in: pauses).focusedInterludeID)
+        }
+        XCTAssertNil(LyricInterludeTimeline.position(at: 89.5, in: pauses).focusedInterludeID)
+        XCTAssertEqual(LyricPlaybackTimeline.position(at: 89.5, in: lines).highlightedLyricID, lines.last?.id)
+    }
+
+    func testBeatNetLoadsFromInstalledApp() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "BeatNetBDA", withExtension: "mlmodelc"))
+        let config = MLModelConfiguration()
+        config.computeUnits = .cpuOnly
+        let model = try MLModel(contentsOf: url, configuration: config)
+        XCTAssertFalse(model.modelDescription.inputDescriptionsByName.isEmpty)
+        XCTAssertFalse(model.modelDescription.outputDescriptionsByName.isEmpty)
     }
 
     func testPositiveAndNegativeLRCOffsetsPreserveWordTiming() throws {
@@ -238,7 +295,6 @@ final class MusicCoreTests: XCTestCase {
             beforeAuthoredStart.focusedInterludeID,
             interlude.id
         )
-        XCTAssertNil(beforeAuthoredStart.promotedLyricID)
         XCTAssertNil(
             LyricPlaybackTimeline.position(
                 at: 15.99,

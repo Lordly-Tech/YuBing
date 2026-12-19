@@ -22,11 +22,13 @@ struct NowPlayingLyricSynchronizer: View {
     private var synchronizationTrigger: LyricSynchronizationTrigger {
         let advanceTime = settings.effectiveLyricsAdvanceTime(
             for: lyrics
-        )
+        ) + player.songLyricOffset
         return LyricSynchronizationTrigger(
             songID: player.currentSong?.id,
             seekRevision: player.seekRevision,
             isPlaying: player.isPlaying,
+            rate: player.timelineRate,
+            lyricRevision: player.lyricRevision,
             advanceTime: advanceTime,
             lyricCount: lyrics.count,
             firstLyricID: lyrics.first?.id,
@@ -37,7 +39,7 @@ struct NowPlayingLyricSynchronizer: View {
     private func synchronizeImmediately() {
         let advanceTime = settings.effectiveLyricsAdvanceTime(
             for: lyrics
-        )
+        ) + player.songLyricOffset
         let position = LyricPlaybackTimeline.position(
             at: player.estimatedProgress() + advanceTime,
             in: lyrics
@@ -49,7 +51,7 @@ struct NowPlayingLyricSynchronizer: View {
         let synchronizedLyrics = lyrics
         let advanceTime = settings.effectiveLyricsAdvanceTime(
             for: synchronizedLyrics
-        )
+        ) + player.songLyricOffset
 
         while !Task.isCancelled {
             let adjustedProgress = player.estimatedProgress() + advanceTime
@@ -72,7 +74,8 @@ struct NowPlayingLyricSynchronizer: View {
             }
 
             do {
-                try await Task.sleep(for: .seconds(remainingTime))
+                guard let delay = player.transitionDelay(for: remainingTime) else { return }
+                try await Task.sleep(for: .seconds(delay))
             } catch {
                 return
             }
@@ -89,6 +92,8 @@ private struct LyricSynchronizationTrigger: Hashable {
     let songID: Int?
     let seekRevision: Int
     let isPlaying: Bool
+    let rate: Double
+    let lyricRevision: Int
     let advanceTime: TimeInterval
     let lyricCount: Int
     let firstLyricID: LyricLine.ID?

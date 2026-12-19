@@ -381,7 +381,7 @@ struct SynchronizedLyricText: View {
         ) { timeline in
             rubyText(
                 at: player.estimatedProgress(at: timeline.date)
-                    + settings.wordByWordLyricsAdvanceTime
+                    + settings.wordByWordLyricsAdvanceTime + player.songLyricOffset
                     + (motionProfile?.animationHeadstart ?? 0),
                 appliesTimingEffects: supportsTimedLyrics,
                 timingEffectsStrength: timedLyricPresentationProgress
@@ -477,7 +477,7 @@ struct SynchronizedLyricText: View {
             )
         ) { timeline in
             let playbackTime = player.estimatedProgress(at: timeline.date)
-                + settings.wordByWordLyricsAdvanceTime
+                + settings.wordByWordLyricsAdvanceTime + player.songLyricOffset
                 + (motionProfile?.animationHeadstart ?? 0)
 
             activeSynchronizedText

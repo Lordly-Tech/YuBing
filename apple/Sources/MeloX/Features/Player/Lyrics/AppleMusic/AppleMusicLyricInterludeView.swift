@@ -65,6 +65,8 @@ struct AppleMusicLyricsFocusCoordinator: View {
             songID: player.currentSong?.id,
             seekRevision: player.seekRevision,
             isPlaying: player.isPlaying,
+            rate: player.timelineRate,
+            lyricRevision: player.lyricRevision,
             isActive: isActive,
             interludeMode: settings.lyricsInterlude.mode,
             minimumInferredGapDuration:
@@ -111,7 +113,8 @@ struct AppleMusicLyricsFocusCoordinator: View {
             }
 
             do {
-                try await Task.sleep(for: .seconds(remainingTime))
+                guard let delay = player.transitionDelay(for: remainingTime) else { return }
+                try await Task.sleep(for: .seconds(delay))
             } catch {
                 return
             }
@@ -131,8 +134,6 @@ struct AppleMusicLyricsFocusCoordinator: View {
         )
         let focus = interludePosition.focusedInterludeID.map {
             AppleMusicLyricsPlaybackFocus.interlude($0)
-        } ?? interludePosition.promotedLyricID.map {
-            AppleMusicLyricsPlaybackFocus.lyric($0)
         } ?? lyricPosition.highlightedLyricID.map {
             AppleMusicLyricsPlaybackFocus.lyric($0)
         }
@@ -166,7 +167,7 @@ struct AppleMusicLyricsFocusCoordinator: View {
     }
 
     private var advanceTime: TimeInterval {
-        settings.effectiveLyricsAdvanceTime(for: lyrics)
+        settings.effectiveLyricsAdvanceTime(for: lyrics) + player.songLyricOffset
     }
 }
 
@@ -294,6 +295,8 @@ private struct AppleMusicLyricsFocusSynchronizationTrigger: Hashable {
     let songID: Int?
     let seekRevision: Int
     let isPlaying: Bool
+    let rate: Double
+    let lyricRevision: Int
     let isActive: Bool
     let interludeMode: LyricsInterludePresentationMode
     let minimumInferredGapDuration: TimeInterval

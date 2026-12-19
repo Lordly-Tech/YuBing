@@ -62,13 +62,11 @@ struct SongLyricsReaderView: View {
 
     private func jumpToLine(_ line: LyricLine) {
         if player.currentSong?.id == song.id {
-            player.seek(to: line.time)
+            player.seekToLyric(line.time, for: song.id)
         } else {
             Task {
                 await player.play(song, in: [song])
-                if line.time > 0 {
-                    player.seek(to: line.time)
-                }
+                player.seekToLyric(line.time, for: song.id)
             }
         }
     }

@@ -26,6 +26,10 @@ struct NowPlayingSongActions: View {
                 AddToPlaylistSheet(song: selectedSong)
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
+            case .lyricTiming(let selectedSong):
+                SongLyricTimingSheet(song: selectedSong)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
             case .sleepTimer:
                 PlaybackSleepTimerSheet()
                     .presentationDetents([.medium])
@@ -82,6 +86,12 @@ struct NowPlayingSongActions: View {
                 importsLyrics = true
             } label: {
                 Label("ui.local_music.import_lyrics", systemImage: "text.quote")
+            }
+
+            Button {
+                presentedSheet = .lyricTiming(song)
+            } label: {
+                Label("ui.lyric_timing.title", systemImage: "clock.arrow.2.circlepath")
             }
 
             Divider()
@@ -181,6 +191,7 @@ struct NowPlayingSongActions: View {
         .tint(.white)
         .menuOrder(.fixed)
         .accessibilityLabel("ui.common.more")
+        .accessibilityIdentifier("player-more")
     }
 
 }
@@ -188,11 +199,64 @@ struct NowPlayingSongActions: View {
 private enum NowPlayingSongSheet: Identifiable {
     case addToPlaylist(Song)
     case sleepTimer
+    case lyricTiming(Song)
 
     var id: String {
         switch self {
         case .addToPlaylist(let song): "add-to-playlist-\(song.id)"
         case .sleepTimer: "sleep-timer"
+        case .lyricTiming(let song): "lyric-timing-\(song.id)"
+        }
+    }
+}
+
+private struct SongLyricTimingSheet: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(PlayerStore.self) private var player
+    @Environment(\.dismiss) private var dismiss
+    let song: Song
+
+    private var offset: Int { settings.lyricOffsetMS(for: song.id) }
+
+    private func adjust(_ milliseconds: Int) {
+        settings.setLyricOffsetMS(milliseconds, for: song.id)
+        if player.currentSong?.id == song.id {
+            player.applySystemNowPlayingLyricsPreference()
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 18) {
+                    Text(song.name).font(.headline).lineLimit(2)
+                    Text(verbatim: String(format: "%+.1f s", Double(offset) / 1_000))
+                        .font(.largeTitle.monospacedDigit().bold())
+                        .contentTransition(.numericText())
+                    HStack(spacing: 18) {
+                        Button("ui.lyric_timing.later") { adjust(offset - 100) }
+                            .disabled(offset <= -30_000)
+                        Button("ui.lyric_timing.earlier") { adjust(offset + 100) }
+                            .disabled(offset >= 30_000)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    Text("ui.lyric_timing.hint")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Button("ui.lyric_timing.reset") { adjust(0) }
+                        .disabled(offset == 0)
+                }
+                .multilineTextAlignment(.center)
+                .padding()
+                .frame(maxWidth: .infinity)
+            }
+            .navigationTitle("ui.lyric_timing.title")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("ui.common.done") { dismiss() }
+                }
+            }
         }
     }
 }

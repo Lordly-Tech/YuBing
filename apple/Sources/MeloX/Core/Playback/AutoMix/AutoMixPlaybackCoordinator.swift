@@ -4,7 +4,6 @@ nonisolated struct PreparedAutoMixContext {
     let outgoingSongID: Int
     let incomingSong: Song
     let source: PlaybackSource
-    let sourceIsDownloaded: Bool
 }
 
 @MainActor
@@ -59,7 +58,6 @@ final class AutoMixPlaybackCoordinator {
         repeatsCurrentSong: Bool,
         outgoingSong: Song?,
         outgoingSource: PlaybackSource?,
-        outgoingSourceIsDownloaded: Bool,
         outgoingDuration: TimeInterval,
         outgoingProgress: TimeInterval,
         incomingSong: Song?,
@@ -130,17 +128,13 @@ final class AutoMixPlaybackCoordinator {
 
             do {
                 let incomingSource =
-                    try await self.resolvePlaybackSource(
-                        for: incomingSong
-                    )
+                    try await self.localMusic.source(for: incomingSong.id)
                 try Task.checkCancellation()
 
                 let analysis = await self.analysis(
                     configuration: configuration,
                     outgoingSong: outgoingSong,
                     outgoingSource: outgoingSource,
-                    outgoingSourceIsDownloaded:
-                        outgoingSourceIsDownloaded,
                     outgoingDuration: outgoingDuration,
                     incomingSong: incomingSong,
                     incomingSource: incomingSource
@@ -166,9 +160,7 @@ final class AutoMixPlaybackCoordinator {
                 let context = PreparedAutoMixContext(
                     outgoingSongID: outgoingSong.id,
                     incomingSong: incomingSong,
-                    source: incomingSource.source,
-                    sourceIsDownloaded:
-                        incomingSource.isDownloaded
+                    source: incomingSource
                 )
                 self.plannedTransition =
                     PlannedTransition(
@@ -269,20 +261,11 @@ final class AutoMixPlaybackCoordinator {
         configuration: AutoMixConfiguration,
         outgoingSong: Song,
         outgoingSource: PlaybackSource,
-        outgoingSourceIsDownloaded: Bool,
         outgoingDuration: TimeInterval,
         incomingSong: Song,
-        incomingSource: (
-            source: PlaybackSource,
-            isDownloaded: Bool
-        )
+        incomingSource: PlaybackSource
     ) async -> AutoMixPairAnalysis? {
-        guard configuration.mode == .smart,
-              configuration.analyzesStreamingTracks
-                || (
-                    outgoingSourceIsDownloaded
-                        && incomingSource.isDownloaded
-                ) else {
+        guard configuration.mode == .smart else {
             return nil
         }
         return try? await analyzer.analyzePair(
@@ -293,19 +276,10 @@ final class AutoMixPlaybackCoordinator {
             ),
             incoming: AutoMixAnalysisRequest(
                 songID: incomingSong.id,
-                source: incomingSource.source,
+                source: incomingSource,
                 duration: Self.duration(of: incomingSong)
             )
         )
-    }
-
-    private func resolvePlaybackSource(
-        for song: Song
-    ) async throws -> (
-        source: PlaybackSource,
-        isDownloaded: Bool
-    ) {
-        (try await localMusic.source(for: song.id), true)
     }
 
     private func bindEngine() {

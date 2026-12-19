@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "AudioStreaming",
-    platforms: [.iOS(.v15), .macOS(.v13)],
+    platforms: [.iOS("18.0"), .macOS(.v13)],
     products: [.library(name: "AudioStreaming", targets: ["AudioStreaming"])],
     targets: [
         .target(name: "AudioStreaming"),

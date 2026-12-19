@@ -309,9 +309,7 @@ final class AudioPlaybackEngine {
             let reason = rawReason.flatMap {
                 AVAudioSession.InterruptionReason(rawValue: $0)
             }
-            let wasSuspended = notification.userInfo?[
-                AVAudioSessionInterruptionWasSuspendedKey
-            ] as? Bool ?? false
+            let wasSuspended = reason == .appWasSuspended
             onInterruptionBegan?(
                 AudioSessionInterruptionBegan(
                     routeDisconnected: reason == .routeDisconnected,

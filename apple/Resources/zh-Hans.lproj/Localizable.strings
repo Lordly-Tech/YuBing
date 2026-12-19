@@ -2294,3 +2294,9 @@
 "ui.offline.home.albums.detail" = "按专辑浏览音乐";
 "ui.offline.home.artists.detail" = "按艺人浏览音乐";
 "ui.offline.home.history.detail" = "继续聆听最近播放的音乐";
+
+"ui.lyric_timing.title" = "调整歌词时间";
+"ui.lyric_timing.later" = "延后 0.1 秒";
+"ui.lyric_timing.earlier" = "提前 0.1 秒";
+"ui.lyric_timing.hint" = "仅对这首歌生效并自动保存。歌词跟不上人声时，点“提前”。";
+"ui.lyric_timing.reset" = "恢复原始时间";

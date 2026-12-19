@@ -37,9 +37,22 @@ final class PlaybackUITests: XCTestCase {
         )
         wait(for: [playbackStarted], timeout: 10)
 
-        let favorite = app.buttons["player-favorite"]
+        capture(app, name: "Portrait artwork")
+        let toggle = app.buttons["player-toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 8))
+        toggle.tap()
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Play", timeout: 8))
+
+        // MeloX keeps the portrait favorite action inside the More menu.
+        let more = app.buttons["player-more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 8))
+        more.tap()
+        let favorite = app.buttons["Favorite"]
         XCTAssertTrue(favorite.waitForExistence(timeout: 8))
         favorite.tap()
+        more.tap()
+        XCTAssertTrue(app.buttons["Unfavorite"].waitForExistence(timeout: 8))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.12)).tap()
 
         let lyricsPage = app.buttons["player-page-lyrics"]
         XCTAssertTrue(lyricsPage.waitForExistence(timeout: 8))
@@ -51,7 +64,7 @@ final class PlaybackUITests: XCTestCase {
         let seekCompleted = expectation(
             for: NSPredicate { element, _ in
                 guard let element = element as? XCUIElement else { return false }
-                return Self.playedSeconds(from: element.value as? String ?? "") >= 12
+                return Self.playedSeconds(from: element.value as? String ?? "") == 12
             },
             evaluatedWith: progress
         )
@@ -62,16 +75,17 @@ final class PlaybackUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
 
+        toggle.tap()
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Pause", timeout: 8))
         let queuePage = app.buttons["player-page-queue"]
         XCTAssertTrue(queuePage.waitForExistence(timeout: 8))
         queuePage.tap()
         let blue = app.buttons["queued-Blue"]
         XCTAssertTrue(blue.waitForExistence(timeout: 10))
+        capture(app, name: "Playback queue")
         blue.tap()
-        XCTAssertTrue(app.staticTexts["Blue"].waitForExistence(timeout: 10))
-
-        let toggle = app.buttons["player-toggle"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 8))
+        XCTAssertTrue(miniPlayer.wait(for: \.label, toEqual: "Blue", timeout: 10))
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Pause", timeout: 10))
         toggle.tap()
         let collapse = app.buttons["player-close"]
         XCTAssertTrue(collapse.waitForExistence(timeout: 8))
@@ -95,6 +109,14 @@ final class PlaybackUITests: XCTestCase {
         landscapeAttachment.lifetime = .keepAlways
         add(landscapeAttachment)
         XCUIDevice.shared.orientation = .portrait
+    }
+
+    @MainActor
+    private func capture(_ app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     private static func playedSeconds(from value: String) -> Int {

@@ -1898,7 +1898,7 @@ struct AppleMusicLyricsView: View {
     private var effectiveLyricsAdvanceTime: TimeInterval {
         settings.effectiveLyricsAdvanceTime(
             hasSyllableSyncedLyrics: hasSyllableSyncedLyrics
-        )
+        ) + player.songLyricOffset
     }
 
     private func remainingFocusDuration(
@@ -3542,7 +3542,9 @@ struct AppleMusicLyricsView: View {
         )
         browsingGeneration += 1
         isBrowsingLyrics = false
-        player.seek(to: line.time)
+        if let id = player.currentSong?.id {
+            player.seekToLyric(line.time, for: id)
+        }
     }
 
     private func holdSeekFeedbackUntilFocusCompletes(

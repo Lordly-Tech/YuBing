@@ -56,7 +56,6 @@ struct LyricInterludePlaybackPosition: Equatable {
     let focusedInterludeID: LyricInterlude.ID?
 
     /// Reserved for a lyric handoff after its authored start timestamp.
-    let promotedLyricID: LyricLine.ID?
 
     let nextTransitionTime: TimeInterval?
 }
@@ -170,7 +169,6 @@ enum LyricInterludeTimeline {
                 return LyricInterludePlaybackPosition(
                     visibleInterludeID: interlude.id,
                     focusedInterludeID: interlude.id,
-                    promotedLyricID: nil,
                     nextTransitionTime: motionTiming.visualEndTime
                 )
             }
@@ -184,7 +182,6 @@ enum LyricInterludeTimeline {
                     // before its authored start time.
                     visibleInterludeID: interlude.id,
                     focusedInterludeID: interlude.id,
-                    promotedLyricID: nil,
                     nextTransitionTime: interlude.countdownEndTime
                 )
             }
@@ -199,7 +196,6 @@ enum LyricInterludeTimeline {
         LyricInterludePlaybackPosition(
             visibleInterludeID: nil,
             focusedInterludeID: nil,
-            promotedLyricID: nil,
             nextTransitionTime: nextTransitionTime
         )
     }

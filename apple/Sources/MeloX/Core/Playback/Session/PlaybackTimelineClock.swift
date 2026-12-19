@@ -23,7 +23,13 @@ struct PlaybackTimelineClock: Sendable {
 
     private var anchorPosition: TimeInterval = 0
     private var anchorDate = Date()
-    private var playbackRate: Double = 0
+    private(set) var playbackRate: Double = 0
+
+    func transitionDelay(for remaining: TimeInterval) -> TimeInterval? {
+        guard playbackRate > 0, remaining.isFinite, remaining > 0 else { return nil }
+        // Recheck long waits to account for render jitter and clock corrections.
+        return min(remaining / playbackRate, 1)
+    }
 
     mutating func reanchor(
         to position: TimeInterval,

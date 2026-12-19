@@ -124,7 +124,6 @@ struct AutoMixConfiguration: Equatable, Sendable {
     let maximumTempoAdjustmentPercent: Double
     let skipsQuietOpening: Bool
     let minimumAnalysisConfidence: Double
-    let analyzesStreamingTracks: Bool
     let fallbackBehavior: AutoMixFallbackBehavior
 }
 
@@ -145,7 +144,6 @@ final class AutoMixPreferences {
     static let defaultSkipsQuietOpening = true
     static let defaultMinimumAnalysisConfidence = 0.42
     static let minimumAnalysisConfidenceRange = 0.2...0.8
-    static let defaultAnalyzesStreamingTracks = true
     static let defaultFallbackBehavior: AutoMixFallbackBehavior = .crossfade
 
     private enum Key {
@@ -161,8 +159,6 @@ final class AutoMixPreferences {
         static let skipsQuietOpening = "autoMix.skipsQuietOpening"
         static let minimumAnalysisConfidence =
             "autoMix.minimumAnalysisConfidence"
-        static let analyzesStreamingTracks =
-            "autoMix.analyzesStreamingTracks"
         static let fallbackBehavior = "autoMix.fallbackBehavior"
     }
 
@@ -270,15 +266,6 @@ final class AutoMixPreferences {
         }
     }
 
-    var analyzesStreamingTracks: Bool {
-        didSet {
-            defaults.set(
-                analyzesStreamingTracks,
-                forKey: Key.analyzesStreamingTracks
-            )
-        }
-    }
-
     var fallbackBehavior: AutoMixFallbackBehavior {
         didSet {
             defaults.set(
@@ -301,7 +288,6 @@ final class AutoMixPreferences {
                 maximumTempoAdjustmentPercent,
             skipsQuietOpening: skipsQuietOpening,
             minimumAnalysisConfidence: minimumAnalysisConfidence,
-            analyzesStreamingTracks: analyzesStreamingTracks,
             fallbackBehavior: fallbackBehavior
         )
     }
@@ -356,9 +342,6 @@ final class AutoMixPreferences {
                 ) as? Double
                     ?? Self.defaultMinimumAnalysisConfidence
             )
-        analyzesStreamingTracks = defaults.object(
-            forKey: Key.analyzesStreamingTracks
-        ) as? Bool ?? Self.defaultAnalyzesStreamingTracks
         fallbackBehavior = AutoMixFallbackBehavior(
             rawValue: defaults.string(forKey: Key.fallbackBehavior) ?? ""
         ) ?? Self.defaultFallbackBehavior
@@ -377,8 +360,6 @@ final class AutoMixPreferences {
         skipsQuietOpening = Self.defaultSkipsQuietOpening
         minimumAnalysisConfidence =
             Self.defaultMinimumAnalysisConfidence
-        analyzesStreamingTracks =
-            Self.defaultAnalyzesStreamingTracks
         fallbackBehavior = Self.defaultFallbackBehavior
     }
 }

@@ -356,6 +356,22 @@ final class PlayerStore {
         prepareAutoMixIfNeeded()
     }
 
+    private(set) var timelineRate: Double = 0
+    private(set) var lyricRevision = 0
+
+    var songLyricOffset: TimeInterval {
+        settings.lyricOffset(for: currentSong?.id)
+    }
+
+    func transitionDelay(for remaining: TimeInterval) -> TimeInterval? {
+        playbackTimelineClock.transitionDelay(for: remaining)
+    }
+
+    func seekToLyric(_ timestamp: TimeInterval, for id: Int) {
+        guard currentSong?.id == id else { return }
+        seek(to: settings.lyricSeekTime(timestamp, for: id))
+    }
+
     func seek(to seconds: TimeInterval) {
         let clamped = clampedPlaybackPosition(seconds)
         cancelAutoMixPreparation()
@@ -373,7 +389,8 @@ final class PlayerStore {
         guard let songID, currentSong?.id == songID else { return }
         nowPlayingLyricsSongID = songID
         nowPlayingLyrics = lyrics
-        updateNowPlayingLyricMetadata()
+        lyricRevision &+= 1
+        updateNowPlayingLyricMetadata(force: true)
     }
 
     func applySystemNowPlayingLyricsPreference() {
@@ -417,6 +434,7 @@ final class PlayerStore {
             rate: rate,
             at: date
         )
+        timelineRate = playbackTimelineClock.playbackRate
     }
 
     func beatDebugSnapshot(
@@ -877,6 +895,9 @@ final class PlayerStore {
                 at: sample.sampledAt,
                 duration: playbackDurationLimit
             )
+            if timelineRate != playbackTimelineClock.playbackRate {
+                timelineRate = playbackTimelineClock.playbackRate
+            }
         } else {
             reanchorPlaybackTimeline(
                 to: measuredProgress,
@@ -965,7 +986,7 @@ final class PlayerStore {
         let lyrics = currentSongLyrics
         let advanceTime = settings.effectiveLyricsAdvanceTime(
             for: lyrics
-        )
+        ) + songLyricOffset
         let highlightedLyricID = settings.systemNowPlayingLyricsEnabled
             ? LyricPlaybackTimeline.position(
                 at: estimatedProgress() + advanceTime,
@@ -1091,7 +1112,6 @@ final class PlayerStore {
             repeatsCurrentSong: repeatMode == .one,
             outgoingSong: currentSong,
             outgoingSource: currentPlaybackSource,
-            outgoingSourceIsDownloaded: true,
             outgoingDuration: duration,
             outgoingProgress: estimatedProgress(),
             incomingSong: nextSong,
