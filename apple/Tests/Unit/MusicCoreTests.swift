@@ -54,6 +54,29 @@ final class MusicCoreTests: XCTestCase {
     }
 
     @MainActor
+    func testPrimaryTabsOnInstallUpgradeReorderAndReset() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let primary: [AppTab] = [.home, .library, .search, .settings]
+        XCTAssertEqual(AppSettings(defaults: defaults).visibleTabs, primary)
+
+        let previous = ["settings", "home", "library", "libraryHistory"]
+        defaults.set(["tabBar": ["order": previous, "visible": previous]], forKey: "yubing.navigation.pageLayout")
+        let settings = AppSettings(defaults: defaults)
+        XCTAssertEqual(settings.visibleTabs, [.home, .library, .search, .libraryHistory, .settings])
+        settings.setTab(.libraryHistory, visible: false, in: .tabBar)
+        settings.setTab(.settings, visible: false, in: .tabBar)
+        settings.setTab(.search, visible: false, in: .tabBar)
+        XCTAssertEqual(settings.visibleTabs, primary)
+        settings.navigationLayout.reorder([.search, .library], in: .tabBar)
+        let restored = AppSettings(defaults: defaults)
+        XCTAssertEqual(restored.visibleTabs, [.home, .search, .library, .settings])
+        restored.resetTabLayout()
+        XCTAssertEqual(AppSettings(defaults: defaults).visibleTabs, primary)
+    }
+
+    @MainActor
     func testOffsetsArePerSongPersistentAndReversible() throws {
         let suite = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

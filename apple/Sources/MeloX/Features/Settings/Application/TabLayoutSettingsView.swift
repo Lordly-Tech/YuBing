@@ -46,11 +46,14 @@ private struct NavigationPageList: View {
         List {
             Section {
                 ForEach(tabs) { tab in
-                    Toggle(isOn: Binding(
-                        get: { settings.navigationLayout[placement].visible.contains(tab) },
-                        set: { settings.setTab(tab, visible: $0, in: placement) }
-                    )) {
-                        Label(tab.settingsTitle, systemImage: tab.systemImage)
+                    let label = Label(tab.settingsTitle, systemImage: tab.systemImage)
+                    if NavigationTabLayout.isAlwaysVisible(tab, in: placement) {
+                        LabeledContent { Text("ui.settings.tab_layout.always_visible") } label: { label }
+                    } else {
+                        Toggle(isOn: Binding(
+                            get: { settings.navigationLayout[placement].visible.contains(tab) },
+                            set: { settings.setTab(tab, visible: $0, in: placement) }
+                        )) { label }
                     }
                 }
                 .onMove { source, destination in
@@ -60,16 +63,6 @@ private struct NavigationPageList: View {
                 }
             } footer: {
                 Text("ui.settings.tab_layout.reorder_hint")
-            }
-
-            if placement == .tabBar {
-                Section {
-                    LabeledContent {
-                        Text("ui.settings.tab_layout.always_visible")
-                    } label: {
-                        Label(AppTab.search.title, systemImage: AppTab.search.systemImage)
-                    }
-                }
             }
         }
         .listStyle(.insetGrouped)

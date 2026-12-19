@@ -128,7 +128,6 @@
 "ui.settings.lyrics.interlude.precise.detail" = "Detects instrumental gaps using YRC syllable end times only.";
 "ui.settings.lyrics.interlude.automatic.detail" = "Uses precise YRC timing when available and estimates line endings from text length for standard LRC lyrics.";
 "ui.settings.search.prompt" = "Search Settings";
-"ui.settings.close.hint" = "Close Settings";
 "ui.settings.reset.confirmation.title" = "Restore Default Player Settings?";
 "ui.settings.reset.action" = "Restore Defaults";
 "ui.settings.reset.message" = "Reset playback, lyrics and audio settings? Your music files, favorites and playlists will be kept.";
@@ -252,7 +251,7 @@
 "ui.settings.tab_layout.reset" = "Restore Default Page Layout";
 "ui.settings.tab_layout.reset.confirmation" = "Restore the default page layout?";
 "ui.settings.tab_layout.reset.action" = "Restore Default Layout";
-"ui.settings.tab_layout.reset.message" = "Restore the default Home and Library categories and show Home, Library, Settings and Search in the tab bar.";
+"ui.settings.tab_layout.reset.message" = "Restore the default Home and Library categories and show Home, Library, Search and Settings in the tab bar.";
 "ui.settings.tab_layout.always_visible" = "Always Shown";
 "ui.common.points" = "%ld pt";
 "ui.common.milliseconds" = "%ld ms";

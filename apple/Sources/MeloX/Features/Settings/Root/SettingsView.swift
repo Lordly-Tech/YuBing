@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(AppSettings.self) private var settings
     @Environment(PlayerStore.self) private var player
 
@@ -35,21 +34,6 @@ struct SettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, prompt: "ui.settings.search.prompt")
         .toolbar(.visible, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                SettingsHomeToolbarTitle()
-            }
-
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                }
-                .accessibilityLabel("ui.common.close")
-                .accessibilityHint("ui.settings.close.hint")
-            }
-        }
         .navigationDestination(for: SettingsRoute.self) { route in
             destination(for: route)
                 .toolbar(.visible, for: .navigationBar)

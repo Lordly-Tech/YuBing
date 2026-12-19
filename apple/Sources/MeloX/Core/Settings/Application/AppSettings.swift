@@ -337,7 +337,7 @@ final class AppSettings {
     }
 
     var visibleTabs: [AppTab] {
-        navigationLayout[.tabBar].visibleItems + [.search]
+        navigationLayout[.tabBar].visibleItems
     }
 
     var launchTab: AppTab {

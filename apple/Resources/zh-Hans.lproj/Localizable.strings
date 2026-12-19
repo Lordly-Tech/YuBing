@@ -128,7 +128,6 @@
 "ui.settings.lyrics.interlude.precise.detail" = "只根据 YRC 的音节结束时间识别演奏空档。";
 "ui.settings.lyrics.interlude.automatic.detail" = "优先使用 YRC 精确时间；普通 LRC 则根据文字长度估算本句演唱结束时间。";
 "ui.settings.search.prompt" = "搜索设置";
-"ui.settings.close.hint" = "关闭设置";
 "ui.settings.reset.confirmation.title" = "恢复播放器默认设置？";
 "ui.settings.reset.action" = "恢复默认设置";
 "ui.settings.reset.message" = "将重置播放、歌词和音效设置。音乐文件、收藏和歌单都会保留。";
@@ -252,7 +251,7 @@
 "ui.settings.tab_layout.reset" = "恢复默认页面布局";
 "ui.settings.tab_layout.reset.confirmation" = "恢复默认页面布局？";
 "ui.settings.tab_layout.reset.action" = "恢复默认布局";
-"ui.settings.tab_layout.reset.message" = "首页和音乐库将恢复默认分类，底部标签栏将显示首页、音乐库、设置和搜索。";
+"ui.settings.tab_layout.reset.message" = "首页和音乐库将恢复默认分类，底部标签栏将显示首页、音乐库、搜索和设置。";
 "ui.settings.tab_layout.always_visible" = "始终显示";
 "ui.common.points" = "%ld 点";
 "ui.common.milliseconds" = "%ld 毫秒";

@@ -154,11 +154,6 @@ struct ContentView: View {
             + (usesTabletNavigation ? sidebarHomeTabs + sidebarLibraryTabs : [])
     }
 
-    private var displayedPrimaryTabs: [AppTab] {
-        guard usesTabletNavigation, settings.visibleTabs.contains(.search) else { return settings.visibleTabs }
-        return [.search] + settings.visibleTabs.filter { $0 != .search }
-    }
-
     @ViewBuilder
     private var tabs: some View {
         if #available(iOS 26, *) {
@@ -181,13 +176,9 @@ struct ContentView: View {
                 selectedTab = tab
             }
         )) {
-            ForEach(displayedPrimaryTabs) { tab in
-                Tab(
-                    tab.title,
-                    systemImage: tab.systemImage,
-                    value: tab,
-                    role: tab == .search && !usesTabletNavigation ? .search : nil
-                ) {
+            // The system search role can move Search out of the configured order.
+            ForEach(settings.visibleTabs) { tab in
+                Tab(tab.title, systemImage: tab.systemImage, value: tab) {
                     tabNavigationStack(for: tab)
                 }
             }

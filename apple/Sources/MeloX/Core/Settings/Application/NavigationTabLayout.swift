@@ -5,6 +5,7 @@ import Observation
 @Observable
 final class NavigationTabLayout {
     private static let storageKey = "yubing.navigation.pageLayout"
+    private static let primaryTabs: [AppTab] = [.home, .library, .search, .settings]
     private let defaults: UserDefaults
     private var sections: [AppPagePlacement: OrderedNavigationItems<AppTab>]
 
@@ -19,8 +20,13 @@ final class NavigationTabLayout {
         sections[placement]!
     }
 
+    static func isAlwaysVisible(_ tab: AppTab, in placement: AppPagePlacement) -> Bool {
+        placement == .tabBar && (tab == .search || tab == .settings)
+    }
+
     func setTab(_ tab: AppTab, visible: Bool, in placement: AppPagePlacement) {
-        guard sections[placement]?.order.contains(tab) == true else { return }
+        guard sections[placement]?.order.contains(tab) == true,
+              !Self.isAlwaysVisible(tab, in: placement) else { return }
         sections[placement]?.setVisible(tab, visible)
         save()
     }
@@ -37,10 +43,22 @@ final class NavigationTabLayout {
 
     private static func defaultSections(stored: [String: [String: [String]]]) -> [AppPagePlacement: OrderedNavigationItems<AppTab>] {
         let pages = AppTab.libraryContentPages
+        var tabBar = OrderedNavigationItems(
+            candidates: primaryTabs + pages, initiallyVisible: primaryTabs, stored: stored["tabBar"]
+        )
+        // Earlier layouts appended Search outside the saved order. Keep custom library shortcuts.
+        if let previous = stored["tabBar"], previous["order"]?.contains(AppTab.search.rawValue) != true {
+            let shortcuts = tabBar.visibleItems.filter { $0.libraryPage != nil }
+            let hidden = tabBar.order.filter { $0.libraryPage != nil && !tabBar.visible.contains($0) }
+            tabBar.reorder([.home, .library, .search] + shortcuts + [.settings] + hidden)
+        }
+        for tab in primaryTabs where isAlwaysVisible(tab, in: .tabBar) {
+            tabBar.setVisible(tab, true)
+        }
         return [
             .home: .init(candidates: pages, initiallyVisible: pages, stored: stored["home"]),
             .library: .init(candidates: pages, initiallyVisible: pages, stored: stored["library"]),
-            .tabBar: .init(candidates: [.home, .library, .settings] + pages, initiallyVisible: [.home, .library, .settings], stored: stored["tabBar"]),
+            .tabBar: tabBar,
         ]
     }
 

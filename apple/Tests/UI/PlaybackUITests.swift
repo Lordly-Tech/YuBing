@@ -2,6 +2,26 @@ import XCTest
 
 final class PlaybackUITests: XCTestCase {
     @MainActor
+    func testChineseTabOrderAndSettingsHeader() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        XCTAssertTrue(app.buttons["home-action-localMusic"].waitForExistence(timeout: 20))
+        let tabs = app.tabBars.buttons.allElementsBoundByIndex.sorted { $0.frame.midX < $1.frame.midX }
+        XCTAssertEqual(tabs.map(\.label), ["Ê×Ò³", "ÒôÀÖ¿â", "ËÑË÷", "ÉèÖÃ"])
+        capture(app, name: "Chinese home tabs")
+        tabs[2].tap()
+        XCTAssertTrue(app.buttons["search-category-localMusic"].waitForExistence(timeout: 10))
+        tabs[3].tap()
+        XCTAssertTrue(app.staticTexts["²¥·ÅÆ÷"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["ÉèÖÃ"].exists)
+        XCTAssertFalse(app.navigationBars.buttons["¹Ø±Õ"].exists)
+        XCTAssertFalse(app.navigationBars.staticTexts["Óã±ý"].exists)
+        capture(app, name: "Chinese settings header")
+    }
+
+    @MainActor
     func testRemovePlayingSongsAndRelaunch() {
         continueAfterFailure = false
         let app = XCUIApplication()

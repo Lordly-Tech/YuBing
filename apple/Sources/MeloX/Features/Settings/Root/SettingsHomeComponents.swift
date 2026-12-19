@@ -1,21 +1,5 @@
 import SwiftUI
 
-struct SettingsHomeToolbarTitle: View {
-    var body: some View {
-        HStack(spacing: 8) {
-            Image("YuBingLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 28, height: 28)
-                .clipShape(.rect(cornerRadius: 7, style: .continuous))
-                .accessibilityHidden(true)
-
-            Text("ui.app.name")
-                .font(.headline)
-        }
-    }
-}
-
 struct SettingsHomeSectionCard: View {
     let section: SettingsCatalogSection
 
