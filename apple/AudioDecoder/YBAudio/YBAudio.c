@@ -31,6 +31,36 @@ int yb_probe(const char *path, double *duration, char *title, int titleCapacity,
     return result;
 }
 
+int yb_probe_audio_info(const char *path, int *sampleRate, int *bitDepth,
+                        int64_t *bitrate, int *isDSD) {
+    AVFormatContext *format = NULL;
+    int result = avformat_open_input(&format, path, NULL, NULL);
+    if (result < 0) return result;
+    result = avformat_find_stream_info(format, NULL);
+    if (result >= 0) {
+        const int streamIndex = av_find_best_stream(
+            format, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
+        if (streamIndex < 0) {
+            result = streamIndex;
+        } else {
+            const AVStream *stream = format->streams[streamIndex];
+            const AVCodecParameters *parameters = stream->codecpar;
+            if (sampleRate) *sampleRate = parameters->sample_rate;
+            if (bitDepth) *bitDepth = parameters->bits_per_raw_sample > 0
+                ? parameters->bits_per_raw_sample
+                : parameters->bits_per_coded_sample;
+            if (bitrate) *bitrate = stream->codecpar->bit_rate > 0
+                ? stream->codecpar->bit_rate : format->bit_rate;
+            if (isDSD) *isDSD = parameters->codec_id == AV_CODEC_ID_DSD_LSBF
+                || parameters->codec_id == AV_CODEC_ID_DSD_MSBF
+                || parameters->codec_id == AV_CODEC_ID_DSD_LSBF_PLANAR
+                || parameters->codec_id == AV_CODEC_ID_DSD_MSBF_PLANAR;
+        }
+    }
+    avformat_close_input(&format);
+    return result;
+}
+
 static int write_frame(AVFormatContext *output, AVCodecContext *encoder, AVFrame *frame) {
     int result = avcodec_send_frame(encoder, frame);
     if (result < 0) return result;

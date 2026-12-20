@@ -16,8 +16,7 @@ enum LocalAudioDecoder {
     static func decodeIfNeeded(_ source: URL, into directory: URL) async throws -> URL {
         let ext = source.pathExtension.lowercased()
         guard additionalExtensions.contains(ext),
-              !directExtensions.contains(ext),
-              !dsdExtensions.contains(ext) else { return source }
+              !directExtensions.contains(ext) else { return source }
         let values = try source.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
         guard let size = values.fileSize, size > 0 else { throw CocoaError(.fileReadCorruptFile) }
         let modified = values.contentModificationDate?.timeIntervalSince1970 ?? 0
@@ -64,5 +63,43 @@ enum LocalAudioDecoder {
             return value.isEmpty ? nil : value
         }
         return (duration, string(title), string(artist), string(album))
+    }
+
+    static func audioInfo(_ url: URL) -> LocalAudioInfo? {
+        var sampleRate: Int32 = 0
+        var bitDepth: Int32 = 0
+        var bitrate: Int64 = 0
+        var isDSD: Int32 = 0
+        let result = url.path.withCString {
+            yb_probe_audio_info($0, &sampleRate, &bitDepth, &bitrate, &isDSD)
+        }
+        guard result >= 0 else { return nil }
+        return LocalAudioInfo(
+            sampleRate: sampleRate > 0 ? Int(sampleRate) : nil,
+            bitDepth: bitDepth > 0 ? Int(bitDepth) : nil,
+            bitrate: bitrate > 0 ? Int(bitrate) : nil,
+            isDSD: isDSD != 0
+        )
+    }
+}
+
+nonisolated struct LocalAudioInfo: Codable, Equatable, Sendable {
+    let sampleRate: Int?
+    let bitDepth: Int?
+    let bitrate: Int?
+    let isDSD: Bool
+
+    var isHiRes: Bool {
+        isDSD || (sampleRate ?? 0) > 44_100 || (bitDepth ?? 0) > 16
+    }
+
+    var specificationText: String {
+        if isDSD, let sampleRate, sampleRate >= 2_822_400 {
+            let multiple = sampleRate / 44_100
+            return "DSD\(multiple)"
+        }
+        let rate = sampleRate.map { "\($0 / 1_000) kHz" }
+        let depth = bitDepth.map { "\($0)-bit" }
+        return [depth, rate].compactMap { $0 }.joined(separator: " · ")
     }
 }

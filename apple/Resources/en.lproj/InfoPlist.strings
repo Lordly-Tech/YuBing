@@ -1,1 +1,3 @@
 "CFBundleDisplayName" = "鱼饼";
+"NSCameraUsageDescription" = "Use the camera to take a song cover photo and add it to your local music library.";
+"NSLocalNetworkUsageDescription" = "Transfer music files from a computer on the same Wi-Fi network to YuBing.";

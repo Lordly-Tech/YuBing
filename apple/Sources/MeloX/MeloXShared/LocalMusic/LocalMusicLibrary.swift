@@ -18,6 +18,7 @@ nonisolated struct LocalMusicTrack: Codable, Identifiable, Sendable {
     var artworkName: String?
     var addedAt: Date?
     var excludedFromScan: Bool?
+    var audioInfo: LocalAudioInfo? = nil
 
     func song(in root: URL) -> Song {
         let artworkURL = artworkName.map { root.appending(path: String(id)).appending(path: $0).absoluteString }
@@ -139,7 +140,7 @@ actor LocalMusicLibrary {
                 album: decoded.album, durationMS: decoded.duration.isFinite
                     ? Int(min(max(decoded.duration, 0), 365 * 86_400) * 1_000) : 0,
                 fileExtension: fileExtension ?? url.pathExtension.lowercased(), location: location,
-                addedAt: Date()
+                addedAt: Date(), audioInfo: LocalAudioDecoder.audioInfo(url)
             )
         }
         let metadata = (try? await asset.load(.commonMetadata)) ?? []
@@ -190,7 +191,8 @@ actor LocalMusicLibrary {
             fileExtension: fileExtension ?? extensionName, location: location,
             albumArtist: nonempty(flac?["ALBUMARTIST"]) ?? nonempty(flac?["ALBUM ARTIST"]) ?? nonempty(albumArtist),
             trackNumber: ordinal(flac?["TRACKNUMBER"] ?? trackNumber), discNumber: ordinal(flac?["DISCNUMBER"] ?? discNumber),
-            artworkName: cachedArtworkName, addedAt: Date()
+            artworkName: cachedArtworkName, addedAt: Date(),
+            audioInfo: LocalAudioDecoder.audioInfo(url)
         )
     }
 
@@ -217,7 +219,7 @@ actor LocalMusicLibrary {
         try FileManager.default.removeItem(at: folder(id))
     }
 
-    func source(for id: Int) async throws -> PlaybackSource {
+    func source(for id: Int, doPEnabled: Bool = false) async throws -> PlaybackSource {
         let directory = folder(id)
         let track = try readTrack(in: directory)
         let ext = track.fileExtension
@@ -227,23 +229,43 @@ actor LocalMusicLibrary {
             guard let url = Self.containedURL(relativePath: location.relativePath, in: access.url) else {
                 throw CocoaError(.fileReadNoPermission)
             }
-            let playbackURL = LocalAudioDecoder.dsdExtensions.contains(ext)
+            let isDSD = LocalAudioDecoder.dsdExtensions.contains(ext)
+            let playbackURL = isDSD && doPEnabled
                 ? url
                 : try await LocalAudioDecoder.decodeIfNeeded(url, into: folder(id))
             return PlaybackSource(url: playbackURL,
                                   bitrate: nil, format: ext, folderAccess: access,
-                                  doPURL: LocalAudioDecoder.dsdExtensions.contains(ext) ? url : nil)
+                                  doPURL: isDSD && doPEnabled ? url : nil)
         }
         let url = directory.appending(path: "audio").appendingPathExtension(ext)
-        let playbackURL = LocalAudioDecoder.dsdExtensions.contains(ext)
+        let isDSD = LocalAudioDecoder.dsdExtensions.contains(ext)
+        let playbackURL = isDSD && doPEnabled
             ? url
             : try await LocalAudioDecoder.decodeIfNeeded(url, into: directory)
         return PlaybackSource(
             url: playbackURL,
             bitrate: nil,
             format: ext,
-            doPURL: LocalAudioDecoder.dsdExtensions.contains(ext) ? url : nil
+            doPURL: isDSD && doPEnabled ? url : nil
         )
+    }
+
+    func audioInfo(for id: Int) throws -> LocalAudioInfo? {
+        let directory = folder(id)
+        let track = try readTrack(in: directory)
+        if let audioInfo = track.audioInfo { return audioInfo }
+        let audioURL: URL
+        if let location = track.location {
+            let base = location.folderID == Self.legacyFolderID ? legacyRoot : try folders.resolve(location.folderID)
+            let access = LocalMusicFolderAccess(base)
+            guard let url = Self.containedURL(relativePath: location.relativePath, in: access.url) else {
+                throw CocoaError(.fileReadNoPermission)
+            }
+            audioURL = url
+        } else {
+            audioURL = directory.appending(path: "audio").appendingPathExtension(track.fileExtension)
+        }
+        return LocalAudioDecoder.audioInfo(audioURL)
     }
 
     private func readTrack(in directory: URL) throws -> LocalMusicTrack {

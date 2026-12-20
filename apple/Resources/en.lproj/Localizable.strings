@@ -159,8 +159,8 @@
 "ui.settings.catalog.general.keywords" = "theme|light|dark|system|default page|last page|Home|Library|Search";
 "ui.settings.catalog.about.section" = "About";
 "ui.settings.catalog.about.title" = "About YuBing";
-"ui.settings.catalog.about.subtitle" = "Version, MeloX attribution, and open-source licenses";
-"ui.settings.catalog.about.keywords" = "GitHub|version|MeloX|licenses|source code";
+"ui.settings.catalog.about.subtitle" = "App version and open-source licenses";
+"ui.settings.catalog.about.keywords" = "GitHub|version|licenses|source code";
 "ui.settings.catalog.reset.keywords" = "restore default player settings|reset|restore|player|lyrics|equalizer|AutoMix";
 "ui.settings.general.theme.picker" = "Theme";
 "ui.settings.general.collection_track_artwork" = "Show Song Artwork in Playlists and Albums";
@@ -212,10 +212,9 @@
 "ui.about.app_info.section" = "App Information";
 "ui.about.version" = "Version";
 "ui.about.build" = "Build";
-"ui.about.melox.section" = "About MeloX";
 "ui.about.licenses" = "Project & Licenses";
 "ui.about.open_source.section" = "Open Source & Licenses";
-"ui.about.open_source.footer" = "View licenses and credits for MeloX, the audio engine and the bundled model.";
+"ui.about.open_source.footer" = "View licenses for the app's open-source components and model credits.";
 "ui.settings.playback.title" = "Playback & Audio";
 "ui.settings.playback.section.playback" = "Playback";
 "ui.settings.playback.volume_control" = "Volume Control";
@@ -556,6 +555,13 @@
 "ui.settings.general.compact_home_actions" = "Compact Home Shortcuts";
 "ui.local_music.title" = "Local Music";
 "ui.local_music.add" = "Add Music";
+"ui.local_music.wifi.title" = "Wi-Fi Transfer";
+"ui.local_music.wifi.instructions" = "Connect your computer and iPhone or iPad to the same Wi-Fi network, then open the address below in a browser. You can select music and matching lyric files together.";
+"ui.local_music.wifi.waiting" = "Starting the local transfer service…";
+"ui.local_music.wifi.copy" = "Copy Address";
+"ui.local_music.wifi.copied" = "Copied";
+"ui.local_music.wifi.received" = "Received %@";
+"ui.local_music.wifi.imported" = "Imported %lld songs";
 "ui.local_music.scan" = "Scan Folder";
 "ui.local_music.import_lyrics" = "Import Lyrics…";
 "ui.local_music.import" = "Import Audio Files";
@@ -576,8 +582,6 @@
 "ui.library.artists" = "Artists";
 "ui.library.playlists" = "Playlists";
 "ui.library.songs" = "Songs";
-"ui.offline.about.melox_source" = "MeloX source code";
-"ui.offline.about.source_description" = "YuBing is adapted from MeloX. Original authors and open-source licenses are credited in the app.";
 "ui.offline.about.tagline" = "Local music, beautifully played";
 "ui.offline.about.yubing_source" = "YuBing source code";
 "ui.offline.albums.empty" = "No Albums";

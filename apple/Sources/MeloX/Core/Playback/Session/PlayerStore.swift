@@ -136,6 +136,7 @@ final class PlayerStore {
 
     private var currentPlaybackSource: PlaybackSource?
     var currentAudioFormat: String? { currentPlaybackSource?.format }
+    private(set) var currentAudioInfo: LocalAudioInfo?
 
     @ObservationIgnored
     private var nowPlayingLyricsSongID: Int?
@@ -730,6 +731,7 @@ final class PlayerStore {
         )
         isPlaying = false
         currentPlaybackSource = nil
+        currentAudioInfo = nil
         playbackIssue = nil
         if nowPlayingLyricsSongID != song.id {
             nowPlayingLyricsSongID = nil
@@ -747,8 +749,12 @@ final class PlayerStore {
         persistSnapshot()
 
         do {
-            let source = try await localMusic.source(for: song.id)
+            let source = try await localMusic.source(
+                for: song.id,
+                doPEnabled: settings.doPOutputEnabled
+            )
             guard generation == loadGeneration, currentSong?.id == song.id else { return }
+            currentAudioInfo = try? localMusic.audioInfo(for: song.id)
             isResolvingSource = false
             let playbackSource = source.withDoPEnabled(settings.doPOutputEnabled)
             currentPlaybackSource = playbackSource

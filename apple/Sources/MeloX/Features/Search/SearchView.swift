@@ -7,6 +7,7 @@ struct SearchView: View {
     @State private var query = ""
     @State private var scope: Scope = .songs
     @FocusState private var searchFocused: Bool
+    @Environment(\.setTabViewBottomAccessorySuppressed) private var setBottomAccessorySuppressed
     let focusRequest: Int
 
     var body: some View {
@@ -40,6 +41,12 @@ struct SearchView: View {
         }
         .onChange(of: focusRequest, initial: true) { _, request in
             if request > 0 { searchFocused = true }
+        }
+        .onChange(of: searchFocused) { _, focused in
+            setBottomAccessorySuppressed(focused)
+        }
+        .onDisappear {
+            setBottomAccessorySuppressed(false)
         }
     }
 

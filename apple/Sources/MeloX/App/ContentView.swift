@@ -15,7 +15,7 @@ struct ContentView: View {
     @State private var navigationPaths = [AppTab: NavigationPath]()
     @State private var playerPresentation: PlayerPresentation?
     @State private var pendingMusicRoute: MusicRoute?
-    @State private var isTabViewBottomAccessorySuppressed = false
+    @State private var isSearchKeyboardAccessorySuppressed = false
     @Namespace private var playerTransitionNamespace
     @Namespace private var musicNavigationNamespace
 
@@ -31,7 +31,7 @@ struct ContentView: View {
             .environment(\.musicNavigationNamespace, musicNavigationNamespace)
             .environment(\.openMusicRoute, OpenMusicRouteAction(action: openMusicRoute))
             .environment(\.setTabViewBottomAccessorySuppressed, SetTabViewBottomAccessorySuppressedAction {
-                isTabViewBottomAccessorySuppressed = $0
+                isSearchKeyboardAccessorySuppressed = $0
             })
             .fullScreenCover(item: $playerPresentation, onDismiss: finishPendingSongNavigation) { destination in
                 switch destination {
@@ -103,10 +103,10 @@ struct ContentView: View {
     private var playerAwareTabView: some View {
         if player.currentSong != nil {
             if #available(iOS 26.1, *) {
-                tabs.tabViewBottomAccessory(isEnabled: !isTabViewBottomAccessorySuppressed) { miniPlayer }
+                tabs.tabViewBottomAccessory(isEnabled: !shouldHideMiniPlayer) { miniPlayer }
             } else if #available(iOS 26, *) {
                 tabs.tabViewBottomAccessory {
-                    if !isTabViewBottomAccessorySuppressed { miniPlayer }
+                    if !shouldHideMiniPlayer { miniPlayer }
                 }
             } else {
                 tabs
@@ -137,6 +137,11 @@ struct ContentView: View {
     private var usesTabletNavigation: Bool {
         UIDevice.current.userInterfaceIdiom == .pad
             && horizontalSizeClass == .regular
+    }
+
+    private var shouldHideMiniPlayer: Bool {
+        selectedTab == .settings
+            || (selectedTab == .search && isSearchKeyboardAccessorySuppressed)
     }
 
     private var sidebarHomeTabs: [AppTab] {
@@ -220,7 +225,7 @@ struct ContentView: View {
                 .musicDestinations(in: musicNavigationNamespace)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if #unavailable(iOS 26), player.currentSong != nil, !isTabViewBottomAccessorySuppressed {
+            if #unavailable(iOS 26), player.currentSong != nil, !shouldHideMiniPlayer {
                 miniPlayer
                     .background(.regularMaterial, in: .capsule)
                     .overlay { Capsule().strokeBorder(.primary.opacity(0.08)) }

@@ -27,6 +27,7 @@ struct LocalMusicView: View {
     @State private var importing = false
     @State private var busy = false
     @State private var errorMessage: String?
+    @State private var showsWiFiTransfer = false
 
     private var filtered: [Song] {
         filterMusicCollectionTracks(library.songs, query: normalizedLibrarySearchQuery(query))
@@ -76,6 +77,9 @@ struct LocalMusicView: View {
         }
         .toolbar {
             Menu("ui.local_music.add", systemImage: "plus") {
+                Button("ui.local_music.wifi.title", systemImage: "wifi") {
+                    showsWiFiTransfer = true
+                }
                 Button("ui.local_music.scan", systemImage: "folder") { select(.folder) }
                 Button("ui.local_music.import", systemImage: "music.note") { select(.audio) }
                 Button("ui.player.shuffle", systemImage: "shuffle") {
@@ -87,6 +91,11 @@ struct LocalMusicView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: selection.types,
                       allowsMultipleSelection: selection == .audio) { result in
             Task { await handleImport(result) }
+        }
+        .sheet(isPresented: $showsWiFiTransfer) {
+            LocalMusicTransferSheet(library: library.localMusic)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
         .refreshable {
             do { try await library.localMusic.rescanFolders() }

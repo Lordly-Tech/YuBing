@@ -104,10 +104,10 @@ final class MusicCoreTests: XCTestCase {
         defaults.set("{歌名} · {作者}", forKey: "systemNowPlayingLyricsSubtitleFormat")
 
         let settings = AppSettings(defaults: defaults)
-        XCTAssertEqual(settings.systemNowPlayingLyricsSubtitleFormat, "{作者} - {歌名}")
+        XCTAssertEqual(settings.systemNowPlayingLyricsSubtitleFormat, "{歌手} - {歌名}")
         XCTAssertEqual(
             defaults.string(forKey: "systemNowPlayingLyricsSubtitleFormat"),
-            "{作者} - {歌名}"
+            "{歌手} - {歌名}"
         )
         let metadata = NowPlayingLyricsFormatter.metadata(
             songTitle: "长城",
@@ -117,6 +117,20 @@ final class MusicCoreTests: XCTestCase {
                 isEnabled: true,
                 titleFormat: "{歌词}",
                 subtitleFormat: settings.systemNowPlayingLyricsSubtitleFormat
+            )
+        )
+        XCTAssertEqual(metadata.subtitle, "BEYOND - 长城")
+    }
+
+    func testLegacyChineseArtistTokenRemainsUsableInCustomFormat() {
+        let metadata = NowPlayingLyricsFormatter.metadata(
+            songTitle: "长城",
+            songArtist: "BEYOND",
+            currentLyric: nil,
+            settings: NowPlayingLyricsDisplaySettings(
+                isEnabled: true,
+                titleFormat: "{歌词}",
+                subtitleFormat: "{作者} - {歌名}"
             )
         )
         XCTAssertEqual(metadata.subtitle, "BEYOND - 长城")

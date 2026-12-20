@@ -142,6 +142,8 @@ nonisolated enum L10n {
         for token in values("ui.lyrics.format.token.artist") {
             replacements[token] = artist
         }
+        // Keep user-entered formats from earlier versions working in every locale.
+        replacements["{作者}"] = artist
         return replacements
     }
 

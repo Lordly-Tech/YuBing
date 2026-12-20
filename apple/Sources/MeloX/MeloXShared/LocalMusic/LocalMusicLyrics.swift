@@ -29,7 +29,7 @@ extension LocalMusicLibrary {
             let document = try JSONDecoder().decode(LocalLyricsDocument.self, from: data)
             return try document.resolve(metadataTitle: metadataTitle)
         }
-        let audio = try await source(for: id)
+        let audio = try await source(for: id, doPEnabled: true)
         defer { withExtendedLifetime(audio) {} }
         try Task.checkCancellation()
         let translation = supplemental(for: audio.url, suffixes: ["translation", "trans", "translated", "tr"])

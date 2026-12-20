@@ -14,6 +14,7 @@ struct TrackRowView: View {
     var onRemove: (() -> Void)?
 
     @State private var showsPlaylistSheet = false
+    @State private var localAudioInfo: LocalAudioInfo?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -36,6 +37,19 @@ struct TrackRowView: View {
                 song.markedTitle
                     .font(.body)
                     .lineLimit(1)
+                if let localAudioInfo, localAudioInfo.isHiRes {
+                    HStack(spacing: 5) {
+                        Text("Hi-Res")
+                            .font(.system(size: 9, weight: .heavy))
+                            .foregroundStyle(Color(red: 0.66, green: 0.43, blue: 0.04))
+                        if !localAudioInfo.specificationText.isEmpty {
+                            Text(localAudioInfo.specificationText)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
                 Text(subtitleText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -90,6 +104,13 @@ struct TrackRowView: View {
             AddToPlaylistSheet(song: song)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+        }
+        .task(id: song.id) {
+            guard LocalMusicLibrary.identifiers.contains(song.id) else {
+                localAudioInfo = nil
+                return
+            }
+            localAudioInfo = try? library.localMusic.audioInfo(for: song.id)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityText)

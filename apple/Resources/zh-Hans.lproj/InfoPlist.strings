@@ -1,1 +1,3 @@
 "CFBundleDisplayName" = "鱼饼";
+"NSCameraUsageDescription" = "用于拍摄歌曲封面并添加到你的本地音乐资料。";
+"NSLocalNetworkUsageDescription" = "用于通过同一 Wi-Fi 网络从电脑传输音乐文件到鱼饼。";

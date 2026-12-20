@@ -39,6 +39,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>用于拍摄并导入音乐封面图片。</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>用于通过同一 Wi-Fi 网络从电脑传输音乐文件到鱼饼。</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.music</string>
 	<key>LSRequiresIPhoneOS</key>

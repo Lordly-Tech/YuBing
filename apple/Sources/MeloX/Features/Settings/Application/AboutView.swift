@@ -9,6 +9,7 @@ struct AboutView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 72, height: 72)
+                        .clipShape(Circle())
                         .accessibilityHidden(true)
 
                     Text("ui.app.name")
@@ -27,16 +28,6 @@ struct AboutView: View {
                 LabeledContent("ui.about.build", value: buildNumber)
             }
 
-            Section("ui.about.melox.section") {
-                Text("ui.offline.about.source_description")
-                Link("MeloX", destination: URL(string: "https://melox.luoxe.cn/")!)
-                Link("ui.offline.about.melox_source", destination: URL(string: "https://github.com/youshen2/MeloX")!)
-                Link(
-                    "ui.offline.about.yubing_source",
-                    destination: yuBingSourceURL
-                )
-            }
-
             Section {
                 NavigationLink {
                     ProjectLicensesView()
@@ -48,7 +39,6 @@ struct AboutView: View {
             } footer: {
                 Text("ui.about.open_source.footer")
             }
-
 
         }
         .navigationTitle("ui.common.about")
@@ -67,22 +57,4 @@ struct AboutView: View {
         ) as? String ?? "—"
     }
 
-    private var yuBingSourceURL: URL {
-        let repositoryURL = URL(
-            string: "https://github.com/Lordly-Tech/YuBing"
-        )!
-        guard let revision = Bundle.main.object(
-            forInfoDictionaryKey: "YuBingSourceRevision"
-        ) as? String,
-              revision.range(
-                of: "^[0-9a-fA-F]{40}$",
-                options: .regularExpression
-              ) != nil else {
-            return repositoryURL
-        }
-        return URL(
-            string:
-                "https://github.com/Lordly-Tech/YuBing/tree/\(revision)"
-        ) ?? repositoryURL
-    }
 }

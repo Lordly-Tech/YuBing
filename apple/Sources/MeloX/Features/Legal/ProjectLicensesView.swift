@@ -86,10 +86,6 @@ struct ProjectLicensesView: View {
                 Text("ui.legal.references.footer")
             }
 
-            Section("ui.legal.section.disclaimer") {
-                Text("ui.legal.unofficial_disclaimer")
-                    .foregroundStyle(.secondary)
-            }
         }
         .navigationTitle("ui.legal.projects_licenses.title")
         .navigationBarTitleDisplayMode(.inline)

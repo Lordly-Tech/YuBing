@@ -136,12 +136,28 @@ private struct NowPlayingFormatBadge: View {
 
     var body: some View {
         if let format = player.currentAudioFormat {
-            Label(format.uppercased(), systemImage: "waveform")
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .background(.white.opacity(0.12), in: .rect(cornerRadius: 7))
-                .accessibilityLabel("ui.offline.audio_format")
-                .accessibilityValue(format.uppercased())
+            HStack(spacing: 6) {
+                Label(format.uppercased(), systemImage: "waveform")
+                if let info = player.currentAudioInfo, info.isHiRes {
+                    Text("Hi-Res")
+                        .fontWeight(.bold)
+                        .foregroundStyle(Color(red: 1, green: 0.78, blue: 0.22))
+                    if !info.specificationText.isEmpty {
+                        Text(info.specificationText)
+                            .foregroundStyle(.white.opacity(0.68))
+                    }
+                }
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(.white.opacity(0.12), in: .rect(cornerRadius: 7))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("ui.offline.audio_format")
+            .accessibilityValue(
+                [format.uppercased(), player.currentAudioInfo?.isHiRes == true ? "Hi-Res" : nil,
+                 player.currentAudioInfo?.specificationText]
+                    .compactMap { $0 }.joined(separator: ", ")
+            )
         }
     }
 }

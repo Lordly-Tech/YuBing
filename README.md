@@ -1,6 +1,6 @@
 # 鱼饼
 
-鱼饼是基于 [MeloX](https://github.com/youshen2/MeloX) 移植的 iPhone 和 iPad 本地音乐播放器，需要 **iOS / iPadOS 18.0 或更新版本**。歌曲、封面、歌单和歌词保存在本机，可离线播放，无需账号。
+鱼饼是适用于 iPhone 和 iPad 的本地音乐播放器，需要 **iOS / iPadOS 18.0 或更新版本**。歌曲、封面、歌单和歌词保存在本机，可离线播放，无需账号。
 
 ## 导入和播放
 

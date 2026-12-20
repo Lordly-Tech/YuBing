@@ -51,6 +51,7 @@ final class DoPOutputPlayer {
         generation += 1
         let currentGeneration = generation
         await stopResources()
+        guard currentGeneration == generation else { return }
         sourceURL = url
 
         guard AVAudioSession.sharedInstance().currentRoute.outputs.contains(where: {
@@ -306,7 +307,16 @@ final class DoPOutputPlayer {
         }
 
         var callback = AURenderCallbackStruct(
-            inputProc: yb_dop_render_callback,
+            inputProc: { refCon, flags, timestamp, busNumber, frameCount, buffers in
+                yb_dop_render_callback(
+                    refCon,
+                    flags,
+                    timestamp,
+                    busNumber,
+                    frameCount,
+                    buffers
+                )
+            },
             inputProcRefCon: UnsafeMutableRawPointer(ring)
         )
         status = AudioUnitSetProperty(unit, kAudioUnitProperty_SetRenderCallback,

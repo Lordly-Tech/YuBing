@@ -977,7 +977,10 @@ final class AppSettings {
         ) ?? defaults.string(forKey: "dynamicIslandLyricsSubtitleFormat")
         let oldDefaultSubtitleFormats: Set<String> = [
             "{歌名} · {作者}",
-            "{Title} · {Artist}"
+            "{歌名} - {作者}",
+            "{歌手} - {歌名}",
+            "{Title} · {Artist}",
+            "{Artist} - {Title}"
         ]
         if let savedSubtitleFormat,
            oldDefaultSubtitleFormats.contains(savedSubtitleFormat) {
