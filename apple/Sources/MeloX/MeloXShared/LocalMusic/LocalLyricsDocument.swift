@@ -133,10 +133,10 @@ nonisolated struct LocalLyricsDocument: Codable {
             if abs(first.time - second.time) < 0.001,
                !first.text.isEmpty,
                !second.text.isEmpty,
-               hasCJK(first.text) != hasCJK(second.text) {
-                let translation = hasCJK(first.text) ? first : second
-                pairedLineIndices.insert(first.lineIndex)
-                pairedLineIndices.insert(second.lineIndex)
+               isChineseText(first.text) != isChineseText(second.text),
+               hasLatinLetters(isChineseText(first.text) ? second.text : first.text) {
+                let translation = isChineseText(first.text) ? first : second
+                pairedLineIndices.insert(translation.lineIndex)
                 translationByLineIndex[translation.lineIndex] = translation.text
                 cursor += 2
             } else {
@@ -170,12 +170,27 @@ nonisolated struct LocalLyricsDocument: Codable {
         return (original.joined(separator: "\n"), translation.joined(separator: "\n"))
     }
 
-    private static func hasCJK(_ text: String) -> Bool {
+    private static func isChineseText(_ text: String) -> Bool {
+        var hasHan = false
+        for scalar in text.unicodeScalars {
+            let value = Int(scalar.value)
+            if (0x3400...0x9FFF).contains(value)
+                || (0xF900...0xFAFF).contains(value)
+                || (0x20000...0x323AF).contains(value) {
+                hasHan = true
+            }
+            if (0x3040...0x30FF).contains(value)
+                || (0xAC00...0xD7AF).contains(value) {
+                return false
+            }
+        }
+        return hasHan
+    }
+
+    private static func hasLatinLetters(_ text: String) -> Bool {
         text.unicodeScalars.contains {
-            (0x3400...0x9FFF).contains(Int($0.value))
-                || (0xF900...0xFAFF).contains(Int($0.value))
-                || (0x3040...0x30FF).contains(Int($0.value))
-                || (0xAC00...0xD7AF).contains(Int($0.value))
+            (0x41...0x5A).contains(Int($0.value))
+                || (0x61...0x7A).contains(Int($0.value))
         }
     }
 

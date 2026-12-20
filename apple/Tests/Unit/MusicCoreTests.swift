@@ -87,6 +87,45 @@ final class MusicCoreTests: XCTestCase {
         )
     }
 
+    func testInlineTranslationDetectionDoesNotTreatJapaneseAsChinese() throws {
+        let lyrics = """
+        [00:00.00]First original line
+        [00:00.00]最初の歌詞
+        [00:02.00]Second original line
+        [00:02.00]二番目の歌詞
+        [00:04.00]Third original line
+        [00:04.00]三番目の歌詞
+        """
+        let resolved = try LocalLyricsDocument(embedded: lyrics).resolve()
+        XCTAssertEqual(resolved.lines.count, 6)
+        XCTAssertTrue(resolved.lines.allSatisfy { $0.translation == nil })
+    }
+
+    func testInlineTranslationsLeaveUnpairedLyricsAndMetadataIntact() throws {
+        let lyrics = """
+        [ar:Example Artist]
+        [offset:350]
+        [00:00.00]Unpaired opening
+        [00:02.00]First original line
+        [00:02.00]第一句翻译
+        [00:04.00]
+        [00:06.00]Second original line
+        [00:06.00]第二句翻译
+        [00:08.00]Unpaired ending
+        [00:10.00]Third original line
+        [00:10.00]第三句翻译
+        """
+        let resolved = try LocalLyricsDocument(embedded: lyrics).resolve()
+        XCTAssertEqual(
+            resolved.lines.map(\.text),
+            ["Unpaired opening", "First original line", "Second original line",
+             "Unpaired ending", "Third original line"]
+        )
+        XCTAssertEqual(resolved.lines.first?.time ?? -1, 0.35, accuracy: 0.001)
+        XCTAssertEqual(resolved.lines.first { $0.text == "Second original line" }?.translation,
+                       "第二句翻译")
+    }
+
     func testSeparateTranslationOverridesInlineTranslationAndUsesOffset() throws {
         let lyrics = """
         [offset:1000]

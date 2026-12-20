@@ -67,6 +67,18 @@ final class PlaybackUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["Recently Added"].waitForExistence(timeout: 20))
         capture(app, name: "Local music home")
+        let recentAmber = app.buttons.matching(
+            identifier: NSPredicate(
+                format: "identifier BEGINSWITH %@",
+                "home-recently-added-song-"
+            )
+        ).matching(NSPredicate(format: "label CONTAINS %@", "Amber")).firstMatch
+        XCTAssertTrue(recentAmber.waitForExistence(timeout: 10))
+        recentAmber.tap()
+        XCTAssertTrue(app.staticTexts["Fixture Album"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["mini-player-open"].exists)
+        capture(app, name: "Recently added album")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.tabBars.buttons["Search"].tap()
         let category = app.buttons["search-category-localMusic"]
         XCTAssertTrue(category.waitForExistence(timeout: 10))

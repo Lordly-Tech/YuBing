@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HomeView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.openMusicRoute) private var openRoute
     @Environment(LibraryStore.self) private var library
     @Environment(PlayerStore.self) private var player
@@ -68,6 +69,9 @@ struct HomeView: View {
         }
         .navigationTitle("ui.navigation.home")
         .navigationBarTitleDisplayMode(.large)
+        .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
+        .toolbarColorScheme(colorScheme, for: .tabBar)
     }
 
     @ViewBuilder
@@ -93,6 +97,9 @@ struct HomeView: View {
                     }
                     .frame(width: layout.artworkSize(compact: 166))
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier(
+                        opensAlbum ? "home-recently-added-song-\(song.id)" : "home-recently-played-song-\(song.id)"
+                    )
                 }
             }
         }

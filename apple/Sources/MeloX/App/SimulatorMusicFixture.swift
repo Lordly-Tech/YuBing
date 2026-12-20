@@ -33,7 +33,12 @@ struct SimulatorMusicFixture {
                 [00:24.00]Third line
                 [00:30.00]
                 """
-                try embedMetadata(in: source.appending(path: "Amber.flac"), lyrics: lyrics)
+                try embedMetadata(
+                    in: source.appending(path: "Amber.flac"),
+                    lyrics: lyrics,
+                    album: "Fixture Album",
+                    artist: "Fixture Artist"
+                )
                 try "Unsynchronized text".write(to: source.appending(path: "Amber.txt"), atomically: true, encoding: .utf8)
                 try lyrics.write(to: source.appending(path: "Blue.lrc"), atomically: true, encoding: .utf8)
             } catch { assertionFailure("Unable to create simulator fixture: \(error)") }
@@ -43,7 +48,12 @@ struct SimulatorMusicFixture {
     }
 
     /// Exercise the embedded Vorbis comment and front cover path with generated media only.
-    private static func embedMetadata(in url: URL, lyrics: String) throws {
+    private static func embedMetadata(
+        in url: URL,
+        lyrics: String,
+        album: String? = nil,
+        artist: String? = nil
+    ) throws {
         let source = try Data(contentsOf: url)
         guard source.starts(with: Data("fLaC".utf8)) else { throw CocoaError(.fileReadCorruptFile) }
         var bytes = Data(source.prefix(4))
@@ -65,11 +75,18 @@ struct SimulatorMusicFixture {
             let word = UInt32(value)
             return withUnsafeBytes(of: little ? word.littleEndian : word.bigEndian) { Data($0) }
         }
-        let field = Data("LYRICS=\(lyrics)".utf8)
+        let fields = [
+            "LYRICS=\(lyrics)",
+            album.map { "ALBUM=\($0)" },
+            artist.map { "ARTIST=\($0)" },
+        ].compactMap { $0 }
         var comments = integer(0, little: true)
-        comments.append(integer(1, little: true))
-        comments.append(integer(field.count, little: true))
-        comments.append(field)
+        comments.append(integer(fields.count, little: true))
+        for field in fields {
+            let data = Data(field.utf8)
+            comments.append(integer(data.count, little: true))
+            comments.append(data)
+        }
         bytes.append(4)
         bytes.append(integer(comments.count).suffix(3))
         bytes.append(comments)
