@@ -89,6 +89,37 @@ final class PlaybackUITests: XCTestCase {
     }
 
     @MainActor
+    func testDarkHomeTabBarRemainsStyledAcrossScrollChanges() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-yubing-ui-fixture",
+            "-yubing-ui-fixture-reset",
+            "-AppleInterfaceStyle",
+            "Dark",
+            "-AppleLanguages",
+            "(en)",
+        ]
+        app.launch()
+
+        let homeTitle = app.navigationBars["Home"]
+        XCTAssertTrue(homeTitle.waitForExistence(timeout: 20))
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 10))
+        capture(app, name: "Dark home top")
+
+        let homeScrollView = app.scrollViews.firstMatch
+        XCTAssertTrue(homeScrollView.waitForExistence(timeout: 10))
+        homeScrollView.swipeUp()
+        XCTAssertTrue(tabBar.exists)
+        capture(app, name: "Dark home scrolled")
+        homeScrollView.swipeDown()
+        XCTAssertTrue(homeTitle.waitForExistence(timeout: 10))
+        XCTAssertTrue(tabBar.exists)
+        capture(app, name: "Dark home returned to top")
+    }
+
+    @MainActor
     func testLocalPlaybackLyricsQueueAndRestoration() {
         continueAfterFailure = false
         let app = XCUIApplication()
