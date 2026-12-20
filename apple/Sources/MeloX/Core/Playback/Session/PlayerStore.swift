@@ -144,6 +144,16 @@ final class PlayerStore {
     @ObservationIgnored
     private var nowPlayingLyrics: [LyricLine] = []
 
+    var watchLyrics: [WatchMusicLyric] {
+        guard !nowPlayingLyrics.isEmpty else { return [] }
+        let activeIndex = nowPlayingLyrics.lastIndex { $0.time <= estimatedProgress() } ?? 0
+        let start = max(0, activeIndex - 4)
+        let end = min(nowPlayingLyrics.count, start + 12)
+        return nowPlayingLyrics[start..<end].map {
+            WatchMusicLyric(id: $0.id, time: $0.time, text: $0.text)
+        }
+    }
+
     @ObservationIgnored
     private var publishedNowPlayingLyricID: LyricLine.ID?
 
@@ -353,6 +363,7 @@ final class PlayerStore {
             resetBeatAnalysis()
             currentSong = nil
             currentPlaybackSource = nil
+            currentAudioInfo = nil
             playbackIssue = nil
             progress = 0
             duration = 0
@@ -754,7 +765,9 @@ final class PlayerStore {
                 doPEnabled: settings.doPOutputEnabled
             )
             guard generation == loadGeneration, currentSong?.id == song.id else { return }
-            currentAudioInfo = try? await localMusic.audioInfo(for: song.id)
+            let audioInfo = try? await localMusic.audioInfo(for: song.id)
+            guard generation == loadGeneration, currentSong?.id == song.id else { return }
+            currentAudioInfo = audioInfo
             isResolvingSource = false
             let playbackSource = source.withDoPEnabled(settings.doPOutputEnabled)
             currentPlaybackSource = playbackSource
@@ -1206,7 +1219,9 @@ final class PlayerStore {
         }
 
         loadGeneration += 1
+        let generation = loadGeneration
         currentSong = context.incomingSong
+        currentAudioInfo = nil
         resetBeatAnalysis()
         currentPlaybackSource = context.source
         currentLoadShouldAutoplay = true
@@ -1241,6 +1256,14 @@ final class PlayerStore {
         persistSnapshot()
         scheduleBeatAnalysisIfNeeded()
         prepareAutoMixIfNeeded()
+        let incomingSongID = context.incomingSong.id
+        Task { [weak self] in
+            guard let self else { return }
+            let audioInfo = try? await self.localMusic.audioInfo(for: incomingSongID)
+            guard self.loadGeneration == generation,
+                  self.currentSong?.id == incomingSongID else { return }
+            self.currentAudioInfo = audioInfo
+        }
     }
 
 }

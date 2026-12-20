@@ -9,6 +9,7 @@ struct YuBingApp: App {
     @State private var player: PlayerStore
     @State private var lyrics: LyricsStore
     @State private var floatingLyrics: FloatingLyricsController
+    @State private var watchSync: PhoneWatchSyncService
     @State private var screenAwake = ScreenAwakeCoordinator()
     @State private var started = false
     private let persistence: PlaybackPersistence
@@ -38,6 +39,7 @@ struct YuBingApp: App {
         _player = State(initialValue: player)
         _lyrics = State(initialValue: lyrics)
         _floatingLyrics = State(initialValue: FloatingLyricsController(player: player, settings: settings, lyricsStore: lyrics))
+        _watchSync = State(initialValue: PhoneWatchSyncService(library: library, player: player))
     }
 
     var body: some Scene {
@@ -67,6 +69,7 @@ struct YuBingApp: App {
         guard !Task.isCancelled else { return }
         await player.restore()
         started = !Task.isCancelled
+        watchSync.start()
     }
 
     private func updateLibrary(migrating: Bool = false) async {

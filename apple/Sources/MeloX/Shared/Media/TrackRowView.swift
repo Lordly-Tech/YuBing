@@ -147,13 +147,22 @@ struct TrackRowView: View {
     }
 
     private var accessibilityText: String {
-        subtitleText.isEmpty
-            ? song.name
-            : L10n.format(
-                "ui.accessibility.track_title_and_subtitle",
-                song.name,
-                subtitleText
-            )
+        var parts = [
+            subtitleText.isEmpty
+                ? song.name
+                : L10n.format(
+                    "ui.accessibility.track_title_and_subtitle",
+                    song.name,
+                    subtitleText
+                )
+        ]
+        if let localAudioInfo {
+            if localAudioInfo.isHiRes { parts.append("Hi-Res") }
+            if !localAudioInfo.specificationText.isEmpty {
+                parts.append(localAudioInfo.specificationText)
+            }
+        }
+        return parts.joined(separator: ", ")
     }
 
     private var favoriteActionSystemImage: String {

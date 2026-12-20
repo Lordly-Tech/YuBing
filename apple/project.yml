@@ -33,7 +33,10 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+        excludes: ['WatchApp/**', 'WatchShared/**']
+      - path: Sources/WatchShared
       - path: Resources
+        excludes: ['WatchAssets.xcassets']
       - path: AudioDecoder
         excludes: ['**/module.modulemap']
     preBuildScripts:
@@ -54,10 +57,33 @@ targets:
         LIBRARY_SEARCH_PATHS: $(SRCROOT)/.build/audio/$(PLATFORM_NAME)/lib
         OTHER_LDFLAGS: $(inherited) -lavformat -lavcodec -lswresample -lavutil -lz -liconv -framework AudioToolbox
     dependencies:
+      - target: YuBingWatch
+        embed: true
       - package: AudioStreaming
         product: AudioStreaming
       - package: SFBAudioEngine
         product: SFBAudioEngine
+  YuBingWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Sources/WatchApp
+      - path: Sources/WatchShared
+      - path: Resources/WatchAssets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: top.lordly.yubing.watchkitapp
+        PRODUCT_NAME: YuBing Watch
+        INFOPLIST_KEY_CFBundleDisplayName: 鱼饼
+        INFOPLIST_KEY_WKApplication: true
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: top.lordly.yubing
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: false
+        TARGETED_DEVICE_FAMILY: '4'
+        WATCHOS_DEPLOYMENT_TARGET: '11.0'
+        SKIP_INSTALL: true
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        PROVISIONING_PROFILE_SPECIFIER: $(WATCH_APP_PROFILE_NAME)
+        GENERATE_INFOPLIST_FILE: true
   YuBingTests:
     type: bundle.unit-test
     platform: iOS
@@ -87,6 +113,7 @@ schemes:
     build:
       targets:
         YuBing: all
+        YuBingWatch: all
         YuBingTests: [test]
         YuBingUITests: [test]
     run:
