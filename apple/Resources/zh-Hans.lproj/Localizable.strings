@@ -212,9 +212,6 @@
 "ui.about.app_info.section" = "应用信息";
 "ui.about.version" = "版本";
 "ui.about.build" = "构建版本";
-"ui.about.licenses" = "项目与许可";
-"ui.about.open_source.section" = "开源与许可";
-"ui.about.open_source.footer" = "查看应用使用的开源组件许可证与模型署名。";
 "ui.settings.playback.title" = "播放与音频";
 "ui.settings.playback.section.playback" = "播放";
 "ui.settings.playback.volume_control" = "音量控制";
@@ -394,7 +391,6 @@
 "ui.error.playback.title" = "歌曲无法播放";
 "ui.error.playback.current_unavailable" = "当前歌曲暂时无法播放。";
 "ui.player.play_next" = "播放下一首";
-"ui.legal.projects_licenses.title" = "项目与许可";
 "ui.legal.section.licenses" = "许可证";
 "ui.legal.reference.better_lyrics" = "逐字歌词渲染、光效与动效参考";
 "ui.legal.reference.lyricify" = "YRC 逐字歌词解析参考";

@@ -1,8 +1,8 @@
 import SwiftUI
 
-struct ProjectLicensesView: View {
+struct ProjectLicensesSections: View {
     var body: some View {
-        Form {
+        Group {
             Section("ui.legal.section.licenses") {
                 licenseLink(
                     title: "鱼饼",
@@ -75,10 +75,7 @@ struct ProjectLicensesView: View {
             } footer: {
                 Text("ui.legal.references.footer")
             }
-
         }
-        .navigationTitle("ui.legal.projects_licenses.title")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func licenseLink(
@@ -247,11 +244,5 @@ struct LegalDocumentView: View {
                 }
             }
         }
-    }
-}
-
-#Preview {
-    NavigationStack {
-        ProjectLicensesView()
     }
 }

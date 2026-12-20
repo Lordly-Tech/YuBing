@@ -50,6 +50,20 @@
                ReferencedContainer = "container:YuBing.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "356599F293669A5A73BCCA0C"
+               BuildableName = "YuBingWatch.app"
+               BlueprintName = "YuBingWatch"
+               ReferencedContainer = "container:YuBing.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction

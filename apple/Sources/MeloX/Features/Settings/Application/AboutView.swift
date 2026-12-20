@@ -28,22 +28,10 @@ struct AboutView: View {
                 LabeledContent("ui.about.build", value: buildNumber)
             }
 
-            Section {
-                NavigationLink {
-                    ProjectLicensesView()
-                } label: {
-                    Label("ui.about.licenses", systemImage: "doc.text")
-                }
-            } header: {
-                Text("ui.about.open_source.section")
-            } footer: {
-                Text("ui.about.open_source.footer")
-            }
-
+            ProjectLicensesSections()
         }
         .navigationTitle("ui.common.about")
         .navigationBarTitleDisplayMode(.inline)
-
     }
 
     private var buildNumber: String {
@@ -56,5 +44,4 @@ struct AboutView: View {
             forInfoDictionaryKey: "CFBundleShortVersionString"
         ) as? String ?? "—"
     }
-
 }

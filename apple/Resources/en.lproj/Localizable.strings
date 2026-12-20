@@ -212,9 +212,6 @@
 "ui.about.app_info.section" = "App Information";
 "ui.about.version" = "Version";
 "ui.about.build" = "Build";
-"ui.about.licenses" = "Project & Licenses";
-"ui.about.open_source.section" = "Open Source & Licenses";
-"ui.about.open_source.footer" = "View licenses for the app's open-source components and model credits.";
 "ui.settings.playback.title" = "Playback & Audio";
 "ui.settings.playback.section.playback" = "Playback";
 "ui.settings.playback.volume_control" = "Volume Control";
@@ -394,7 +391,6 @@
 "ui.error.playback.title" = "Song Cannot Be Played";
 "ui.error.playback.current_unavailable" = "The current song is temporarily unavailable.";
 "ui.player.play_next" = "Play Next Song";
-"ui.legal.projects_licenses.title" = "Projects & Licenses";
 "ui.legal.section.licenses" = "Licenses";
 "ui.legal.reference.better_lyrics" = "Reference for word-by-word lyric rendering, glow, and motion";
 "ui.legal.reference.lyricify" = "Reference for parsing YRC word-timed lyrics";
