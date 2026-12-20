@@ -22,12 +22,14 @@ struct LocalMusicView: View {
     let lyrics: LyricsStore
     var query = ""
     @Environment(LibraryStore.self) private var library
+    @Environment(PhoneWatchSyncService.self) private var watchSync
     @State private var removeCandidate: Song?
     @State private var selection = ImportSelection.audio
     @State private var importing = false
     @State private var busy = false
     @State private var errorMessage: String?
     @State private var showsWiFiTransfer = false
+    @State private var showsWatchSync = false
 
     private var filtered: [Song] {
         filterMusicCollectionTracks(library.songs, query: normalizedLibrarySearchQuery(query))
@@ -57,6 +59,13 @@ struct LocalMusicView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("local-track-\(song.name)")
             }
+            if let message = watchSync.offlineSyncMessage {
+                Section("Apple Watch") {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
         .listStyle(.plain)
         .overlay {
@@ -80,6 +89,10 @@ struct LocalMusicView: View {
                 Button("ui.local_music.wifi.title", systemImage: "wifi") {
                     showsWiFiTransfer = true
                 }
+                Button("同步到 Apple Watch 离线播放", systemImage: "applewatch") {
+                    showsWatchSync = true
+                }
+                .disabled(library.songs.isEmpty)
                 Button("ui.local_music.scan", systemImage: "folder") { select(.folder) }
                 Button("ui.local_music.import", systemImage: "music.note") { select(.audio) }
                 Button("ui.player.shuffle", systemImage: "shuffle") {
@@ -98,6 +111,9 @@ struct LocalMusicView: View {
             LocalMusicTransferSheet(library: library.localMusic)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showsWatchSync) {
+            WatchOfflineSyncSheet()
         }
         .refreshable {
             do { try await library.localMusic.rescanFolders() }

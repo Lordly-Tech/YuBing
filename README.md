@@ -8,7 +8,7 @@
 - 也可以在「文件」中把歌曲放进「我的 iPhone / iPad → 鱼饼 → YuBing Library」。在「本地音乐」下拉刷新，可重新扫描这个目录和已授权的文件夹。
 - 长按歌曲，选择「从本地音乐移除」。扫描得到的歌曲会隐藏，重新选择并扫描所在文件夹可恢复。导入的副本和为该副本手动导入的歌词会被删除。两种操作都保留外部原文件。
 - 播放器支持 MP3、AAC、M4A、ALAC、FLAC、WAV、AIFF、CAF、APE、Ogg Vorbis、Opus、WMA、DSF、DFF、DSD、WavPack、TTA、Musepack、TAK、AC-3、E-AC-3 和 DTS。APE、DSD 等格式通过内置 FFmpeg 解码，DSD 也可在兼容的 USB DAC 上选择 DoP 输出。可在播放页和本地曲库查看 Hi-Res 标记及音频规格。升级不删除已有音乐文件。
-- 可在「设置 → 播放」调节十段 EQ。开启 Wi-Fi 传输后，在同一 Wi-Fi 网络的电脑浏览器中上传歌曲和歌词，再导入曲库。Apple Watch 可浏览最近 100 首本地歌曲和队列、控制 iPhone 播放并查看同步歌词，需与 iPhone 配对并安装手表端。
+- 可在「设置 → 播放」调节十段 EQ。开启 Wi-Fi 传输后，在同一 Wi-Fi 网络的电脑浏览器中上传歌曲和歌词，再导入曲库。Apple Watch 可浏览最近 100 首本地歌曲和队列、控制 iPhone 播放，也可在 iPhone「本地音乐 → ＋ → 同步到 Apple Watch 离线播放」选择曲目。歌曲音频和歌词会复制到手表，配对后即可断开 iPhone 独立播放。
 - 曲库按歌曲、专辑、艺人和歌单浏览，可搜索、收藏和加入队列。播放器支持迷你播放条、横竖屏、后台播放、锁屏控制、AirPlay、循环、随机播放、睡眠定时和队列恢复。
 - 播放控制悬浮条会在设置页及搜索键盘展开时收起，避免遮挡页面内容。
 - 升级会继续读取原 `Documents/YuBing Library`，并迁移收藏、最近播放、普通歌单、可用的播放队列及手动导入的歌词。请直接从 TestFlight 更新，卸载应用会丢失应用内数据。
@@ -23,7 +23,7 @@
 
 正式包使用 Xcode 27.2、iOS 27.2 SDK 和 18.0 部署目标，应用标识为 `top.lordly.yubing`。打开 `apple/YuBing.xcodeproj`。修改 `apple/project.yml` 或新增源文件后，可使用 `brew install xcodegen` 和 `bash apple/generate-project.sh` 重新生成工程。
 
-`iOS TestFlight` 工作流使用合成音频检查 FLAC、AAC 和 MP3 跳转，使用 Xcode 26.3 在 iOS 18.6 的 iPhone 和 iPad 模拟器安装并启动 Release 构建。Debug 测试覆盖曲库迁移、重扫、播放、横竖屏歌词跳转、iPad 双栏、队列和重启恢复。发布步骤用 Xcode 27.2 归档和签名，检查 IPA 的设备架构、最低版本、签名和开源归属，随后交给 App Store Connect 验证与上传。无需发布时可在手动运行工作流时关闭上传。
+`iOS TestFlight` 工作流用 Xcode 27.2 和 iOS 27.2 SDK 为真实设备归档，检查 iPhone 与 Apple Watch 的最低系统版本、设备架构、签名和隐私配置，再交给 App Store Connect 验证与上传。工作流不运行 iOS 模拟器。
 
 ## 许可
 

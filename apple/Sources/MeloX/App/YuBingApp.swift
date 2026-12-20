@@ -49,6 +49,7 @@ struct YuBingApp: App {
                 .environment(settings)
                 .environment(library)
                 .environment(player)
+                .environment(watchSync)
                 .environment(lyrics)
                 .environment(screenAwake)
                 .environment(floatingLyrics)

@@ -176,6 +176,10 @@ def verify_ipa(path, revision=None):
                     raise SystemExit("The embedded watch app points to a different iPhone app.")
                 if watch_info.get("MinimumOSVersion") not in ("11.0", "11.0.0"):
                     raise SystemExit("The embedded watch app does not support watchOS 11.")
+                if "audio" not in watch_info.get("UIBackgroundModes", []):
+                    raise SystemExit("The embedded watch app is missing background audio support.")
+                if watch_info.get("WKRunsIndependentlyOfCompanionApp") not in (True, "YES", "true"):
+                    raise SystemExit("The embedded watch app is not configured to run independently.")
                 if watch_info.get("DTSDKName") != "watchos27.2" or set(watch_info.get("UIDeviceFamily", [])) != {4}:
                     raise SystemExit("The embedded watch app was not built for watchOS 27.2 devices.")
                 if info["CFBundleShortVersionString"] != watch_info.get("CFBundleShortVersionString"):

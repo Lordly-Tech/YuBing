@@ -16,26 +16,34 @@ struct WatchRootView: View {
     private var libraryPage: some View {
         NavigationStack {
             Group {
-                if connectivity.snapshot.tracks.isEmpty {
+                if connectivity.libraryTracks.isEmpty {
                     ContentUnavailableView(
                         "还没有本地音乐",
                         systemImage: "music.note.list",
                         description: Text("打开 iPhone 上的鱼饼并导入歌曲。")
                     )
                 } else {
-                    List(connectivity.snapshot.tracks) { track in
+                    List(connectivity.libraryTracks) { track in
                         Button {
                             connectivity.send(.init(action: .play, trackID: track.id))
                         } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(track.title)
-                                    .lineLimit(1)
-                                    .font(.system(.body, design: .rounded).weight(.semibold))
-                                if !track.artist.isEmpty {
-                                    Text(track.artist)
+                            HStack(spacing: 7) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(track.title)
                                         .lineLimit(1)
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
+                                        .font(.system(.body, design: .rounded).weight(.semibold))
+                                    if !track.artist.isEmpty {
+                                        Text(track.artist)
+                                            .lineLimit(1)
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                Spacer(minLength: 0)
+                                if connectivity.downloadedIDs.contains(track.id) {
+                                    Image(systemName: "arrow.down.circle.fill")
+                                        .foregroundStyle(.green)
+                                        .accessibilityLabel("已下载到手表")
                                 }
                             }
                         }
@@ -45,7 +53,19 @@ struct WatchRootView: View {
                 }
             }
             .navigationTitle("本地音乐")
-            .safeAreaInset(edge: .bottom) { connectionStatus }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 5) {
+                    Button {
+                        connectivity.send(.init(action: .syncOffline))
+                    } label: {
+                        Label("同步到手表离线播放", systemImage: "arrow.down.to.line")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(connectivity.libraryTracks.isEmpty)
+                    connectionStatus
+                }
+            }
         }
     }
 
@@ -151,8 +171,9 @@ struct WatchRootView: View {
                 + (connectivity.snapshot.isPlaying
                    ? max(0, context.date.timeIntervalSince(connectivity.snapshot.updatedAt))
                    : 0)
-            let activeID = connectivity.snapshot.lyrics.last(where: { $0.time <= position })?.id
-            if connectivity.snapshot.lyrics.isEmpty {
+            let lyrics = connectivity.currentLyrics
+            let activeID = lyrics.last(where: { $0.time <= position })?.id
+            if lyrics.isEmpty {
                 ContentUnavailableView(
                     "没有同步歌词",
                     systemImage: "quote.bubble",
@@ -162,17 +183,24 @@ struct WatchRootView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(spacing: 12) {
-                            ForEach(connectivity.snapshot.lyrics) { line in
-                                Text(line.text)
-                                    .font(.system(
-                                        size: line.id == activeID ? 17 : 13,
-                                        weight: line.id == activeID ? .bold : .medium,
-                                        design: .rounded
-                                    ))
-                                    .foregroundStyle(line.id == activeID ? .white : .white.opacity(0.46))
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                    .id(line.id)
+                            ForEach(lyrics) { line in
+                                VStack(spacing: 3) {
+                                    Text(line.text)
+                                        .font(.system(
+                                            size: line.id == activeID ? 17 : 13,
+                                            weight: line.id == activeID ? .bold : .medium,
+                                            design: .rounded
+                                        ))
+                                        .foregroundStyle(line.id == activeID ? .white : .white.opacity(0.46))
+                                    if let translation = line.translation, !translation.isEmpty {
+                                        Text(translation)
+                                            .font(.system(size: line.id == activeID ? 12 : 10, weight: .medium))
+                                            .foregroundStyle(.white.opacity(line.id == activeID ? 0.78 : 0.32))
+                                    }
+                                }
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                                .id(line.id)
                             }
                         }
                         .padding(.horizontal, 8)
@@ -189,14 +217,25 @@ struct WatchRootView: View {
     }
 
     private var connectionStatus: some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(connectivity.isPhoneReachable ? Color.green : Color.secondary)
-                .frame(width: 6, height: 6)
-            Text(connectivity.isPhoneReachable ? "已连接 iPhone" : "等待 iPhone 连接")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+        VStack(spacing: 2) {
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(connectivity.isPhoneReachable ? Color.green : Color.secondary)
+                    .frame(width: 6, height: 6)
+                Text(connectivity.isPhoneReachable
+                     ? "已连接 iPhone · 手表已存 \(connectivity.downloadedIDs.count) 首"
+                     : "手表已存 \(connectivity.downloadedIDs.count) 首，可离线播放")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            if let message = connectivity.message {
+                Text(message)
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+            }
         }
         .padding(.top, 4)
     }

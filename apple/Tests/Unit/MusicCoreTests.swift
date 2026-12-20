@@ -121,10 +121,14 @@ final class MusicCoreTests: XCTestCase {
             ["Unpaired opening", "First original line", "Second original line",
              "Unpaired ending", "Third original line"]
         )
-        XCTAssertEqual(resolved.lines.first?.time ?? -1, 0.35, accuracy: 0.001)
-        XCTAssertEqual(resolved.lines.first?.translation, "第一句翻译")
+        XCTAssertEqual(resolved.lines.first?.time ?? -1, 0, accuracy: 0.001)
+        XCTAssertNil(resolved.lines.first?.translation)
+        XCTAssertEqual(resolved.lines.first { $0.text == "First original line" }?.time ?? -1,
+                       1.65, accuracy: 0.001)
         XCTAssertEqual(resolved.lines.first { $0.text == "Second original line" }?.translation,
                        "第二句翻译")
+        XCTAssertEqual(resolved.lines.first { $0.text == "Second original line" }?.time ?? -1,
+                       5.65, accuracy: 0.001)
     }
 
     func testSeparateTranslationOverridesInlineTranslationAndUsesOffset() throws {

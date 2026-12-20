@@ -1,7 +1,7 @@
 import Foundation
 
 nonisolated struct WatchMusicTrack: Codable, Equatable, Identifiable, Sendable {
-    let id: Int
+    let id: Int64
     let title: String
     let artist: String
 }
@@ -10,13 +10,21 @@ nonisolated struct WatchMusicLyric: Codable, Equatable, Identifiable, Sendable {
     let id: String
     let time: Double
     let text: String
+    var translation: String? = nil
+}
+
+nonisolated struct WatchOfflineTrack: Codable, Equatable, Sendable, Identifiable {
+    let track: WatchMusicTrack
+    var lyrics: [WatchMusicLyric] = []
+
+    var id: Int64 { track.id }
 }
 
 nonisolated struct WatchMusicSnapshot: Codable, Equatable, Sendable {
     var tracks: [WatchMusicTrack] = []
     var queue: [WatchMusicTrack] = []
     var lyrics: [WatchMusicLyric] = []
-    var currentTrackID: Int?
+    var currentTrackID: Int64?
     var currentTitle = ""
     var currentArtist = ""
     var isPlaying = false
@@ -29,10 +37,11 @@ nonisolated struct WatchMusicSnapshot: Codable, Equatable, Sendable {
 
 nonisolated struct WatchMusicCommand: Codable, Sendable {
     enum Action: String, Codable, Sendable {
-        case play, playFromQueue, toggle, next, previous, seek
+        case play, playFromQueue, toggle, next, previous, seek, syncOffline
     }
 
     let action: Action
-    var trackID: Int? = nil
+    var trackID: Int64? = nil
     var position: Double? = nil
+    var trackIDs: [Int64] = []
 }

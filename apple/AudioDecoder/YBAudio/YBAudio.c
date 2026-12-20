@@ -137,8 +137,7 @@ static int convert_frame(AVFormatContext *output, AVCodecContext *encoder,
     return encode_fifo(output, encoder, fifo, 0, pts);
 }
 
-int yb_convert(const char *input, const char *path, const char *cover, const char *lyrics) {
-    (void)cover; (void)lyrics;
+static int convert_audio(const char *input, const char *path, int watchAAC) {
     AVFormatContext *source = NULL, *output = NULL;
     AVCodecContext *decoder = NULL, *encoder = NULL;
     AVPacket *packet = NULL;
@@ -160,21 +159,34 @@ int yb_convert(const char *input, const char *path, const char *cover, const cha
     if (result < 0) goto done;
     result = avcodec_open2(decoder, decoderCodec, NULL);
     if (result < 0) goto done;
-    const AVCodec *encoderCodec = avcodec_find_encoder(AV_CODEC_ID_FLAC);
+    const AVCodec *encoderCodec = avcodec_find_encoder(watchAAC ? AV_CODEC_ID_AAC : AV_CODEC_ID_FLAC);
     if (!encoderCodec) { result = AVERROR_ENCODER_NOT_FOUND; goto done; }
-    result = avformat_alloc_output_context2(&output, NULL, "flac", path);
+    result = avformat_alloc_output_context2(&output, NULL, watchAAC ? "ipod" : "flac", path);
     if (result < 0 || !output) goto done;
     encoder = avcodec_alloc_context3(encoderCodec);
     if (!encoder) { result = AVERROR(ENOMEM); goto done; }
-    encoder->sample_rate = decoder->sample_rate > 0 ? (decoder->sample_rate > 192000 ? 192000 : decoder->sample_rate) : 44100;
+    encoder->sample_rate = watchAAC ? 48000 : decoder->sample_rate > 0
+        ? (decoder->sample_rate > (watchAAC ? 48000 : 192000)
+            ? (watchAAC ? 48000 : 192000) : decoder->sample_rate)
+        : 44100;
     av_channel_layout_default(&encoder->ch_layout,
-        decoder->ch_layout.nb_channels > 0 ? decoder->ch_layout.nb_channels : 2);
+        decoder->ch_layout.nb_channels > 0
+            ? (watchAAC && decoder->ch_layout.nb_channels > 2 ? 2 : decoder->ch_layout.nb_channels)
+            : 2);
     const void *sampleFormats = NULL;
     result = avcodec_get_supported_config(encoder, encoderCodec,
         AV_CODEC_CONFIG_SAMPLE_FORMAT, 0, &sampleFormats, NULL);
     if (result < 0) goto done;
-    encoder->sample_fmt = AV_SAMPLE_FMT_S32;
-    if (sampleFormats) {
+    encoder->sample_fmt = watchAAC ? AV_SAMPLE_FMT_FLTP : AV_SAMPLE_FMT_S32;
+    if (sampleFormats && watchAAC) {
+        const enum AVSampleFormat *formats = sampleFormats;
+        int supportsFloatPlanar = 0;
+        for (; *formats != AV_SAMPLE_FMT_NONE; ++formats) {
+            if (*formats == AV_SAMPLE_FMT_FLTP) supportsFloatPlanar = 1;
+        }
+        if (!supportsFloatPlanar)
+            encoder->sample_fmt = ((const enum AVSampleFormat *)sampleFormats)[0];
+    } else if (sampleFormats) {
         const enum AVSampleFormat *formats = sampleFormats;
         int supportsS32 = 0;
         for (; *formats != AV_SAMPLE_FMT_NONE; ++formats) {
@@ -184,7 +196,11 @@ int yb_convert(const char *input, const char *path, const char *cover, const cha
             encoder->sample_fmt = ((const enum AVSampleFormat *)sampleFormats)[0];
     }
     encoder->time_base = (AVRational){1, encoder->sample_rate};
-    encoder->compression_level = 5;
+    if (watchAAC) {
+        encoder->bit_rate = 256000;
+        encoder->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+    }
+    else encoder->compression_level = 5;
     result = avcodec_open2(encoder, encoderCodec, NULL);
     if (result < 0) goto done;
     AVStream *stream = avformat_new_stream(output, NULL);
@@ -276,4 +292,13 @@ done:
     if (output && !(output->oformat->flags & AVFMT_NOFILE) && output->pb) avio_closep(&output->pb);
     avformat_free_context(output); avformat_close_input(&source);
     return result;
+}
+
+int yb_convert(const char *input, const char *path, const char *cover, const char *lyrics) {
+    (void)cover; (void)lyrics;
+    return convert_audio(input, path, 0);
+}
+
+int yb_convert_for_watch(const char *input, const char *path) {
+    return convert_audio(input, path, 1);
 }

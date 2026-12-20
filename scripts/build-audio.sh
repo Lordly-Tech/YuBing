@@ -26,7 +26,7 @@ flags="-target $target -isysroot $sysroot"
   --cc="$(xcrun --sdk "$sdk" -f clang)" --sysroot="$sysroot" --extra-cflags="$flags" --extra-ldflags="$flags" \
   --disable-everything --disable-autodetect --disable-programs --disable-doc --disable-debug --disable-asm \
   --disable-avdevice --disable-avfilter --disable-swscale --disable-network --disable-shared --enable-static \
-  --enable-gpl --enable-pic --enable-small --enable-zlib --enable-protocol=file --enable-muxer=flac --enable-encoder=flac \
+  --enable-gpl --enable-pic --enable-small --enable-zlib --enable-protocol=file --enable-muxer=flac,ipod --enable-encoder=flac,aac \
   --enable-demuxer=ape,ogg,asf,dsf,iff,wv,tta,mpc,mpc8,tak,au,flac,wav,aiff,caf,mov,aac,mp3,ac3,eac3,dts,matroska \
   --enable-parser=flac,opus,vorbis,aac,mpegaudio,ac3,dca \
   --enable-decoder=ape,vorbis,opus,wmav1,wmav2,wmapro,wmalossless,wmavoice,dsd_lsbf,dsd_msbf,dsd_lsbf_planar,dsd_msbf_planar,dst,wavpack,tta,mpc7,mpc8,tak,flac,alac,aac,mp3,mp2,ac3,eac3,dca,pcm_s8,pcm_u8,pcm_s16be,pcm_s16le,pcm_s24be,pcm_s24le,pcm_s32be,pcm_s32le,pcm_f32be,pcm_f32le,pcm_f64be,pcm_f64le,pcm_mulaw,pcm_alaw \
