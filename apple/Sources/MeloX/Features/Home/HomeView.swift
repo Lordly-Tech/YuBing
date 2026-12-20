@@ -65,6 +65,7 @@ struct HomeView: View {
                 }
                 .padding(.vertical, 8)
             }
+            .accessibilityIdentifier("home-scroll-view")
             .environment(\.musicShelfLayout, layout)
             .refreshable { await library.refresh() }
         }

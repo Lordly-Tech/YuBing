@@ -109,7 +109,7 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(tabBar.waitForExistence(timeout: 10))
         capture(app, name: "Dark home top")
 
-        let homeScrollView = app.scrollViews.firstMatch
+        let homeScrollView = app.scrollViews["home-scroll-view"]
         XCTAssertTrue(homeScrollView.waitForExistence(timeout: 10))
         homeScrollView.swipeUp()
         XCTAssertTrue(tabBar.exists)
