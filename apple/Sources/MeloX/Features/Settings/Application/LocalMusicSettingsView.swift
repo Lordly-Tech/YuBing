@@ -5,7 +5,11 @@ struct LocalMusicSettingsView: View {
     @Environment(LyricsStore.self) private var lyrics
 
     var body: some View {
-        LocalMusicView(player: player, lyrics: lyrics)
+        LocalMusicView(
+            player: player,
+            lyrics: lyrics,
+            showsQuickActions: true
+        )
             .navigationTitle("ui.local_music.title")
             .navigationBarTitleDisplayMode(.inline)
     }

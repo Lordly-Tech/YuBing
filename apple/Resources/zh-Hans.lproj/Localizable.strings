@@ -556,6 +556,7 @@
 "ui.local_music.wifi.received" = "已接收 %@";
 "ui.local_music.wifi.imported" = "已导入 %lld 首歌曲";
 "ui.local_music.scan" = "扫描文件夹";
+"ui.local_music.watch_sync" = "同步到 Apple Watch 离线播放";
 "ui.local_music.import_lyrics" = "导入歌词…";
 "ui.local_music.import" = "导入音频文件";
 "ui.local_music.empty" = "扫描文件夹可直接播放其中的歌曲，也可导入音频文件以保存离线副本。";

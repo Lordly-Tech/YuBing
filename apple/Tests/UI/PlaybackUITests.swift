@@ -16,6 +16,11 @@ final class PlaybackUITests: XCTestCase {
         tabs[3].tap()
         XCTAssertTrue(app.staticTexts["播放器"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.navigationBars["设置"].exists)
+        XCTAssertTrue(app.buttons["settings-local-music"].exists)
+        XCTAssertLessThan(
+            app.buttons["settings-local-music"].frame.minY,
+            app.staticTexts["播放器"].frame.minY
+        )
         XCTAssertFalse(app.navigationBars.buttons["关闭"].exists)
         XCTAssertFalse(app.navigationBars.staticTexts["鱼饼"].exists)
         capture(app, name: "Chinese settings header")
@@ -78,6 +83,7 @@ final class PlaybackUITests: XCTestCase {
         recentAmber.tap()
         XCTAssertTrue(app.staticTexts["Fixture Album"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["mini-player-open"].exists)
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
         capture(app, name: "Recently added album")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.tabBars.buttons["Search"].tap()
@@ -86,7 +92,27 @@ final class PlaybackUITests: XCTestCase {
         capture(app, name: "Local discovery")
         category.tap()
         XCTAssertTrue(app.buttons["local-track-Amber"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["library-quick-import"].exists)
+        XCTAssertTrue(app.buttons["library-quick-scan"].exists)
+        XCTAssertTrue(app.buttons["library-quick-wifi"].exists)
+        XCTAssertTrue(app.buttons["library-quick-watch"].exists)
+        XCTAssertTrue(app.buttons["library-quick-shuffle"].exists)
         capture(app, name: "Local library")
+        app.buttons["local-track-Amber"].tap()
+        let miniPlayer = app.buttons["mini-player-open"]
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["search-category-albums"].waitForExistence(timeout: 10))
+        app.buttons["search-category-albums"].tap()
+        XCTAssertTrue(app.buttons["library-quick-import"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Fixture Album"].waitForExistence(timeout: 10))
+        app.staticTexts["Fixture Album"].tap()
+        XCTAssertTrue(app.navigationBars["Fixture Album"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+        XCTAssertFalse(app.buttons["mini-player-open"].exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 10))
     }
 
     @MainActor
@@ -147,6 +173,10 @@ final class PlaybackUITests: XCTestCase {
 
         let progress = app.sliders["player-progress"]
         XCTAssertTrue(progress.waitForExistence(timeout: 10))
+        let artist = app.staticTexts["Fixture Artist"]
+        if artist.waitForExistence(timeout: 5) {
+            XCTAssertLessThanOrEqual(artist.frame.maxY, progress.frame.minY)
+        }
         let playbackStarted = expectation(
             for: NSPredicate { element, _ in
                 guard let element = element as? XCUIElement else { return false }

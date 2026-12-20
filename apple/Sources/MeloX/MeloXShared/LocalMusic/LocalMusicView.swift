@@ -21,6 +21,7 @@ struct LocalMusicView: View {
     let player: PlayerStore
     let lyrics: LyricsStore
     var query = ""
+    var showsQuickActions = false
     @Environment(LibraryStore.self) private var library
     @Environment(PhoneWatchSyncService.self) private var watchSync
     @State private var removeCandidate: Song?
@@ -28,8 +29,6 @@ struct LocalMusicView: View {
     @State private var importing = false
     @State private var busy = false
     @State private var errorMessage: String?
-    @State private var showsWiFiTransfer = false
-    @State private var showsWatchSync = false
 
     private var filtered: [Song] {
         filterMusicCollectionTracks(library.songs, query: normalizedLibrarySearchQuery(query))
@@ -38,6 +37,24 @@ struct LocalMusicView: View {
     var body: some View {
         let songs = filtered
         List {
+            if showsQuickActions {
+                Section {
+                    LocalMusicQuickActions(player: player)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                }
+            }
+            if library.songs.isEmpty && library.phase == .loaded {
+                ContentUnavailableView {
+                    Label("ui.local_music.title", systemImage: "music.note")
+                } description: {
+                    Text("ui.local_music.empty")
+                } actions: {
+                    Button("ui.local_music.import") { select(.audio) }
+                        .buttonStyle(.borderedProminent)
+                }
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
             if !songs.isEmpty {
                 Button {
                     Task { await player.playAll(songs) }
@@ -71,49 +88,13 @@ struct LocalMusicView: View {
         .overlay {
             if busy || (library.songs.isEmpty && library.phase == .loading) {
                 ProgressView()
-            } else if library.songs.isEmpty {
-                ContentUnavailableView {
-                    Label("ui.local_music.title", systemImage: "music.note")
-                } description: {
-                    Text("ui.local_music.empty")
-                } actions: {
-                    Button("ui.local_music.import") { select(.audio) }
-                        .buttonStyle(.borderedProminent)
-                }
-            } else if songs.isEmpty {
+            } else if !library.songs.isEmpty && songs.isEmpty {
                 ContentUnavailableView.search(text: query)
             }
-        }
-        .toolbar {
-            Menu("ui.local_music.add", systemImage: "plus") {
-                Button("ui.local_music.wifi.title", systemImage: "wifi") {
-                    showsWiFiTransfer = true
-                }
-                Button("同步到 Apple Watch 离线播放", systemImage: "applewatch") {
-                    showsWatchSync = true
-                }
-                .disabled(library.songs.isEmpty)
-                Button("ui.local_music.scan", systemImage: "folder") { select(.folder) }
-                Button("ui.local_music.import", systemImage: "music.note") { select(.audio) }
-                Button("ui.player.shuffle", systemImage: "shuffle") {
-                    Task { await player.playAll(songs, shuffled: true) }
-                }.disabled(songs.isEmpty)
-            }
-            .disabled(busy)
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: selection.types,
                       allowsMultipleSelection: selection == .audio) { result in
             Task { await handleImport(result) }
-        }
-        .sheet(isPresented: $showsWiFiTransfer, onDismiss: {
-            Task { await updateLibraryAndLyrics() }
-        }) {
-            LocalMusicTransferSheet(library: library.localMusic)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: $showsWatchSync) {
-            WatchOfflineSyncSheet()
         }
         .refreshable {
             do { try await library.localMusic.rescanFolders() }
@@ -181,5 +162,161 @@ struct LocalMusicView: View {
         if player.currentSong?.id == id, lyrics.songID == id {
             player.setNowPlayingLyrics(lyrics.lyrics, for: id)
         }
+    }
+}
+
+struct LocalMusicQuickActions: View {
+    private enum ImportSelection: Equatable {
+        case audio, folder
+
+        var types: [UTType] {
+            switch self {
+            case .audio:
+                [UTType.audio] + LocalMusicLibrary.audioExtensions.compactMap {
+                    UTType(filenameExtension: $0, conformingTo: .audio)
+                }
+            case .folder:
+                [.folder]
+            }
+        }
+    }
+
+    let player: PlayerStore
+    @Environment(LibraryStore.self) private var library
+    @State private var selection = ImportSelection.audio
+    @State private var importing = false
+    @State private var busy = false
+    @State private var showsWiFiTransfer = false
+    @State private var showsWatchSync = false
+    @State private var errorMessage: String?
+
+    private var songs: [Song] { library.songs }
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 10) {
+                quickAction(
+                    id: "library-quick-import",
+                    "ui.local_music.import",
+                    systemImage: "music.note",
+                    isDisabled: busy
+                ) {
+                    select(.audio)
+                }
+                quickAction(
+                    id: "library-quick-scan",
+                    "ui.local_music.scan",
+                    systemImage: "folder",
+                    isDisabled: busy
+                ) {
+                    select(.folder)
+                }
+                quickAction(
+                    id: "library-quick-wifi",
+                    "ui.local_music.wifi.title",
+                    systemImage: "wifi",
+                    isDisabled: busy
+                ) {
+                    showsWiFiTransfer = true
+                }
+                quickAction(
+                    id: "library-quick-watch",
+                    "ui.local_music.watch_sync",
+                    systemImage: "applewatch",
+                    isDisabled: busy || songs.isEmpty
+                ) {
+                    showsWatchSync = true
+                }
+                quickAction(
+                    id: "library-quick-shuffle",
+                    "ui.player.shuffle",
+                    systemImage: "shuffle",
+                    isDisabled: busy || songs.isEmpty
+                ) {
+                    Task { await player.playAll(songs, shuffled: true) }
+                }
+            }
+            .padding(.vertical, 4)
+        }
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, 16)
+        .frame(height: 52)
+        .background(.background)
+        .fileImporter(
+            isPresented: $importing,
+            allowedContentTypes: selection.types,
+            allowsMultipleSelection: selection == .audio
+        ) { result in
+            Task { await handleImport(result) }
+        }
+        .sheet(isPresented: $showsWiFiTransfer, onDismiss: {
+            Task { await updateLibrary() }
+        }) {
+            LocalMusicTransferSheet(library: library.localMusic)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showsWatchSync) {
+            WatchOfflineSyncSheet()
+        }
+        .alert("ui.error.operation_failed.title", isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
+            Button("ui.common.ok") {}
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
+
+    private func quickAction(
+        id: String,
+        _ title: LocalizedStringKey,
+        systemImage: String,
+        isDisabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.subheadline.weight(.medium))
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .background(.quaternary, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+        .accessibilityIdentifier(id)
+    }
+
+    private func select(_ selection: ImportSelection) {
+        self.selection = selection
+        importing = true
+    }
+
+    private func handleImport(_ result: Result<[URL], Error>) async {
+        busy = true
+        defer { busy = false }
+        do {
+            for url in try result.get() {
+                do {
+                    switch selection {
+                    case .audio:
+                        try await library.localMusic.importFile(url)
+                    case .folder:
+                        try await library.localMusic.scan(url)
+                    }
+                } catch {
+                    errorMessage = url.lastPathComponent + " · " + error.localizedDescription
+                }
+            }
+            await updateLibrary()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func updateLibrary() async {
+        await library.refresh()
+        await player.reconcileLibrary()
     }
 }

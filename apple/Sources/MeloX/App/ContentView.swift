@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var playerPresentation: PlayerPresentation?
     @State private var pendingMusicRoute: MusicRoute?
     @State private var isSearchKeyboardAccessorySuppressed = false
+    @State private var collectionDetailsByTab = [AppTab: Set<UUID>]()
     @Namespace private var playerTransitionNamespace
     @Namespace private var musicNavigationNamespace
 
@@ -101,15 +102,17 @@ struct ContentView: View {
 
     @ViewBuilder
     private var playerAwareTabView: some View {
-        if player.currentSong != nil {
-            if #available(iOS 26.1, *) {
-                tabs.tabViewBottomAccessory(isEnabled: !shouldHideMiniPlayer) { miniPlayer }
-            } else if #available(iOS 26, *) {
-                tabs.tabViewBottomAccessory {
-                    if !shouldHideMiniPlayer { miniPlayer }
+        if #available(iOS 26.1, *) {
+            tabs.tabViewBottomAccessory(
+                isEnabled: player.currentSong != nil && !shouldHideMiniPlayer
+            ) {
+                miniPlayer
+            }
+        } else if #available(iOS 26, *) {
+            tabs.tabViewBottomAccessory {
+                if player.currentSong != nil && !shouldHideMiniPlayer {
+                    miniPlayer
                 }
-            } else {
-                tabs
             }
         } else {
             tabs
@@ -142,6 +145,7 @@ struct ContentView: View {
     private var shouldHideMiniPlayer: Bool {
         selectedTab == .settings
             || (selectedTab == .search && isSearchKeyboardAccessorySuppressed)
+            || !(collectionDetailsByTab[selectedTab]?.isEmpty ?? true)
     }
 
     private var sidebarHomeTabs: [AppTab] {
@@ -224,6 +228,15 @@ struct ContentView: View {
             tabRoot(for: tab)
                 .musicDestinations(in: musicNavigationNamespace)
         }
+        .environment(\.setMusicCollectionDetailPresented, SetMusicCollectionDetailPresentedAction { id, isPresented in
+            var detailIDs = collectionDetailsByTab[tab, default: []]
+            if isPresented {
+                detailIDs.insert(id)
+            } else {
+                detailIDs.remove(id)
+            }
+            collectionDetailsByTab[tab] = detailIDs.isEmpty ? nil : detailIDs
+        })
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if #unavailable(iOS 26), player.currentSong != nil, !shouldHideMiniPlayer {
                 miniPlayer

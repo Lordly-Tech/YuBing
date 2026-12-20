@@ -9,7 +9,7 @@ struct NowPlayingProgressControl: View {
     let song: Song
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 0) {
             Slider(
                 value: scrub.binding(for: player, maximum: progressMaximum),
                 in: 0...progressMaximum,
@@ -29,14 +29,13 @@ struct NowPlayingProgressControl: View {
 
             HStack {
                 Text(formatTime(scrub.position(for: player)))
-                Text("−\(formatTime(max(player.duration - scrub.position(for: player), 0)))")
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .overlay(alignment: .center) {
+                Spacer(minLength: 8)
                 if player.isAutoMixTransitioning {
                     NowPlayingAutoMixStatus()
                         .animation(.smooth(duration: 0.25), value: player.isAutoMixTransitioning)
                 }
+                Spacer(minLength: 8)
+                Text("−\(formatTime(max(player.duration - scrub.position(for: player), 0)))")
             }
             .font(.caption2.monospacedDigit())
             .foregroundStyle(.white.opacity(0.5))
@@ -46,7 +45,7 @@ struct NowPlayingProgressControl: View {
                     .frame(maxWidth: .infinity, alignment: .center)
             }
         }
-        .frame(height: 64)
+        .frame(height: NowPlayingBottomControls.progressHeight)
     }
 
     private var progressMaximum: TimeInterval {
@@ -286,7 +285,11 @@ struct NowPlayingTransportControls: View {
                 .accessibilityAddTraits(player.repeatMode == .off ? [] : .isSelected)
             }
         }
-        .frame(height: isTablet ? 52 : 82)
+        .frame(
+            height: isTablet
+                ? 52
+                : NowPlayingBottomControls.transportHeight
+        )
     }
 }
 
@@ -415,7 +418,7 @@ struct NowPlayingPageSelector: View {
         }
         .padding(.horizontal, 32)
         .foregroundStyle(.white.opacity(0.72))
-        .frame(height: 50)
+        .frame(height: NowPlayingBottomControls.pageSelectorHeight)
     }
 
     private func pageButton(

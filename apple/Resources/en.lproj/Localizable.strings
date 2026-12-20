@@ -556,6 +556,7 @@
 "ui.local_music.wifi.received" = "Received %@";
 "ui.local_music.wifi.imported" = "Imported %lld songs";
 "ui.local_music.scan" = "Scan Folder";
+"ui.local_music.watch_sync" = "Sync to Apple Watch";
 "ui.local_music.import_lyrics" = "Import Lyrics…";
 "ui.local_music.import" = "Import Audio Files";
 "ui.local_music.empty" = "Scan a folder to play music in place, or import audio files for an offline copy.";

@@ -36,18 +36,13 @@ struct NowPlayingArtworkPage: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let legacyClearance = legacyProgressSliderClearance
             let artworkSize = max(
                 1,
                 min(
                     proxy.size.width + 16,
-                    max(
-                        170,
-                        proxy.size.height
-                            - NowPlayingBottomControls.coreHeight
-                            - 92
-                            - legacyClearance
-                    )
+                    proxy.size.height
+                        - NowPlayingBottomControls.coreHeight
+                        - 144
                 )
             )
             let displayedArtworkSize =
@@ -151,16 +146,11 @@ struct NowPlayingArtworkPage: View {
                         showsFavoriteButton: false
                     )
                 }
-                .padding(.bottom, legacyClearance)
+                .padding(.bottom, 16)
             }
             .padding(.bottom, NowPlayingBottomControls.coreHeight)
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
-    }
-
-    private var legacyProgressSliderClearance: CGFloat {
-        if #available(iOS 26.0, *) { return 0 }
-        return 12
     }
 
     private func animateArtworkBounce(

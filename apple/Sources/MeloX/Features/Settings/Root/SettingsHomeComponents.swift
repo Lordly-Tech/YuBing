@@ -72,6 +72,9 @@ struct SettingsHomeSectionCard: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(
+            item.route == .storage ? "settings-local-music" : "settings-\(String(describing: item.route))"
+        )
     }
 }
 

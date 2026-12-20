@@ -30,6 +30,10 @@ struct LibraryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if !availablePages.isEmpty {
+                LocalMusicQuickActions(player: player)
+            }
+
             if fixedPage == nil, !availablePages.isEmpty {
                 pagePicker.pickerStyle(.segmented)
                     .accessibilityIdentifier("library-category-picker")
@@ -140,7 +144,12 @@ struct LibraryView: View {
     @ViewBuilder
     private var libraryContent: some View {
         switch section {
-        case .localMusic: LocalMusicView(player: player, lyrics: lyrics, query: searchQuery)
+        case .localMusic:
+            LocalMusicView(
+                player: player,
+                lyrics: lyrics,
+                query: searchQuery
+            )
         case .songs: LibrarySongsView(searchQuery: searchQuery)
         case .playlists: LibraryPlaylistsView(searchQuery: searchQuery)
         case .artists: LibraryArtistsView(searchQuery: searchQuery)

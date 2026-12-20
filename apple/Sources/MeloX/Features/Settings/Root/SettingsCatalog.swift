@@ -37,17 +37,17 @@ struct SettingsCatalogItem {
 enum SettingsCatalog {
     static var sections: [SettingsCatalogSection] {
         [
+            .init(title: L10n.string("ui.settings.catalog.content_storage.section"), items: [
+                .init(route: .storage, title: L10n.string("ui.local_music.title"),
+                      subtitle: L10n.string("ui.offline.settings.local_music"), systemImage: "folder",
+                      keywords: L10n.keywords("ui.settings.catalog.storage.keywords")),
+            ]),
             .init(title: L10n.string("ui.settings.catalog.player.section"), items: [
                 item(.playback, "playback", "play.circle"),
                 item(.playerAppearance, "player_appearance", "paintpalette"),
                 item(.lyrics, "lyrics", "quote.bubble"),
                 item(.floatingLyrics, "floating", "pip"),
                 item(.systemPlayback, "system_lyrics", "waveform"),
-            ]),
-            .init(title: L10n.string("ui.settings.catalog.content_storage.section"), items: [
-                .init(route: .storage, title: L10n.string("ui.local_music.title"),
-                      subtitle: L10n.string("ui.offline.settings.local_music"), systemImage: "folder",
-                      keywords: L10n.keywords("ui.settings.catalog.storage.keywords")),
             ]),
             .init(title: L10n.string("ui.settings.catalog.interface.section"), items: [
                 item(.tabLayout, "tab_layout", "rectangle.bottomthird.inset.filled"),

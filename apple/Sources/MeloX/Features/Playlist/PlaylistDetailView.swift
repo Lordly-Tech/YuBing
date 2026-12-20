@@ -7,6 +7,8 @@ struct PlaylistDetailView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.setMusicCollectionDetailPresented) private var setDetailPresented
+    @State private var detailPresentationID = UUID()
     @State private var assets: ArtworkDetailAssets?
     @State private var searchQuery = ""
     @State private var trackLocator = MusicCollectionTrackLocator()
@@ -48,7 +50,8 @@ struct PlaylistDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text("ui.album.search_prompt"))
         .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbarColorScheme(palette.colorScheme, for: .navigationBar, .tabBar)
+        .toolbarColorScheme(palette.colorScheme, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
         .toolbar {
             if let current = player.currentSong, displayed.tracks.contains(where: { $0.id == current.id }) {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -60,6 +63,8 @@ struct PlaylistDetailView: View {
             }
         }
         .environment(\.colorScheme, palette.colorScheme)
+        .onAppear { setDetailPresented(detailPresentationID, true) }
+        .onDisappear { setDetailPresented(detailPresentationID, false) }
         .task(id: displayed.artworkURL) {
             let loaded = await ArtworkAccentColorProvider.shared.detailAssets(for: displayed.artworkURL,
                 fallbackPrefersDarkAppearance: systemColorScheme == .dark)

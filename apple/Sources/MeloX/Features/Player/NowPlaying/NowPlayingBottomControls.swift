@@ -2,7 +2,21 @@ import SwiftUI
 
 struct NowPlayingBottomControls: View {
     static let utilityHeight: CGFloat = 62
-    static let coreHeight: CGFloat = 279
+    static let progressHeight: CGFloat = 72
+    static let progressToTransportSpacing: CGFloat = 12
+    static let transportHeight: CGFloat = 82
+    static let transportToVolumeSpacing: CGFloat = 20
+    static let volumeHeight: CGFloat = 44
+    static let volumeToPageSpacing: CGFloat = 3
+    static let pageSelectorHeight: CGFloat = 50
+    static let coreHeight =
+        progressHeight
+        + progressToTransportSpacing
+        + transportHeight
+        + transportToVolumeSpacing
+        + volumeHeight
+        + volumeToPageSpacing
+        + pageSelectorHeight
     static let overlayHeight = utilityHeight + coreHeight
 
     @Environment(\.accessibilityReduceMotion)
@@ -38,21 +52,22 @@ struct NowPlayingBottomControls: View {
             }
 
             Color.clear
-                .frame(height: 19)
+                .frame(height: Self.progressToTransportSpacing)
 
             interfaceLayer(.transport) {
                 NowPlayingTransportControls()
             }
 
             Color.clear
-                .frame(height: 31)
+                .frame(height: Self.transportToVolumeSpacing)
 
             interfaceLayer(.volume) {
                 NowPlayingVolumeControl()
             }
+            .frame(height: Self.volumeHeight)
 
             Color.clear
-                .frame(height: 3)
+                .frame(height: Self.volumeToPageSpacing)
 
             interfaceLayer(.pageSelector) {
                 NowPlayingPageSelector(page: $page)

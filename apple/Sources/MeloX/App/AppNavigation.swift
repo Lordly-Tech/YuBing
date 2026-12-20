@@ -147,6 +147,29 @@ extension EnvironmentValues {
     }
 }
 
+struct SetMusicCollectionDetailPresentedAction {
+    private let action: (UUID, Bool) -> Void
+
+    init(action: @escaping (UUID, Bool) -> Void = { _, _ in }) {
+        self.action = action
+    }
+
+    func callAsFunction(_ id: UUID, _ isPresented: Bool) {
+        action(id, isPresented)
+    }
+}
+
+private struct SetMusicCollectionDetailPresentedActionKey: EnvironmentKey {
+    static let defaultValue = SetMusicCollectionDetailPresentedAction()
+}
+
+extension EnvironmentValues {
+    var setMusicCollectionDetailPresented: SetMusicCollectionDetailPresentedAction {
+        get { self[SetMusicCollectionDetailPresentedActionKey.self] }
+        set { self[SetMusicCollectionDetailPresentedActionKey.self] = newValue }
+    }
+}
+
 struct SetTabViewBottomAccessorySuppressedAction {
     private let action: (Bool) -> Void
 
