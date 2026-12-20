@@ -85,6 +85,7 @@ targets:
         PROVISIONING_PROFILE_SPECIFIER: $(WATCH_APP_PROFILE_NAME)
         GENERATE_INFOPLIST_FILE: true
     info:
+      path: Config/YuBingWatch-Info.plist
       properties:
         UIBackgroundModes:
           - audio
