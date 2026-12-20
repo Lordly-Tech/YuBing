@@ -68,11 +68,12 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Recently Added"].waitForExistence(timeout: 20))
         capture(app, name: "Local music home")
         let recentAmber = app.buttons.matching(
-            identifier: NSPredicate(
-                format: "identifier BEGINSWITH %@",
-                "home-recently-added-song-"
+            NSPredicate(
+                format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                "home-recently-added-song-",
+                "Amber"
             )
-        ).matching(NSPredicate(format: "label CONTAINS %@", "Amber")).firstMatch
+        ).firstMatch
         XCTAssertTrue(recentAmber.waitForExistence(timeout: 10))
         recentAmber.tap()
         XCTAssertTrue(app.staticTexts["Fixture Album"].waitForExistence(timeout: 10))

@@ -165,6 +165,12 @@ nonisolated struct LocalLyricsDocument: Codable {
                 }
             } else {
                 original.append(line)
+                if line.range(
+                    of: #"^\s*\[offset\s*:\s*[-+]?\d+\s*\]\s*$"#,
+                    options: .regularExpression
+                ) != nil {
+                    translation.append(line)
+                }
             }
         }
         return (original.joined(separator: "\n"), translation.joined(separator: "\n"))

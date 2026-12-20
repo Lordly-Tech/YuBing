@@ -122,6 +122,7 @@ final class MusicCoreTests: XCTestCase {
              "Unpaired ending", "Third original line"]
         )
         XCTAssertEqual(resolved.lines.first?.time ?? -1, 0.35, accuracy: 0.001)
+        XCTAssertEqual(resolved.lines.first?.translation, "第一句翻译")
         XCTAssertEqual(resolved.lines.first { $0.text == "Second original line" }?.translation,
                        "第二句翻译")
     }
