@@ -29,28 +29,24 @@ struct NowPlayingProgressControl: View {
 
             HStack {
                 Text(formatTime(scrub.position(for: player)))
-
-                Spacer()
-
                 Text("−\(formatTime(max(player.duration - scrub.position(for: player), 0)))")
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .overlay {
-                Group {
-                    if player.isAutoMixTransitioning {
-                        NowPlayingAutoMixStatus()
-                    } else {
-                        NowPlayingFormatBadge()
-                    }
+            .overlay(alignment: .center) {
+                if player.isAutoMixTransitioning {
+                    NowPlayingAutoMixStatus()
+                        .animation(.smooth(duration: 0.25), value: player.isAutoMixTransitioning)
                 }
-                .animation(
-                    .smooth(duration: 0.25),
-                    value: player.isAutoMixTransitioning
-                )
             }
             .font(.caption2.monospacedDigit())
             .foregroundStyle(.white.opacity(0.5))
+            if !player.isAutoMixTransitioning {
+                NowPlayingFormatBadge()
+                    .font(.system(size: 10))
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
         }
-        .frame(height: 52)
+        .frame(height: 64)
     }
 
     private var progressMaximum: TimeInterval {
@@ -136,19 +132,20 @@ private struct NowPlayingFormatBadge: View {
 
     var body: some View {
         if let format = player.currentAudioFormat {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 Label(format.uppercased(), systemImage: "waveform")
                 if let info = player.currentAudioInfo, info.isHiRes {
                     HiResAudioBadge(compact: true)
                     if !info.specificationText.isEmpty {
                         Text(info.specificationText)
+                            .lineLimit(1)
                             .foregroundStyle(.white.opacity(0.68))
                     }
                 }
             }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background(.white.opacity(0.12), in: .rect(cornerRadius: 7))
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
+            .background(.white.opacity(0.10), in: .rect(cornerRadius: 6))
             .accessibilityElement(children: .combine)
             .accessibilityLabel("ui.offline.audio_format")
             .accessibilityValue(

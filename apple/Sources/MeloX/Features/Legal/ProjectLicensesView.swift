@@ -5,9 +5,9 @@ struct ProjectLicensesView: View {
         Form {
             Section("ui.legal.section.licenses") {
                 licenseLink(
-                    title: "MeloX / 鱼饼",
+                    title: "鱼饼",
                     license: L10n.string("ui.legal.license.gnu_gpl_v3"),
-                    document: .melox
+                    document: .gpl
                 )
                 licenseLink(
                     title: "AudioStreaming 1.2.8",
@@ -16,7 +16,7 @@ struct ProjectLicensesView: View {
                 )
                 licenseLink(
                     title: "FFmpeg 8.1.4",
-                    license: L10n.string("ui.legal.license.lgpl_v2_1"),
+                    license: L10n.string("ui.legal.license.gpl_v2_plus"),
                     document: .ffmpeg
                 )
                 licenseLink(
@@ -27,16 +27,6 @@ struct ProjectLicensesView: View {
             }
 
             Section {
-                projectLink(
-                    name: "youshen2/MeloX",
-                    contribution: L10n.string(
-                        "ui.legal.reference.melox"
-                    ),
-                    url: URL(
-                        string:
-                            "https://github.com/youshen2/MeloX/tree/0b5ee73a9d0adfc4e35620059c90db033efa0460"
-                    )!
-                )
                 projectLink(
                     name: "dimitris-c/AudioStreaming",
                     contribution: L10n.string(
@@ -136,7 +126,7 @@ struct ProjectLicensesView: View {
 }
 
 enum LegalDocument: String, Identifiable {
-    case melox
+    case gpl
     case audioStreaming
     case ffmpeg
     case beatNet
@@ -145,8 +135,8 @@ enum LegalDocument: String, Identifiable {
 
     var title: String {
         switch self {
-        case .melox:
-            L10n.string("ui.legal.document.melox.title")
+        case .gpl:
+            L10n.string("ui.legal.document.gpl.title")
         case .audioStreaming:
             L10n.string("ui.legal.document.audio_streaming.title")
         case .ffmpeg:
@@ -158,9 +148,9 @@ enum LegalDocument: String, Identifiable {
 
     var text: String {
         switch self {
-        case .melox:
+        case .gpl:
             Self.bundledText(named: "GPL-3.0", extension: "txt")
-                ?? L10n.string("ui.legal.document.melox.fallback")
+                ?? L10n.string("ui.legal.document.gpl.fallback")
         case .audioStreaming:
             Self.bundledText(
                 named: "AudioStreaming-LICENSE",
@@ -169,8 +159,13 @@ enum LegalDocument: String, Identifiable {
                 "ui.legal.document.audio_streaming.fallback"
             )
         case .ffmpeg:
-            Self.bundledText(named: "FFmpeg-LGPL", extension: "txt")
-                ?? L10n.string("ui.legal.document.ffmpeg.fallback")
+            let text = [
+                Self.bundledText(named: "FFmpeg-GPLv2", extension: "txt"),
+                Self.bundledText(named: "FFmpeg-LGPL", extension: "txt"),
+            ]
+            .compactMap { $0 }
+            .joined(separator: "\n\n")
+            text.isEmpty ? L10n.string("ui.legal.document.ffmpeg.fallback") : text
         case .beatNet:
             Self.bundledText(
                 named: "BeatNet-NOTICE",
@@ -181,11 +176,8 @@ enum LegalDocument: String, Identifiable {
 
     var sourceURL: URL? {
         switch self {
-        case .melox:
-            URL(
-                string:
-                    "https://github.com/youshen2/MeloX/blob/0b5ee73a9d0adfc4e35620059c90db033efa0460/LICENSE"
-            )
+        case .gpl:
+            URL(string: "https://github.com/Lordly-Tech/YuBing/blob/main/LICENSE")
         case .audioStreaming:
             URL(
                 string:

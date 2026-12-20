@@ -217,6 +217,8 @@ struct ContentView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .toolbarBackground(.visible, for: .tabBar)
+        .toolbarColorScheme(settings.appearance.preferredColorScheme, for: .tabBar)
     }
 
     private func tabNavigationStack(for tab: AppTab) -> some View {

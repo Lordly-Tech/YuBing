@@ -1,6 +1,7 @@
 # 第三方许可与移植说明
 
-鱼饼以 [GNU GPL v3](LICENSE) 发布。应用内随附 GPL-3.0 全文、AudioStreaming 的 MIT 许可及 BeatNet 模型声明。
+鱼饼以 [GNU GPL v3](LICENSE) 发布。应用内随附 GPL-3.0、FFmpeg GPLv2、FFmpeg LGPL 2.1、
+AudioStreaming MIT 许可证全文及 BeatNet 模型声明。
 
 ## MeloX
 
@@ -32,9 +33,10 @@
 ## FFmpeg
 
 离线格式探测和按需转码使用 FFmpeg 8.1.4。构建脚本从 FFmpeg 官方发布站获取源码，
-并验证 SHA-256 后为 iOS 和 iOS Simulator 静态构建所需的解码器。随包提供
-`apple/Resources/FFmpeg-LGPL.txt` 中的 LGPL 2.1 全文。构建配置启用了 GPL 许可
-的解码器，因此组合应用依照本仓库的 GPLv3 许可发布。
+并验证 SHA-256 后为 iOS 和 iOS Simulator 静态构建所需的解码器。构建配置启用了
+GPL 解码器。FFmpeg 源码中的 `COPYING.GPLv2` 和 `COPYING.LGPLv2.1` 全文分别随包
+提供为 `apple/Resources/FFmpeg-GPLv2.txt` 和 `apple/Resources/FFmpeg-LGPL.txt`。
+鱼饼本身依照本仓库的 GPLv3 许可发布。
 
 ## BeatNet
 

@@ -62,11 +62,18 @@ nonisolated struct LocalLyricsDocument: Codable {
             guard !lines.isEmpty else { throw LocalLyricsError.unavailable }
             return LocalResolvedLyrics(lines: lines, plainText: nil)
         }
-        let isYRC = format == .yrc || content.range(of: #"(?m)^\[\d+,\d+\]"#, options: .regularExpression) != nil
+        let inlineLyrics = format == nil ? Self.separatingInlineTranslation(content) : nil
+        let source = inlineLyrics?.original ?? content
+        let separateTranslation = translation?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let translationSource = separateTranslation.flatMap {
+            $0.isEmpty ? nil : $0
+        } ?? (inlineLyrics?.translation ?? "")
+        let isYRC = format == .yrc || source.range(of: #"(?m)^\[\d+,\d+\]"#, options: .regularExpression) != nil
         let parsedLines = LyricParser.parse(
-            yrc: isYRC ? content : "",
-            lrc: isYRC ? "" : LocalLibraryLRC.applyingOffset(to: content),
-            translatedLRC: LocalLibraryLRC.applyingOffset(to: translation ?? ""),
+            yrc: isYRC ? source : "",
+            lrc: isYRC ? "" : LocalLibraryLRC.applyingOffset(to: source),
+            translatedLRC: LocalLibraryLRC.applyingOffset(to: translationSource),
             romanizedLRC: LocalLibraryLRC.applyingOffset(to: romanization ?? "")
         )
         let lines = isYRC || content.range(of: #"<\d+:\d+"#, options: .regularExpression) != nil
@@ -78,9 +85,98 @@ nonisolated struct LocalLyricsDocument: Codable {
         if !lines.isEmpty {
             return LocalResolvedLyrics(lines: lines.map(LocalLibraryLRC.resolvingEnhancedTiming), plainText: nil)
         }
-        let plainText = LocalLibraryLRC.plainText(content)
+        let plainText = LocalLibraryLRC.plainText(source)
         guard !plainText.isEmpty else { throw LocalLyricsError.unavailable }
         return LocalResolvedLyrics(lines: [], plainText: plainText)
+    }
+
+    private static func separatingInlineTranslation(
+        _ source: String
+    ) -> (original: String, translation: String)? {
+        struct TimedLine {
+            let lineIndex: Int
+            let time: TimeInterval
+            let timestamp: String
+            let text: String
+        }
+        guard let expression = try? NSRegularExpression(
+            pattern: #"^\s*(\[(\d{1,3})[:.](\d{1,2}(?:[:.]\d{1,3})?)\])\s*(.*)$"#
+        ) else { return nil }
+        let lines = source.components(separatedBy: .newlines)
+        let timed = lines.enumerated().compactMap { lineIndex, line -> TimedLine? in
+            let range = NSRange(line.startIndex..., in: line)
+            guard let match = expression.firstMatch(in: line, range: range),
+                  let timestampRange = Range(match.range(at: 1), in: line),
+                  let minuteRange = Range(match.range(at: 2), in: line),
+                  let secondRange = Range(match.range(at: 3), in: line),
+                  let textRange = Range(match.range(at: 4), in: line),
+                  let minutes = Double(String(line[minuteRange])),
+                  let seconds = Double(
+                    String(line[secondRange])
+                        .replacingOccurrences(of: ":", with: ".")
+                  ) else { return nil }
+            return TimedLine(
+                lineIndex: lineIndex,
+                time: minutes * 60 + seconds,
+                timestamp: String(line[timestampRange]),
+                text: String(line[textRange]).trimmingCharacters(in: .whitespaces)
+            )
+        }
+        guard timed.count >= 6 else { return nil }
+
+        var pairedLineIndices = Set<Int>()
+        var translationByLineIndex: [Int: String] = [:]
+        var cursor = 0
+        while cursor + 1 < timed.count {
+            let first = timed[cursor]
+            let second = timed[cursor + 1]
+            if abs(first.time - second.time) < 0.001,
+               !first.text.isEmpty,
+               !second.text.isEmpty,
+               hasCJK(first.text) != hasCJK(second.text) {
+                let translation = hasCJK(first.text) ? first : second
+                pairedLineIndices.insert(first.lineIndex)
+                pairedLineIndices.insert(second.lineIndex)
+                translationByLineIndex[translation.lineIndex] = translation.text
+                cursor += 2
+            } else {
+                cursor += 1
+            }
+        }
+        let pairCount = translationByLineIndex.count
+        guard pairCount >= 3,
+              Double(pairCount) / Double(max(timed.count / 2, 1)) >= 0.6 else {
+            return nil
+        }
+
+        var original: [String] = []
+        var translation: [String] = []
+        for (lineIndex, line) in lines.enumerated() {
+            if pairedLineIndices.contains(lineIndex) {
+                if let translatedText = translationByLineIndex[lineIndex],
+                   let match = expression.firstMatch(
+                    in: line,
+                    range: NSRange(line.startIndex..., in: line)
+                   ),
+                   let timestampRange = Range(match.range(at: 1), in: line) {
+                    translation.append(
+                        "\(line[timestampRange])\(translatedText)"
+                    )
+                }
+            } else {
+                original.append(line)
+            }
+        }
+        return (original.joined(separator: "\n"), translation.joined(separator: "\n"))
+    }
+
+    private static func hasCJK(_ text: String) -> Bool {
+        text.unicodeScalars.contains {
+            (0x3400...0x9FFF).contains(Int($0.value))
+                || (0xF900...0xFAFF).contains(Int($0.value))
+                || (0x3040...0x30FF).contains(Int($0.value))
+                || (0xAC00...0xD7AF).contains(Int($0.value))
+        }
     }
 
     private static func removingLeadingTitleAndMusicCue(

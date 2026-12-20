@@ -5,6 +5,13 @@ struct HomeView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlayerStore.self) private var player
 
+    static func recentlyAddedDestination(for song: Song) -> MusicRoute {
+        if let album = song.album {
+            return .album(album)
+        }
+        return .song(song)
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let layout = MusicShelfLayout(containerWidth: proxy.size.width)
@@ -22,7 +29,12 @@ struct HomeView: View {
                         }
                     }
                     songShelf("ui.navigation.recently_played", songs: library.recentSongs, layout: layout)
-                    songShelf("ui.home.recently_added", songs: library.recentlyAdded, layout: layout)
+                    songShelf(
+                        "ui.home.recently_added",
+                        songs: library.recentlyAdded,
+                        layout: layout,
+                        opensAlbum: true
+                    )
                     if !library.albums.isEmpty {
                         shelf(title: "ui.common.albums", layout: layout) {
                             ForEach(library.albums.prefix(12)) { album in
@@ -59,11 +71,22 @@ struct HomeView: View {
     }
 
     @ViewBuilder
-    private func songShelf(_ title: LocalizedStringKey, songs: [Song], layout: MusicShelfLayout) -> some View {
+    private func songShelf(
+        _ title: LocalizedStringKey,
+        songs: [Song],
+        layout: MusicShelfLayout,
+        opensAlbum: Bool = false
+    ) -> some View {
         if !songs.isEmpty {
             shelf(title: title, layout: layout) {
                 ForEach(songs.prefix(12)) { song in
-                    Button { Task { await player.play(song, in: songs) } } label: {
+                    Button {
+                        if opensAlbum {
+                            openRoute(Self.recentlyAddedDestination(for: song))
+                        } else {
+                            Task { await player.play(song, in: songs) }
+                        }
+                    } label: {
                         MediaCardView(title: song.name, subtitle: song.artistText,
                                       artworkURL: song.album?.artworkURL,
                                       artworkSize: layout.artworkSize(compact: 166))

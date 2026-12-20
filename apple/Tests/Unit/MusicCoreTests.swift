@@ -42,6 +42,88 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertFalse(decoded.isHiRes)
     }
 
+    func testEmbeddedLRCSeparatesPairedEnglishAndChineseLyrics() throws {
+        let lyrics = """
+        [ti:Example Song]
+        [00:00.00]First original line
+        [00:00.00]第一句翻译
+        [00:02.40]Second original line
+        [00:02.40]第二句翻译
+        [00:04.80]Third original line
+        [00:04.80]第三句翻译
+        [00:07.20]Fourth original line
+        [00:07.20]第四句翻译
+        """
+        let resolved = try LocalLyricsDocument(embedded: lyrics).resolve()
+        XCTAssertEqual(resolved.lines.map(\.text), [
+            "First original line",
+            "Second original line",
+            "Third original line",
+            "Fourth original line",
+        ])
+        XCTAssertEqual(
+            resolved.lines.compactMap(\.translation),
+            ["第一句翻译", "第二句翻译", "第三句翻译", "第四句翻译"]
+        )
+    }
+
+    func testInlineTranslationDetectionKeepsSameLanguageHarmony() throws {
+        let lyrics = """
+        [00:00.00]First original line
+        [00:00.00]第一句翻译
+        [00:02.00]Second original line
+        [00:02.00]Second harmony line
+        [00:02.00]第二句翻译
+        [00:04.00]Third original line
+        [00:04.00]第三句翻译
+        [00:06.00]Fourth original line
+        [00:06.00]第四句翻译
+        """
+        let resolved = try LocalLyricsDocument(embedded: lyrics).resolve()
+        XCTAssertTrue(resolved.lines.contains { $0.text == "Second harmony line" })
+        XCTAssertEqual(
+            resolved.lines.first { $0.text == "Second original line" }?.translation,
+            "第二句翻译"
+        )
+    }
+
+    func testSeparateTranslationOverridesInlineTranslationAndUsesOffset() throws {
+        let lyrics = """
+        [offset:1000]
+        [00:00.00]First original line
+        [00:00.00]内嵌翻译一
+        [00:02.00]Second original line
+        [00:02.00]内嵌翻译二
+        [00:04.00]Third original line
+        [00:04.00]内嵌翻译三
+        """
+        let separate = """
+        [offset:1000]
+        [00:00.00]外置翻译一
+        [00:02.00]外置翻译二
+        [00:04.00]外置翻译三
+        """
+        let resolved = try LocalLyricsDocument(
+            embedded: lyrics,
+            translation: separate
+        ).resolve()
+        XCTAssertEqual(resolved.lines.first?.time, 0)
+        XCTAssertEqual(resolved.lines.first?.translation, "外置翻译一")
+    }
+
+    @MainActor
+    func testRecentlyAddedSongOpensItsAlbumWhenAvailable() {
+        let album = Album(id: 42, name: "Example Album")
+        let song = Song(id: 17, name: "Example Track", artists: [], album: album)
+        XCTAssertEqual(HomeView.recentlyAddedDestination(for: song), .album(album))
+
+        let standaloneSong = Song(id: 18, name: "Loose Track", artists: [])
+        XCTAssertEqual(
+            HomeView.recentlyAddedDestination(for: standaloneSong),
+            .song(standaloneSong)
+        )
+    }
+
     func testManagedImportCopiesAndLoadsMatchingLyricSidecar() async throws {
         let root = FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString)

@@ -18,6 +18,7 @@ final class LocalMusicTransferServer {
     private var receivedNames = Set<String>()
     private var importedNames = Set<String>()
     private var isFinishing = false
+    private var activeUploads = 0
 
     init(library: LocalMusicLibrary) {
         self.library = library
@@ -27,7 +28,15 @@ final class LocalMusicTransferServer {
 
     func start() {
         guard listener == nil else { return }
+        guard activeUploads == 0 else {
+            status = TransferError.uploadsStillRunning.localizedDescription
+            return
+        }
         do {
+            receivedNames.removeAll()
+            importedNames.removeAll()
+            importedCount = 0
+            isFinishing = false
             try FileManager.default.createDirectory(at: uploadDirectory, withIntermediateDirectories: true)
             let parameters = NWParameters.tcp
             parameters.requiredInterfaceType = .wifi
@@ -105,6 +114,7 @@ final class LocalMusicTransferServer {
     }
 
     private func receiveUpload(_ connection: NWConnection, request: TransferRequest) async throws {
+        guard !isFinishing else { throw TransferError.importAlreadyRunning }
         guard let name = request.query["name"],
               !name.isEmpty,
               name == URL(fileURLWithPath: name).lastPathComponent,
@@ -134,8 +144,10 @@ final class LocalMusicTransferServer {
             throw TransferError.duplicateFile(name)
         }
         receivedNames.insert(normalizedName)
+        activeUploads += 1
         var completed = false
         defer {
+            activeUploads -= 1
             if !completed {
                 receivedNames.remove(normalizedName)
                 try? FileManager.default.removeItem(at: destination)
@@ -168,6 +180,7 @@ final class LocalMusicTransferServer {
 
     private func finishUploads(_ connection: NWConnection) async throws {
         guard !isFinishing else { throw TransferError.importAlreadyRunning }
+        guard activeUploads == 0 else { throw TransferError.uploadsStillRunning }
         isFinishing = true
         defer { isFinishing = false }
         let files = try FileManager.default.contentsOfDirectory(
@@ -186,7 +199,6 @@ final class LocalMusicTransferServer {
         }
         status = L10n.format("ui.local_music.wifi.imported", importedCount)
         try await respond(connection, status: 200, body: "OK", contentType: "text/plain")
-        try? FileManager.default.removeItem(at: uploadDirectory)
     }
 
     private func readRequest(_ connection: NWConnection) async throws -> TransferRequest {
@@ -319,6 +331,7 @@ private enum TransferError: LocalizedError {
     case invalidFilename, unsupportedFile, invalidLength, insufficientSpace
     case incompleteUpload, headersTooLarge, invalidRequest
     case importAlreadyRunning
+    case uploadsStillRunning
     case duplicateFile(String)
 
     var errorDescription: String? {
@@ -331,6 +344,7 @@ private enum TransferError: LocalizedError {
         case .headersTooLarge: "请求信息过长。"
         case .invalidRequest: "请求格式无效。"
         case .importAlreadyRunning: "正在导入，请稍后重试。"
+        case .uploadsStillRunning: "还有文件正在传输，请等传输完成后再导入。"
         case .duplicateFile(let name): "文件名重复：\(name)"
         }
     }

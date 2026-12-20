@@ -24,49 +24,101 @@ CAMERA_REFERENCES = (
 )
 
 
+def macho_slices(binary):
+    magic = binary[:4]
+    if magic in (bytes.fromhex("cafebabe"), bytes.fromhex("bebafeca"),
+                 bytes.fromhex("cafebabf"), bytes.fromhex("bfbafeca")):
+        little_endian = magic in (bytes.fromhex("bebafeca"), bytes.fromhex("bfbafeca"))
+        endian = "<" if little_endian else ">"
+        is_64 = magic in (bytes.fromhex("cafebabf"), bytes.fromhex("bfbafeca"))
+        count = struct.unpack_from(endian + "I", binary, 4)[0]
+        entry_format = endian + ("IIQQII" if is_64 else "IIIII")
+        entry_size = struct.calcsize(entry_format)
+        if count < 1 or 8 + count * entry_size > len(binary):
+            raise SystemExit("Invalid universal Mach-O architecture table.")
+        slices = []
+        for index in range(count):
+            entry = struct.unpack_from(entry_format, binary, 8 + index * entry_size)
+            cpu, offset, size = entry[0], entry[2], entry[3]
+            if offset > len(binary) or size > len(binary) - offset:
+                raise SystemExit("Universal Mach-O slice is out of bounds.")
+            slices.append((cpu, binary[offset:offset + size]))
+        return slices
+
+    if magic in (bytes.fromhex("cffaedfe"), bytes.fromhex("cefaedfe")):
+        endian = "<"
+    elif magic in (bytes.fromhex("feedfacf"), bytes.fromhex("feedface")):
+        endian = ">"
+    else:
+        raise SystemExit("Expected a device Mach-O executable.")
+    is_64 = magic in (bytes.fromhex("cffaedfe"), bytes.fromhex("feedfacf"))
+    header_size = 32 if is_64 else 28
+    if len(binary) < header_size:
+        raise SystemExit("Mach-O header is truncated.")
+    cpu = struct.unpack_from(endian + "I", binary, 4)[0]
+    _, file_type, num_commands, command_bytes = struct.unpack_from(
+        endian + "4I", binary, 8
+    )
+    if file_type != 2 or command_bytes > len(binary) - header_size:
+        raise SystemExit("Expected a valid device Mach-O executable.")
+    return [(cpu, binary)]
+
+
+def verify_device_macho(binary, label, platform, minimum, sdk, allowed_cpus):
+    slices = macho_slices(binary)
+    if not slices:
+        raise SystemExit(f"{label} executable has no architecture slices.")
+    for cpu, thin in slices:
+        magic = thin[:4]
+        endian = "<" if magic in (
+            bytes.fromhex("cffaedfe"), bytes.fromhex("cefaedfe")
+        ) else ">"
+        is_64 = magic in (bytes.fromhex("cffaedfe"), bytes.fromhex("feedfacf"))
+        header_size = 32 if is_64 else 28
+        if len(thin) < header_size:
+            raise SystemExit(f"{label} Mach-O header is truncated.")
+        _, _, file_type, num_commands, command_bytes = struct.unpack_from(
+            endian + "5I", thin, 4
+        )
+        actual_cpu = struct.unpack_from(endian + "I", thin, 4)[0]
+        if (cpu != actual_cpu or cpu not in allowed_cpus or file_type != 2
+                or command_bytes > len(thin) - header_size):
+            raise SystemExit(f"Unexpected {label} device architecture or executable type.")
+        offset = header_size
+        found_build_version = False
+        for _ in range(num_commands):
+            if offset + 8 > header_size + command_bytes:
+                raise SystemExit(f"Truncated load commands in {label} executable.")
+            command, size = struct.unpack_from(endian + "II", thin, offset)
+            if size < 8 or offset + size > header_size + command_bytes:
+                raise SystemExit(f"Invalid load command in {label} executable.")
+            if command == 0x32 and size >= 24:
+                actual_platform, actual_minimum, actual_sdk = struct.unpack_from(
+                    endian + "3I", thin, offset + 8
+                )
+                if (actual_platform != platform or actual_minimum != minimum
+                        or actual_sdk >> 8 != sdk):
+                    raise SystemExit(
+                        f"Wrong {label} platform, deployment target or SDK: "
+                        f"{actual_platform}, {actual_minimum:x}, {actual_sdk:x}."
+                    )
+                found_build_version = True
+            offset += size
+        if not found_build_version:
+            raise SystemExit(f"{label} Mach-O slice has no build version command.")
+
+
 def verify_main_macho(binary):
-    # Xcode's iOS device archive is a single arm64 Mach-O slice.
-    if len(binary) < 32 or binary[:4] != bytes.fromhex("cffaedfe"):
-        raise SystemExit("Expected a 64-bit little-endian iOS executable.")
-    cpu, _, file_type, num_commands, command_bytes = struct.unpack_from("<5I", binary, 4)
-    if cpu != 0x0100000C or file_type != 2 or command_bytes > len(binary) - 32:
-        raise SystemExit("Expected an arm64 device executable.")
-    offset = 32
-    for _ in range(num_commands):
-        if offset + 8 > len(binary):
-            break
-        command, size = struct.unpack_from("<II", binary, offset)
-        if size < 8 or offset + size > 32 + command_bytes:
-            break
-        if command == 0x32 and size >= 24:
-            platform, minimum, sdk = struct.unpack_from("<3I", binary, offset + 8)
-            if platform != 2 or minimum != (18 << 16) or sdk >> 8 != ((27 << 8) | 2):
-                raise SystemExit(f"Wrong device platform, Mach-O deployment target or SDK: {platform}, {minimum:x}, {sdk:x}.")
-            return
-        offset += size
-    raise SystemExit("Mach-O slice has no iOS build version command.")
+    verify_device_macho(
+        binary, "iOS", 2, 18 << 16, (27 << 8) | 2, {0x0100000C}
+    )
 
 
 def verify_watch_macho(binary):
-    if len(binary) < 32 or binary[:4] != bytes.fromhex("cffaedfe"):
-        raise SystemExit("Expected a 64-bit little-endian watchOS executable.")
-    cpu, _, file_type, num_commands, command_bytes = struct.unpack_from("<5I", binary, 4)
-    if cpu not in (0x0100000C, 0x0200000C) or file_type != 2 or command_bytes > len(binary) - 32:
-        raise SystemExit("Expected an arm64 or arm64_32 watchOS device executable.")
-    offset = 32
-    for _ in range(num_commands):
-        if offset + 8 > len(binary):
-            break
-        command, size = struct.unpack_from("<II", binary, offset)
-        if size < 8 or offset + size > 32 + command_bytes:
-            break
-        if command == 0x32 and size >= 24:
-            platform, minimum, sdk = struct.unpack_from("<3I", binary, offset + 8)
-            if platform != 4 or minimum != (11 << 16) or sdk >> 8 != ((27 << 8) | 2):
-                raise SystemExit(f"Wrong watchOS platform, deployment target or SDK: {platform}, {minimum:x}, {sdk:x}.")
-            return
-        offset += size
-    raise SystemExit("Watch Mach-O slice has no watchOS build version command.")
+    verify_device_macho(
+        binary, "watchOS", 4, 11 << 16, (27 << 8) | 2,
+        {0x0100000C, 0x0200000C},
+    )
 
 
 def verify_ipa(path, revision=None):
@@ -82,7 +134,11 @@ def verify_ipa(path, revision=None):
             raise SystemExit("The exported archive does not target both iPhone and iPad with the existing app ID.")
         if revision and info.get("YuBingSourceRevision") != revision:
             raise SystemExit("The IPA does not identify the exact public source revision.")
-        for name in ("GPL-3.0.txt", "ThirdPartyNotices.md", "AudioStreaming-LICENSE.txt", "BeatNet-NOTICE.md"):
+        for name in (
+            "GPL-3.0.txt", "FFmpeg-GPLv2.txt", "FFmpeg-LGPL.txt",
+            "ThirdPartyNotices.md", "AudioStreaming-LICENSE.txt",
+            "BeatNet-NOTICE.md",
+        ):
             if str(APP / name) not in ipa.namelist() or not ipa.getinfo(str(APP / name)).file_size:
                 raise SystemExit(f"The release archive is missing {name}.")
         model = str(APP / "BeatNetBDA.mlmodelc") + "/"
@@ -109,10 +165,11 @@ def verify_ipa(path, revision=None):
                     raise SystemExit(f"Unexpected nested application in {member.filename}.")
                 watch_path = APP / "Watch" / app_parts[0]
                 watch_info_path = watch_path / "Info.plist"
-                watch_info = watch_apps.setdefault(
-                    str(watch_path),
-                    plistlib.loads(ipa.read(str(watch_info_path))),
-                )
+                if str(watch_path) not in watch_apps:
+                    watch_apps[str(watch_path)] = plistlib.loads(
+                        ipa.read(str(watch_info_path))
+                    )
+                watch_info = watch_apps[str(watch_path)]
                 if watch_info.get("CFBundleIdentifier") != "top.lordly.yubing.watchkitapp":
                     raise SystemExit("The embedded watch app has an unexpected bundle ID.")
                 if watch_info.get("WKCompanionAppBundleIdentifier") != "top.lordly.yubing":
@@ -138,9 +195,12 @@ def verify_ipa(path, revision=None):
                 if app_parts and member.filename == str(watch_path / watch_info["CFBundleExecutable"]):
                     found_watch_binaries.add(str(watch_path))
                     verify_watch_macho(binary)
-            for marker in CAMERA_REFERENCES:
-                if marker in binary:
-                    raise SystemExit(f"Camera reference {marker.rstrip(bytes(1)).decode()} in {member.filename}.")
+                for marker in CAMERA_REFERENCES:
+                    if marker in binary:
+                        raise SystemExit(
+                            f"Camera reference {marker.rstrip(bytes(1)).decode()} "
+                            f"in {member.filename}."
+                        )
         if not found_main_binary:
             raise SystemExit(f"Main Mach-O executable not found at {main_binary}.")
         if len(watch_apps) != 1:
