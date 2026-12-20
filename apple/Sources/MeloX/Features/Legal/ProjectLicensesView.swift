@@ -159,19 +159,23 @@ enum LegalDocument: String, Identifiable {
                 "ui.legal.document.audio_streaming.fallback"
             )
         case .ffmpeg:
-            let text = [
-                Self.bundledText(named: "FFmpeg-GPLv2", extension: "txt"),
-                Self.bundledText(named: "FFmpeg-LGPL", extension: "txt"),
-            ]
-            .compactMap { $0 }
-            .joined(separator: "\n\n")
-            text.isEmpty ? L10n.string("ui.legal.document.ffmpeg.fallback") : text
+            Self.ffmpegText
         case .beatNet:
             Self.bundledText(
                 named: "BeatNet-NOTICE",
                 extension: "md"
             ) ?? L10n.string("ui.legal.document.beatnet.fallback")
         }
+    }
+
+    private static var ffmpegText: String {
+        let text = [
+            bundledText(named: "FFmpeg-GPLv2", extension: "txt"),
+            bundledText(named: "FFmpeg-LGPL", extension: "txt"),
+        ]
+        .compactMap { $0 }
+        .joined(separator: "\n\n")
+        return text.isEmpty ? L10n.string("ui.legal.document.ffmpeg.fallback") : text
     }
 
     var sourceURL: URL? {
