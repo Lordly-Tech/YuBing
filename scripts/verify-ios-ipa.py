@@ -64,11 +64,16 @@ def macho_slices(binary):
     return [(cpu, binary)]
 
 
-def verify_device_macho(binary, label, platform, minimum, sdk, allowed_cpus):
+def verify_device_macho(
+    binary, label, platform, minimum, sdk, allowed_cpus,
+    minimum_by_cpu=None, required_cpus=None,
+):
     slices = macho_slices(binary)
     if not slices:
         raise SystemExit(f"{label} executable has no architecture slices.")
+    found_cpus = set()
     for cpu, thin in slices:
+        found_cpus.add(cpu)
         magic = thin[:4]
         endian = "<" if magic in (
             bytes.fromhex("cffaedfe"), bytes.fromhex("cefaedfe")
@@ -96,16 +101,25 @@ def verify_device_macho(binary, label, platform, minimum, sdk, allowed_cpus):
                 actual_platform, actual_minimum, actual_sdk = struct.unpack_from(
                     endian + "3I", thin, offset + 8
                 )
-                if (actual_platform != platform or actual_minimum != minimum
+                expected_minimum = (
+                    minimum_by_cpu.get(cpu, minimum)
+                    if minimum_by_cpu is not None else minimum
+                )
+                if (actual_platform != platform or actual_minimum != expected_minimum
                         or actual_sdk >> 8 != sdk):
                     raise SystemExit(
                         f"Wrong {label} platform, deployment target or SDK: "
-                        f"{actual_platform}, {actual_minimum:x}, {actual_sdk:x}."
+                        f"CPU {cpu:x}, platform {actual_platform}, "
+                        f"minimum {actual_minimum:x} (expected {expected_minimum:x}), "
+                        f"SDK {actual_sdk:x}."
                     )
                 found_build_version = True
             offset += size
         if not found_build_version:
             raise SystemExit(f"{label} Mach-O slice has no build version command.")
+    if required_cpus is not None and not required_cpus.issubset(found_cpus):
+        missing = ", ".join(f"{cpu:x}" for cpu in sorted(required_cpus - found_cpus))
+        raise SystemExit(f"{label} executable is missing required CPU slices: {missing}.")
 
 
 def verify_main_macho(binary):
@@ -118,6 +132,13 @@ def verify_watch_macho(binary):
     verify_device_macho(
         binary, "watchOS", 4, 11 << 16, (27 << 8) | 2,
         {0x0100000C, 0x0200000C},
+        minimum_by_cpu={
+            # arm64_32 is used by watches running watchOS 11 through 25.
+            0x0200000C: 11 << 16,
+            # The arm64 watch architecture was introduced with watchOS 26.
+            0x0100000C: 26 << 16,
+        },
+        required_cpus={0x0200000C},
     )
 
 
