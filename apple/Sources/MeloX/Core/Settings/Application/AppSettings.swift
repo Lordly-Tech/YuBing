@@ -15,6 +15,7 @@ final class AppSettings {
     static let defaultPlayerBackgroundBeatEffectsEnabled = false
     static let defaultBeatNetDebugEnabled = false
     static let defaultAlwaysMixesWithOtherApps = false
+    static let defaultDoPOutputEnabled = false
     static let defaultSystemNowPlayingLyricsEnabled = true
     static let defaultSystemFavoriteCommandEnabled = true
     static let defaultLockScreenFullScreenArtworkEnabled = false
@@ -24,8 +25,8 @@ final class AppSettings {
     static var defaultSystemNowPlayingLyricsSubtitleFormat: String {
         L10n.format(
             "ui.lyrics.format.default.title_artist",
-            L10n.string("ui.lyrics.format.token.title"),
-            L10n.string("ui.lyrics.format.token.artist")
+            L10n.string("ui.lyrics.format.token.artist"),
+            L10n.string("ui.lyrics.format.token.title")
         )
     }
     static let defaultAppleMusicLyricsInterfaceAutoHideDelay = 5.0
@@ -98,6 +99,7 @@ final class AppSettings {
             "systemNowPlayingLyricsTitleFormat"
         static let systemNowPlayingLyricsSubtitleFormat =
             "systemNowPlayingLyricsSubtitleFormat"
+        static let doPOutputEnabled = "doPOutputEnabled"
         static let appLanguage = AppLanguage.storageKey
         static let showsCollectionTrackArtwork = "showsCollectionTrackArtwork"
         static let searchSuggestionsEnabled = "searchSuggestionsEnabled"
@@ -260,6 +262,10 @@ final class AppSettings {
                 forKey: Key.systemNowPlayingLyricsSubtitleFormat
             )
         }
+    }
+
+    var doPOutputEnabled: Bool {
+        didSet { defaults.set(doPOutputEnabled, forKey: Key.doPOutputEnabled) }
     }
 
     var showsCollectionTrackArtwork: Bool {
@@ -966,6 +972,25 @@ final class AppSettings {
         )
             ?? defaults.string(forKey: "dynamicIslandLyricsSubtitleFormat")
             ?? Self.defaultSystemNowPlayingLyricsSubtitleFormat
+        let savedSubtitleFormat = defaults.string(
+            forKey: Key.systemNowPlayingLyricsSubtitleFormat
+        ) ?? defaults.string(forKey: "dynamicIslandLyricsSubtitleFormat")
+        let oldDefaultSubtitleFormats: Set<String> = [
+            "{歌名} · {作者}",
+            "{Title} · {Artist}"
+        ]
+        if let savedSubtitleFormat,
+           oldDefaultSubtitleFormats.contains(savedSubtitleFormat) {
+            let migratedSubtitleFormat =
+                Self.defaultSystemNowPlayingLyricsSubtitleFormat
+            systemNowPlayingLyricsSubtitleFormat = migratedSubtitleFormat
+            defaults.set(
+                migratedSubtitleFormat,
+                forKey: Key.systemNowPlayingLyricsSubtitleFormat
+            )
+        }
+        doPOutputEnabled = defaults.object(forKey: Key.doPOutputEnabled) as? Bool
+            ?? Self.defaultDoPOutputEnabled
         appearance = AppAppearance(
             rawValue: defaults.string(forKey: Key.appearance) ?? ""
         ) ?? .system
@@ -1395,6 +1420,7 @@ final class AppSettings {
     }
 
     func resetPlayerSettings() {
+        doPOutputEnabled = Self.defaultDoPOutputEnabled
         systemFavoriteCommandEnabled = Self.defaultSystemFavoriteCommandEnabled
         lockScreenFullScreenArtworkEnabled =
             Self.defaultLockScreenFullScreenArtworkEnabled

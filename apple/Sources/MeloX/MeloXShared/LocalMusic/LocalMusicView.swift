@@ -8,7 +8,10 @@ struct LocalMusicView: View {
 
         var types: [UTType] {
             switch self {
-            case .audio: [.audio]
+            case .audio:
+                [UTType.audio] + LocalMusicLibrary.audioExtensions.compactMap {
+                    UTType(filenameExtension: $0, conformingTo: .audio)
+                }
             case .folder: [.folder]
             case .lyrics: LocalLyricsDocument.contentTypes
             }

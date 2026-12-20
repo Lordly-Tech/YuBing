@@ -119,7 +119,7 @@
 "ui.lyrics.format.token.lyrics" = "{歌词}";
 "ui.lyrics.format.token.title" = "{歌名}";
 "ui.lyrics.format.token.artist" = "{作者}";
-"ui.lyrics.format.default.title_artist" = "%@ · %@";
+"ui.lyrics.format.default.title_artist" = "%@ - %@";
 "ui.lyrics.accessibility.romanization" = "发音：%@";
 "ui.lyrics.accessibility.translation" = "翻译：%@";
 "ui.settings.lyrics.interlude.precise" = "仅精确时间轴";
@@ -262,6 +262,7 @@
 "ui.legal.license.gnu_gpl_v3" = "GNU GPLv3";
 "ui.legal.license.mit" = "MIT 许可证";
 "ui.legal.license.cc_by" = "CC BY 4.0";
+"ui.legal.license.lgpl_v2_1" = "GNU LGPLv2.1";
 "ui.settings.lyrics.title" = "歌词";
 "ui.settings.lyrics.section.portrait" = "竖屏歌词";
 "ui.settings.lyrics.appearance.title" = "外观与排版";
@@ -408,6 +409,9 @@
 "ui.legal.document.melox.title" = "MeloX 许可证";
 "ui.legal.document.audio_streaming.title" = "AudioStreaming 许可证";
 "ui.legal.document.beatnet.title" = "BeatNet 模型许可";
+"ui.legal.document.ffmpeg.title" = "FFmpeg 许可证";
+"ui.legal.document.ffmpeg.fallback" = "FFmpeg 依照 GNU LGPL 2.1 或更新版本提供。详情请查看项目源码和 FFmpeg 许可页面。";
+"ui.legal.reference.ffmpeg" = "离线音频格式解码和转换";
 "ui.legal.document.melox.fallback" = "MeloX 应用主体以 GNU General Public License version 3 发布。复制、修改或分发时，应保留版权与许可声明，并遵守 GPLv3 的源代码提供及同许可证分发要求。第三方代码和资源的单独许可证仍然有效。";
 "ui.legal.document.audio_streaming.fallback" = "AudioStreaming 以 MIT License 发布。应用随附完整许可证文本。";
 "ui.legal.document.beatnet.fallback" = "MeloX 使用 Mojtaba Heydari 的 BeatNet 通用模型，并将其转换为 Core ML 格式。模型以 Creative Commons Attribution 4.0 International（CC BY 4.0）许可。";
@@ -629,3 +633,7 @@
 "ui.floating_lyrics.play_to_show" = "播放音乐后显示歌词";
 "ui.lyrics.loading_ellipsis" = "正在载入歌词…";
 "ui.lyrics.no_scrolling_lyrics" = "当前歌曲暂无滚动歌词";
+
+"ui.settings.playback.dop.title" = "DSD 外接解码器";
+"ui.settings.playback.dop.enabled" = "DoP 直通";
+"ui.settings.playback.dop.description" = "开启后，DSF、DFF 或 DSD 文件会尝试通过 USB DAC 以 DoP 方式输出。需要兼容的双声道 DSD64、DSD128 或 DSD256 DAC。直通播放不经过均衡器、音量控制和淡入淡出。拔除 DAC 后播放会暂停。";

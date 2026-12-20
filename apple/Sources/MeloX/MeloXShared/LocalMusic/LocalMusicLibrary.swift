@@ -2,6 +2,7 @@ import AVFoundation
 import Foundation
 import CryptoKit
 import UniformTypeIdentifiers
+import YBAudio
 
 nonisolated struct LocalMusicTrack: Codable, Identifiable, Sendable {
     let id: Int
@@ -63,7 +64,7 @@ actor LocalMusicLibrary {
     }
 
     static let legacyFolderID = UUID(uuidString: "9af27081-773a-4a17-9210-4b9e823ea031")!
-    nonisolated static let audioExtensions: Set<String> = ["aac", "aif", "aiff", "aifc", "alac", "caf", "flac", "m4a", "m4b", "mp3", "mp4", "wav", "wave"]
+    nonisolated static let audioExtensions: Set<String> = LocalAudioDecoder.directExtensions.union(LocalAudioDecoder.additionalExtensions)
     nonisolated let legacyRoot: URL
 
     init(root: URL = URL.applicationSupportDirectory.appending(path: "LocalMusic"),
@@ -103,6 +104,8 @@ actor LocalMusicLibrary {
         guard Self.audioExtensions.contains(ext) || UTType(filenameExtension: ext)?.conforms(to: .audio) == true else {
             throw CocoaError(.fileReadUnsupportedScheme)
         }
+        let values = try url.resourceValues(forKeys: [.fileSizeKey])
+        guard (values.fileSize ?? 0) > 0 else { throw CocoaError(.fileReadCorruptFile) }
         let audio = staging.appending(path: "audio").appendingPathExtension(ext)
         var coordinatedError: NSError?
         var copyError: Error?
@@ -115,7 +118,8 @@ actor LocalMusicLibrary {
         Self.copyLyricSidecars(for: url, into: staging, using: manager)
         let track = try await Self.readMetadata(
             at: audio, fallbackTitle: url.deletingPathExtension().lastPathComponent,
-            id: availableID(), location: nil, artworkDirectory: staging
+            id: availableID(), location: nil, artworkDirectory: staging,
+            fileExtension: ext
         )
         try save(track, in: staging)
         try manager.moveItem(at: staging, to: folder(track.id))
@@ -123,10 +127,20 @@ actor LocalMusicLibrary {
     }
 
     nonisolated static func readMetadata(at url: URL, fallbackTitle: String, id: Int,
-                                        location: LocalMusicLocation?, artworkDirectory: URL) async throws -> LocalMusicTrack {
+                                        location: LocalMusicLocation?, artworkDirectory: URL,
+                                        fileExtension: String? = nil) async throws -> LocalMusicTrack {
         let asset = AVURLAsset(url: url)
-        guard try await !asset.loadTracks(withMediaType: .audio).isEmpty else {
-            throw CocoaError(.fileReadCorruptFile)
+        if (try? await asset.loadTracks(withMediaType: .audio).isEmpty) != false {
+            guard let decoded = LocalAudioDecoder.metadata(url) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            return LocalMusicTrack(
+                id: id, title: decoded.title ?? fallbackTitle, artist: decoded.artist,
+                album: decoded.album, durationMS: decoded.duration.isFinite
+                    ? Int(min(max(decoded.duration, 0), 365 * 86_400) * 1_000) : 0,
+                fileExtension: fileExtension ?? url.pathExtension.lowercased(), location: location,
+                addedAt: Date()
+            )
         }
         let metadata = (try? await asset.load(.commonMetadata)) ?? []
         let extraMetadata = (try? await asset.load(.metadata)) ?? []
@@ -173,7 +187,7 @@ actor LocalMusicLibrary {
             id: id, title: nonempty(flac?["TITLE"]) ?? nonempty(title) ?? fallbackTitle,
             artist: nonempty(flac?["ARTIST"]) ?? nonempty(artist), album: nonempty(flac?["ALBUM"]) ?? nonempty(album),
             durationMS: duration.isFinite ? Int(min(max(duration, 0), 365 * 86_400) * 1_000) : 0,
-            fileExtension: extensionName, location: location,
+            fileExtension: fileExtension ?? extensionName, location: location,
             albumArtist: nonempty(flac?["ALBUMARTIST"]) ?? nonempty(flac?["ALBUM ARTIST"]) ?? nonempty(albumArtist),
             trackNumber: ordinal(flac?["TRACKNUMBER"] ?? trackNumber), discNumber: ordinal(flac?["DISCNUMBER"] ?? discNumber),
             artworkName: cachedArtworkName, addedAt: Date()
@@ -213,11 +227,23 @@ actor LocalMusicLibrary {
             guard let url = Self.containedURL(relativePath: location.relativePath, in: access.url) else {
                 throw CocoaError(.fileReadNoPermission)
             }
-            return PlaybackSource(url: url,
-                                  bitrate: nil, format: ext, folderAccess: access)
+            let playbackURL = LocalAudioDecoder.dsdExtensions.contains(ext)
+                ? url
+                : try await LocalAudioDecoder.decodeIfNeeded(url, into: folder(id))
+            return PlaybackSource(url: playbackURL,
+                                  bitrate: nil, format: ext, folderAccess: access,
+                                  doPURL: LocalAudioDecoder.dsdExtensions.contains(ext) ? url : nil)
         }
         let url = directory.appending(path: "audio").appendingPathExtension(ext)
-        return PlaybackSource(url: url, bitrate: nil, format: ext)
+        let playbackURL = LocalAudioDecoder.dsdExtensions.contains(ext)
+            ? url
+            : try await LocalAudioDecoder.decodeIfNeeded(url, into: directory)
+        return PlaybackSource(
+            url: playbackURL,
+            bitrate: nil,
+            format: ext,
+            doPURL: LocalAudioDecoder.dsdExtensions.contains(ext) ? url : nil
+        )
     }
 
     private func readTrack(in directory: URL) throws -> LocalMusicTrack {

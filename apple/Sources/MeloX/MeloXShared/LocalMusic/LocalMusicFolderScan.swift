@@ -80,7 +80,8 @@ extension LocalMusicLibrary {
                 let directory = folder(id)
                 var track = try await Self.readMetadata(
                     at: url, fallbackTitle: url.deletingPathExtension().lastPathComponent,
-                    id: id, location: location, artworkDirectory: directory
+                    id: id, location: location, artworkDirectory: directory,
+                    fileExtension: url.pathExtension.lowercased()
                 )
                 if let existing {
                     track.addedAt = existing.addedAt

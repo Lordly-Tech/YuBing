@@ -23,6 +23,9 @@ settings:
 packages:
   AudioStreaming:
     path: Vendor/AudioStreaming
+  SFBAudioEngine:
+    url: https://github.com/sbooth/SFBAudioEngine
+    revision: 41196de9db8332562be32f9fec216f1760e09407
 
 targets:
   YuBing:
@@ -31,6 +34,12 @@ targets:
     sources:
       - path: Sources
       - path: Resources
+      - path: AudioDecoder
+        excludes: ['**/module.modulemap']
+    preBuildScripts:
+      - name: Build offline audio codecs
+        script: bash "$SRCROOT/../scripts/build-audio.sh" "$PLATFORM_NAME"
+        basedOnDependencyAnalysis: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: top.lordly.yubing
@@ -39,9 +48,16 @@ targets:
         GENERATE_INFOPLIST_FILE: false
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PROVISIONING_PROFILE_SPECIFIER: $(IOS_PROFILE_NAME)
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/AudioDecoder
+        HEADER_SEARCH_PATHS: $(SRCROOT)/.build/audio/$(PLATFORM_NAME)/include
+        LIBRARY_SEARCH_PATHS: $(SRCROOT)/.build/audio/$(PLATFORM_NAME)/lib
+        OTHER_LDFLAGS: $(inherited) -lavformat -lavcodec -lswresample -lavutil -lz -liconv -framework AudioToolbox
     dependencies:
       - package: AudioStreaming
         product: AudioStreaming
+      - package: SFBAudioEngine
+        product: SFBAudioEngine
   YuBingTests:
     type: bundle.unit-test
     platform: iOS
@@ -52,6 +68,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: top.lordly.yubing.tests
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/AudioDecoder
         GENERATE_INFOPLIST_FILE: true
   YuBingUITests:
     type: bundle.ui-testing

@@ -95,6 +95,56 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertEqual(restored.lyricOffsetMS(for: -2), -200)
     }
 
+    @MainActor
+    func testNowPlayingSubtitleDefaultsToArtistDashTitleAndMigratesOldDefaults() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(AppLanguage.simplifiedChinese.rawValue, forKey: AppLanguage.storageKey)
+        defaults.set("{歌名} · {作者}", forKey: "systemNowPlayingLyricsSubtitleFormat")
+
+        let settings = AppSettings(defaults: defaults)
+        XCTAssertEqual(settings.systemNowPlayingLyricsSubtitleFormat, "{作者} - {歌名}")
+        XCTAssertEqual(
+            defaults.string(forKey: "systemNowPlayingLyricsSubtitleFormat"),
+            "{作者} - {歌名}"
+        )
+        let metadata = NowPlayingLyricsFormatter.metadata(
+            songTitle: "长城",
+            songArtist: "BEYOND",
+            currentLyric: "山河在我心",
+            settings: NowPlayingLyricsDisplaySettings(
+                isEnabled: true,
+                titleFormat: "{歌词}",
+                subtitleFormat: settings.systemNowPlayingLyricsSubtitleFormat
+            )
+        )
+        XCTAssertEqual(metadata.subtitle, "BEYOND - 长城")
+    }
+
+    @MainActor
+    func testNowPlayingSubtitleKeepsCustomFormat() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(AppLanguage.english.rawValue, forKey: AppLanguage.storageKey)
+        defaults.set("{Artist} / {Title}", forKey: "systemNowPlayingLyricsSubtitleFormat")
+
+        let settings = AppSettings(defaults: defaults)
+        XCTAssertEqual(settings.systemNowPlayingLyricsSubtitleFormat, "{Artist} / {Title}")
+        let metadata = NowPlayingLyricsFormatter.metadata(
+            songTitle: "The Wall",
+            songArtist: "BEYOND",
+            currentLyric: nil,
+            settings: NowPlayingLyricsDisplaySettings(
+                isEnabled: true,
+                titleFormat: "{Lyrics}",
+                subtitleFormat: settings.systemNowPlayingLyricsSubtitleFormat
+            )
+        )
+        XCTAssertEqual(metadata.subtitle, "BEYOND / The Wall")
+    }
+
     func testClockRatePauseSeekAndInterludeHandoff() throws {
         var clock = PlaybackTimelineClock()
         let anchor = Date(timeIntervalSinceReferenceDate: 100)

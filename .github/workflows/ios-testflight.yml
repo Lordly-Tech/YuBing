@@ -28,13 +28,19 @@ env:
 jobs:
   ios18-smoke:
     runs-on: macos-15
-    timeout-minutes: 38
+    timeout-minutes: 55
     permissions:
       contents: read
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: apple/.build/audio/iphonesimulator
+          key: audio-sim-${{ runner.arch }}-26.3-${{ hashFiles('scripts/build-audio.sh') }}
+      - run: bash scripts/build-audio.sh iphonesimulator
 
       - name: Install XcodeGen and generate project
         run: |
@@ -93,6 +99,12 @@ jobs:
           ios_sdk=$(xcrun --sdk iphoneos --show-sdk-version)
           echo "iOS SDK: $ios_sdk"
           test "$ios_sdk" = 27.2
+
+      - uses: actions/cache@v4
+        with:
+          path: apple/.build/audio/iphoneos
+          key: audio-ios-27.2-${{ hashFiles('scripts/build-audio.sh') }}
+      - run: bash scripts/build-audio.sh iphoneos
 
       - name: Install XcodeGen and generate project
         run: |

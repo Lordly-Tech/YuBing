@@ -1,0 +1,4 @@
+module YBAudio {
+    header "YBAudio.h"
+    export *
+}

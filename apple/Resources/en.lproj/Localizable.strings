@@ -119,7 +119,7 @@
 "ui.lyrics.format.token.lyrics" = "{Lyrics}";
 "ui.lyrics.format.token.title" = "{Title}";
 "ui.lyrics.format.token.artist" = "{Artist}";
-"ui.lyrics.format.default.title_artist" = "%@ · %@";
+"ui.lyrics.format.default.title_artist" = "%@ - %@";
 "ui.lyrics.accessibility.romanization" = "Pronunciation: %@";
 "ui.lyrics.accessibility.translation" = "Translation: %@";
 "ui.settings.lyrics.interlude.precise" = "Precise Timeline Only";
@@ -262,6 +262,7 @@
 "ui.legal.license.gnu_gpl_v3" = "GNU GPLv3";
 "ui.legal.license.mit" = "MIT License";
 "ui.legal.license.cc_by" = "CC BY 4.0";
+"ui.legal.license.lgpl_v2_1" = "GNU LGPLv2.1";
 "ui.settings.lyrics.title" = "Lyrics";
 "ui.settings.lyrics.section.portrait" = "Portrait Lyrics";
 "ui.settings.lyrics.appearance.title" = "Appearance & Layout";
@@ -408,6 +409,9 @@
 "ui.legal.document.melox.title" = "MeloX License";
 "ui.legal.document.audio_streaming.title" = "AudioStreaming License";
 "ui.legal.document.beatnet.title" = "BeatNet Model License";
+"ui.legal.document.ffmpeg.title" = "FFmpeg License";
+"ui.legal.document.ffmpeg.fallback" = "FFmpeg is provided under GNU LGPL version 2.1 or later. See the project source and FFmpeg licensing page for details.";
+"ui.legal.reference.ffmpeg" = "Offline audio format decoding and conversion";
 "ui.legal.document.melox.fallback" = "The MeloX application is released under GNU General Public License version 3. When copying, modifying, or distributing it, retain copyright and license notices and comply with GPLv3 source-code availability and same-license distribution requirements. Separate licenses for third-party code and resources remain in effect.";
 "ui.legal.document.audio_streaming.fallback" = "AudioStreaming is released under the MIT License. The full license text is included with the app.";
 "ui.legal.document.beatnet.fallback" = "MeloX uses Mojtaba Heydari’s BeatNet generic model converted to Core ML. The model is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).";
@@ -629,3 +633,7 @@
 "ui.floating_lyrics.play_to_show" = "Play music to show lyrics";
 "ui.lyrics.loading_ellipsis" = "Loading Lyrics…";
 "ui.lyrics.no_scrolling_lyrics" = "No scrolling lyrics are available for this song";
+
+"ui.settings.playback.dop.title" = "External DSD DAC";
+"ui.settings.playback.dop.enabled" = "DoP passthrough";
+"ui.settings.playback.dop.description" = "When enabled, DSF, DFF, and DSD files are sent to a USB DAC using DoP. Requires a compatible DAC and stereo DSD64, DSD128, or DSD256 audio. Passthrough bypasses the equalizer, volume control, and crossfade. Playback pauses if the DAC is disconnected.";

@@ -29,6 +29,13 @@
 其 MIT 许可证位于 `apple/Vendor/AudioStreaming/LICENSE`，改动和合成测试素材见
 `apple/Vendor/AudioStreaming/NOTICE.md`。
 
+## FFmpeg
+
+离线格式探测和按需转码使用 FFmpeg 8.1.4。构建脚本从 FFmpeg 官方发布站获取源码，
+并验证 SHA-256 后为 iOS 和 iOS Simulator 静态构建所需的解码器。随包提供
+`apple/Resources/FFmpeg-LGPL.txt` 中的 LGPL 2.1 全文。构建配置启用了 GPL 许可
+的解码器，因此组合应用依照本仓库的 GPLv3 许可发布。
+
 ## BeatNet
 
 AutoMix 使用 BeatNet 的通用模型 Core ML 转换版本。模型以 Creative Commons

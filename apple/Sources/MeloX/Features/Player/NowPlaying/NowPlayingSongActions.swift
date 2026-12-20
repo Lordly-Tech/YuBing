@@ -34,6 +34,12 @@ struct NowPlayingSongActions: View {
                 PlaybackSleepTimerSheet()
                     .presentationDetents([.medium])
                     .presentationDragIndicator(.visible)
+            case .equalizer:
+                NavigationStack {
+                    EqualizerSettingsView()
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
 
             }
         }
@@ -86,6 +92,12 @@ struct NowPlayingSongActions: View {
                 importsLyrics = true
             } label: {
                 Label("ui.local_music.import_lyrics", systemImage: "text.quote")
+            }
+
+            Button {
+                presentedSheet = .equalizer
+            } label: {
+                Label("ui.settings.equalizer.title", systemImage: "slider.vertical.3")
             }
 
             Button {
@@ -199,12 +211,14 @@ struct NowPlayingSongActions: View {
 private enum NowPlayingSongSheet: Identifiable {
     case addToPlaylist(Song)
     case sleepTimer
+    case equalizer
     case lyricTiming(Song)
 
     var id: String {
         switch self {
         case .addToPlaylist(let song): "add-to-playlist-\(song.id)"
         case .sleepTimer: "sleep-timer"
+        case .equalizer: "equalizer"
         case .lyricTiming(let song): "lyric-timing-\(song.id)"
         }
     }

@@ -6,19 +6,33 @@ struct PlaybackSource: Equatable, Sendable {
     let bitrate: Int?
     let format: String?
     let folderAccess: LocalMusicFolderAccess?
+    let doPURL: URL?
 
     nonisolated init(
         url: URL,
         bitrate: Int?,
         format: String?,
         headers: [String: String] = [:],
-        folderAccess: LocalMusicFolderAccess? = nil
+        folderAccess: LocalMusicFolderAccess? = nil,
+        doPURL: URL? = nil
     ) {
         self.folderAccess = folderAccess
         self.headers = headers
         self.url = url
         self.bitrate = bitrate
         self.format = format
+        self.doPURL = doPURL
+    }
+
+    func withDoPEnabled(_ enabled: Bool) -> PlaybackSource {
+        PlaybackSource(
+            url: url,
+            bitrate: bitrate,
+            format: format,
+            headers: headers,
+            folderAccess: folderAccess,
+            doPURL: enabled ? doPURL : nil
+        )
     }
 
     var preferredForwardBufferDuration: TimeInterval {

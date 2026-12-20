@@ -15,6 +15,11 @@ struct ProjectLicensesView: View {
                     document: .audioStreaming
                 )
                 licenseLink(
+                    title: "FFmpeg 8.1.4",
+                    license: L10n.string("ui.legal.license.lgpl_v2_1"),
+                    document: .ffmpeg
+                )
+                licenseLink(
                     title: "BeatNet Core ML model",
                     license: L10n.string("ui.legal.license.cc_by"),
                     document: .beatNet
@@ -40,6 +45,15 @@ struct ProjectLicensesView: View {
                     url: URL(
                         string:
                             "https://github.com/dimitris-c/AudioStreaming/tree/4d9bb98aed4c4a3962fb31d4f7bb44c6696610de"
+                    )!
+                )
+                projectLink(
+                    name: "FFmpeg",
+                    contribution: L10n.string(
+                        "ui.legal.reference.ffmpeg"
+                    ),
+                    url: URL(
+                        string: "https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz"
                     )!
                 )
                 projectLink(
@@ -128,6 +142,7 @@ struct ProjectLicensesView: View {
 enum LegalDocument: String, Identifiable {
     case melox
     case audioStreaming
+    case ffmpeg
     case beatNet
 
     var id: String { rawValue }
@@ -138,6 +153,8 @@ enum LegalDocument: String, Identifiable {
             L10n.string("ui.legal.document.melox.title")
         case .audioStreaming:
             L10n.string("ui.legal.document.audio_streaming.title")
+        case .ffmpeg:
+            L10n.string("ui.legal.document.ffmpeg.title")
         case .beatNet:
             L10n.string("ui.legal.document.beatnet.title")
         }
@@ -155,6 +172,9 @@ enum LegalDocument: String, Identifiable {
             ) ?? L10n.string(
                 "ui.legal.document.audio_streaming.fallback"
             )
+        case .ffmpeg:
+            Self.bundledText(named: "FFmpeg-LGPL", extension: "txt")
+                ?? L10n.string("ui.legal.document.ffmpeg.fallback")
         case .beatNet:
             Self.bundledText(
                 named: "BeatNet-NOTICE",
@@ -175,6 +195,8 @@ enum LegalDocument: String, Identifiable {
                 string:
                     "https://github.com/dimitris-c/AudioStreaming/blob/4d9bb98aed4c4a3962fb31d4f7bb44c6696610de/LICENSE"
             )
+        case .ffmpeg:
+            URL(string: "https://ffmpeg.org/legal.html")
         case .beatNet:
             URL(string: "https://creativecommons.org/licenses/by/4.0/")
         }

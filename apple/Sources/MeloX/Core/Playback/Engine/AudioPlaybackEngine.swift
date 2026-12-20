@@ -56,6 +56,10 @@ final class AudioPlaybackEngine {
     private var clockTask: Task<Void, Never>?
     private var notificationObservers: [NSObjectProtocol] = []
     private var wantsPlayback = false
+    #if os(iOS)
+    private let doPPlayer = DoPOutputPlayer()
+    private var isDoPActive = false
+    #endif
     private var pendingSeekTime: TimeInterval?
     private var didReportCurrentItemFailure = false
     private var loadGeneration = 0
@@ -66,8 +70,18 @@ final class AudioPlaybackEngine {
     private var decks: [AudioPlaybackDeck] { autoMixController.decks }
     private var activeDeckIndex: Int { autoMixController.activeDeckIndex }
     private var activeDeck: AudioPlaybackDeck { autoMixController.activeDeck }
-    var hasCurrentItem: Bool { activeDeck.hasCurrentItem }
-    var currentPlaybackTime: TimeInterval? { activeDeck.currentPlaybackTime }
+    var hasCurrentItem: Bool {
+        #if os(iOS)
+        if isDoPActive { return doPPlayer.isReady }
+        #endif
+        return activeDeck.hasCurrentItem
+    }
+    var currentPlaybackTime: TimeInterval? {
+        #if os(iOS)
+        if isDoPActive { return doPPlayer.position }
+        #endif
+        return activeDeck.currentPlaybackTime
+    }
     var expectsPlaybackToContinue: Bool { wantsPlayback }
     var hasPreparedAutoMix: Bool { autoMixController.hasPreparedTransition }
     #if os(iOS)
@@ -87,6 +101,18 @@ final class AudioPlaybackEngine {
         bindDecks()
         bindAutoMixController()
         #if os(iOS)
+        doPPlayer.onStateChanged = { [weak self] in
+            guard let self, self.isDoPActive else { return }
+            self.updateStateFromPlayer()
+        }
+        doPPlayer.onEnded = { [weak self] in
+            guard let self, self.isDoPActive else { return }
+            self.onPlaybackEnded?()
+        }
+        doPPlayer.onFailure = { [weak self] error in
+            guard let self, self.isDoPActive else { return }
+            self.fail(with: AudioPlaybackError.itemFailed(error))
+        }
         installAudioSessionObservers()
         #endif
         clockTask = Task { @MainActor [weak self] in
@@ -97,7 +123,13 @@ final class AudioPlaybackEngine {
                 guard self.state == .playing else { continue }
                 self.publishPlaybackClockSample(origin: .periodic)
                 self.publishDurationIfAvailable()
+                #if os(iOS)
+                if !self.isDoPActive {
+                    self.autoMixController.startIfNeeded(wantsPlayback: self.wantsPlayback)
+                }
+                #else
                 self.autoMixController.startIfNeeded(wantsPlayback: self.wantsPlayback)
+                #endif
             }
         }
     }
@@ -116,6 +148,30 @@ final class AudioPlaybackEngine {
         let target = pendingSeekTime ?? max(startAt, 0)
         pendingSeekTime = nil
         transition(to: .loading)
+        #if os(iOS)
+        let wasDoPActive = isDoPActive
+        if let url = source.doPURL {
+            isDoPActive = true
+            autoMixController.reset()
+            await doPPlayer.clear()
+            guard generation == loadGeneration else { return }
+            do {
+                try await doPPlayer.load(url: url, startAt: target, autoplay: autoplay)
+            } catch {
+                guard generation == loadGeneration else { return }
+                isDoPActive = false
+                fail(with: AudioPlaybackError.itemFailed(error))
+                return
+            }
+            guard generation == loadGeneration else { return }
+            publishDurationIfAvailable()
+            updateStateFromPlayer(clockOrigin: .activeItemChanged)
+            return
+        }
+        if wasDoPActive { await doPPlayer.clear() }
+        guard generation == loadGeneration else { return }
+        isDoPActive = false
+        #endif
         do { try AudioPlaybackSessionConfigurator.activate() }
         catch { fail(with: AudioPlaybackError.audioSession(error)); return }
         _ = await activeDeck.load(source, startAt: target, autoplay: autoplay)
@@ -130,12 +186,25 @@ final class AudioPlaybackEngine {
         pendingSeekTime = nil
         didReportCurrentItemFailure = false
         autoMixController.reset()
+        #if os(iOS)
+        isDoPActive = false
+        Task { @MainActor [doPPlayer] in await doPPlayer.clear() }
+        #endif
         transition(to: .idle)
     }
 
     func play() {
         wantsPlayback = true
         guard hasCurrentItem else { return }
+        #if os(iOS)
+        if isDoPActive {
+            do {
+                try doPPlayer.play()
+                updateStateFromPlayer()
+            } catch { fail(with: AudioPlaybackError.itemFailed(error)) }
+            return
+        }
+        #endif
         do {
             try AudioPlaybackSessionConfigurator.activate()
             activeDeck.play()
@@ -149,6 +218,9 @@ final class AudioPlaybackEngine {
     func resumeInPlace() {
         wantsPlayback = true
         guard hasCurrentItem else { return }
+        #if os(iOS)
+        if isDoPActive { play(); return }
+        #endif
         do {
             try AudioPlaybackSessionConfigurator.activate()
         } catch {
@@ -161,18 +233,50 @@ final class AudioPlaybackEngine {
 
     func pause() {
         wantsPlayback = false
+        #if os(iOS)
+        if isDoPActive {
+            doPPlayer.pause()
+            updateStateFromPlayer()
+            return
+        }
+        #endif
         autoMixController.pauseAll()
         updateStateFromPlayer()
     }
 
     func seek(to seconds: TimeInterval) {
         guard hasCurrentItem else { pendingSeekTime = max(seconds, 0); return }
+        #if os(iOS)
+        if isDoPActive {
+            transition(to: .loading)
+            let shouldPlay = wantsPlayback
+            let generation = loadGeneration
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                do {
+                    try await self.doPPlayer.seek(to: seconds, autoplay: shouldPlay)
+                    guard generation == self.loadGeneration else { return }
+                    self.transition(to: self.doPPlayer.isPlaying ? .playing : .paused)
+                    self.publishPlaybackClockSample(origin: .seekCompleted)
+                } catch {
+                    guard generation == self.loadGeneration else { return }
+                    self.fail(with: AudioPlaybackError.itemFailed(error))
+                }
+            }
+            return
+        }
+        #endif
         cancelAutoMix()
         activeDeck.seek(to: seconds)
         updateStateFromPlayer()
     }
 
-    func setVolume(_ volume: Double) { autoMixController.setVolume(volume) }
+    func setVolume(_ volume: Double) {
+        #if os(iOS)
+        if isDoPActive { return }
+        #endif
+        autoMixController.setVolume(volume)
+    }
     func setEqualizerConfiguration(_ configuration: AudioEqualizerConfiguration) {
         for deck in decks { deck.setEqualizerConfiguration(configuration) }
     }
@@ -184,6 +288,9 @@ final class AudioPlaybackEngine {
     #endif
 
     func prepareAutoMix(_ source: PlaybackSource, identifier: Int, plan: AutoMixTransitionPlan) async {
+        #if os(iOS)
+        guard !isDoPActive, source.doPURL == nil else { return }
+        #endif
         await autoMixController.prepare(source, identifier: identifier, plan: plan)
         autoMixController.startIfNeeded(wantsPlayback: wantsPlayback)
     }
@@ -232,22 +339,43 @@ final class AudioPlaybackEngine {
     }
 
     private func updateStateFromPlayer(clockOrigin: AudioPlaybackClockSample.Origin = .stateChanged) {
+        #if os(iOS)
+        if isDoPActive {
+            transition(to: doPPlayer.isPlaying ? .playing : (doPPlayer.isReady ? .paused : .idle))
+            publishPlaybackClockSample(origin: clockOrigin)
+            return
+        }
+        #endif
         transition(to: activeDeck.state)
         publishPlaybackClockSample(origin: clockOrigin)
     }
     private func publishDurationIfAvailable() {
+        #if os(iOS)
+        if isDoPActive {
+            if doPPlayer.duration > 0 { onDurationChanged?(doPPlayer.duration) }
+            return
+        }
+        #endif
         if let duration = activeDeck.playbackDuration { onDurationChanged?(duration) }
     }
     private func publishPlaybackClockSample(origin: AudioPlaybackClockSample.Origin) {
         guard let seconds = currentPlaybackTime else { return }
+        #if os(iOS)
+        let rate = isDoPActive ? (doPPlayer.isPlaying ? 1.0 : 0.0) : Double(activeDeck.rate)
+        #else
+        let rate = Double(activeDeck.rate)
+        #endif
         onPlaybackClockChanged?(AudioPlaybackClockSample(
-            position: seconds, rate: Double(activeDeck.rate), sampledAt: Date(), origin: origin
+            position: seconds, rate: rate, sampledAt: Date(), origin: origin
         ))
     }
     private func fail(with error: Error) {
         guard !didReportCurrentItemFailure else { return }
         didReportCurrentItemFailure = true
         wantsPlayback = false
+        #if os(iOS)
+        if isDoPActive { doPPlayer.pause() }
+        #endif
         autoMixController.pauseAll()
         publishPlaybackClockSample(origin: .stateChanged)
         onFailure?(error)

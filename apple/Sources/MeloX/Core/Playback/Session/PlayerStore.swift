@@ -506,7 +506,8 @@ final class PlayerStore {
     @discardableResult
     func analyzeCurrentSongBeats() async -> PlaybackBeatTimeline? {
         guard let song = currentSong,
-              let source = currentPlaybackSource else {
+              let source = currentPlaybackSource,
+              source.doPURL == nil else {
             currentBeatTimeline = nil
             beatAnalysisStatus = .idle
             return nil
@@ -589,7 +590,7 @@ final class PlayerStore {
             settings
                 .playerBackgroundBeatEffectsEnabled,
             currentSong != nil,
-            currentPlaybackSource != nil,
+            currentPlaybackSource?.doPURL == nil,
             currentBeatTimeline == nil else {
             return
         }
@@ -749,11 +750,12 @@ final class PlayerStore {
             let source = try await localMusic.source(for: song.id)
             guard generation == loadGeneration, currentSong?.id == song.id else { return }
             isResolvingSource = false
-            currentPlaybackSource = source
+            let playbackSource = source.withDoPEnabled(settings.doPOutputEnabled)
+            currentPlaybackSource = playbackSource
             let shouldAutoplay = currentLoadShouldAutoplay
             let resolvedStartPosition = estimatedProgress()
             await engine.load(
-                source,
+                playbackSource,
                 startAt: resolvedStartPosition,
                 autoplay: shouldAutoplay
             )
@@ -1150,6 +1152,10 @@ final class PlayerStore {
     }
 
     private func prepareAutoMixIfNeeded() {
+        guard currentPlaybackSource?.doPURL == nil else {
+            cancelAutoMixPreparation()
+            return
+        }
         let nextSong = upcomingQueueIndices.first.flatMap {
             queue.indices.contains($0)
                 ? queue[$0]

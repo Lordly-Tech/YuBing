@@ -51,6 +51,17 @@ struct PlaybackSettingsView: View {
 
             Section {
                 Toggle(
+                    "ui.settings.playback.dop.enabled",
+                    isOn: $settings.doPOutputEnabled
+                )
+            } header: {
+                Text("ui.settings.playback.dop.title")
+            } footer: {
+                Text("ui.settings.playback.dop.description")
+            }
+
+            Section {
+                Toggle(
                     "ui.settings.playback.remember_page",
                     isOn: $settings.rememberNowPlayingPage
                 )
