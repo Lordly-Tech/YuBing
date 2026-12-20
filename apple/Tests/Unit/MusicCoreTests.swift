@@ -5,6 +5,43 @@ import XCTest
 @testable import YuBing
 
 final class MusicCoreTests: XCTestCase {
+    func testHiResBadgeRequiresLosslessAudioAndKeepsFractionalRates() throws {
+        let cdQuality = LocalAudioInfo(
+            sampleRate: 44_100,
+            bitDepth: 16,
+            bitrate: 900_000,
+            isDSD: false,
+            isLossless: true
+        )
+        XCTAssertFalse(cdQuality.isHiRes)
+
+        let highResolution = LocalAudioInfo(
+            sampleRate: 88_200,
+            bitDepth: 24,
+            bitrate: 2_000_000,
+            isDSD: false,
+            isLossless: true
+        )
+        XCTAssertTrue(highResolution.isHiRes)
+        XCTAssertEqual(highResolution.specificationText, "24-bit · 88.2 kHz")
+
+        let compressedUpsample = LocalAudioInfo(
+            sampleRate: 96_000,
+            bitDepth: 24,
+            bitrate: 320_000,
+            isDSD: false,
+            isLossless: false
+        )
+        XCTAssertFalse(compressedUpsample.isHiRes)
+
+        let legacy = Data(
+            #"{"sampleRate":96000,"bitDepth":24,"bitrate":3000000,"isDSD":false}"#.utf8
+        )
+        let decoded = try JSONDecoder().decode(LocalAudioInfo.self, from: legacy)
+        XCTAssertNil(decoded.isLossless)
+        XCTAssertFalse(decoded.isHiRes)
+    }
+
     func testManagedImportCopiesAndLoadsMatchingLyricSidecar() async throws {
         let root = FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString)

@@ -754,7 +754,7 @@ final class PlayerStore {
                 doPEnabled: settings.doPOutputEnabled
             )
             guard generation == loadGeneration, currentSong?.id == song.id else { return }
-            currentAudioInfo = try? localMusic.audioInfo(for: song.id)
+            currentAudioInfo = try? await localMusic.audioInfo(for: song.id)
             isResolvingSource = false
             let playbackSource = source.withDoPEnabled(settings.doPOutputEnabled)
             currentPlaybackSource = playbackSource

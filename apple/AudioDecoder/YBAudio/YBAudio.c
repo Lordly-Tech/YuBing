@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <libavformat/avformat.h>
 #include <libavcodec/avcodec.h>
+#include <libavcodec/codec_desc.h>
 #include <libavutil/audio_fifo.h>
 #include <libavutil/channel_layout.h>
 #include <libswresample/swresample.h>
@@ -32,7 +33,7 @@ int yb_probe(const char *path, double *duration, char *title, int titleCapacity,
 }
 
 int yb_probe_audio_info(const char *path, int *sampleRate, int *bitDepth,
-                        int64_t *bitrate, int *isDSD) {
+                        int64_t *bitrate, int *isDSD, int *isLossless) {
     AVFormatContext *format = NULL;
     int result = avformat_open_input(&format, path, NULL, NULL);
     if (result < 0) return result;
@@ -55,6 +56,9 @@ int yb_probe_audio_info(const char *path, int *sampleRate, int *bitDepth,
                 || parameters->codec_id == AV_CODEC_ID_DSD_MSBF
                 || parameters->codec_id == AV_CODEC_ID_DSD_LSBF_PLANAR
                 || parameters->codec_id == AV_CODEC_ID_DSD_MSBF_PLANAR;
+            const AVCodecDescriptor *descriptor = avcodec_descriptor_get(parameters->codec_id);
+            if (isLossless) *isLossless = descriptor
+                && (descriptor->props & AV_CODEC_PROP_LOSSLESS) != 0;
         }
     }
     avformat_close_input(&format);

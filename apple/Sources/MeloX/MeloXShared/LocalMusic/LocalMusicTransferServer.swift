@@ -16,6 +16,8 @@ final class LocalMusicTransferServer {
     private let uploadDirectory: URL
     private var listener: NWListener?
     private var receivedNames = Set<String>()
+    private var importedNames = Set<String>()
+    private var isFinishing = false
 
     init(library: LocalMusicLibrary) {
         self.library = library
@@ -27,7 +29,9 @@ final class LocalMusicTransferServer {
         guard listener == nil else { return }
         do {
             try FileManager.default.createDirectory(at: uploadDirectory, withIntermediateDirectories: true)
-            let listener = try NWListener(using: .tcp, on: .any)
+            let parameters = NWParameters.tcp
+            parameters.requiredInterfaceType = .wifi
+            let listener = try NWListener(using: parameters)
             listener.stateUpdateHandler = { [weak self] state in
                 Task { @MainActor [weak self] in
                     guard let self else { return }
@@ -112,7 +116,8 @@ final class LocalMusicTransferServer {
                 || ["lrc", "yrc", "ttml", "txt"].contains(ext) else {
             throw TransferError.unsupportedFile
         }
-        guard !receivedNames.contains(name.lowercased()) else {
+        let normalizedName = name.lowercased()
+        guard !receivedNames.contains(normalizedName) else {
             throw TransferError.duplicateFile(name)
         }
         guard request.contentLength > 0, request.contentLength <= 20_000_000_000 else {
@@ -128,28 +133,43 @@ final class LocalMusicTransferServer {
         guard !FileManager.default.fileExists(atPath: destination.path) else {
             throw TransferError.duplicateFile(name)
         }
-        receivedNames.insert(name.lowercased())
-        FileManager.default.createFile(atPath: destination.path, contents: nil)
-        let output = try FileHandle(forWritingTo: destination)
-        defer { try? output.close() }
-        var remaining = request.contentLength
-        if !request.initialBody.isEmpty {
-            let first = request.initialBody.prefix(remaining)
-            try output.write(contentsOf: first)
-            remaining -= first.count
+        receivedNames.insert(normalizedName)
+        var completed = false
+        defer {
+            if !completed {
+                receivedNames.remove(normalizedName)
+                try? FileManager.default.removeItem(at: destination)
+            }
         }
-        while remaining > 0 {
-            let data = try await receive(connection, maximumLength: min(65_536, remaining))
-            guard !data.isEmpty else { throw TransferError.incompleteUpload }
-            try output.write(contentsOf: data)
-            remaining -= data.count
+        let output = try TransferFileWriter(url: destination)
+        do {
+            var remaining = request.contentLength
+            if !request.initialBody.isEmpty {
+                let first = request.initialBody.prefix(remaining)
+                try await output.write(Data(first))
+                remaining -= first.count
+            }
+            while remaining > 0 {
+                let data = try await receive(connection, maximumLength: min(65_536, remaining))
+                guard !data.isEmpty else { throw TransferError.incompleteUpload }
+                let chunk = Data(data.prefix(remaining))
+                try await output.write(chunk)
+                remaining -= chunk.count
+            }
+            try await output.finish()
+        } catch {
+            try? await output.finish()
+            throw error
         }
-        try output.synchronize()
+        completed = true
         status = L10n.format("ui.local_music.wifi.received", name)
         try await respond(connection, status: 200, body: "OK", contentType: "text/plain")
     }
 
     private func finishUploads(_ connection: NWConnection) async throws {
+        guard !isFinishing else { throw TransferError.importAlreadyRunning }
+        isFinishing = true
+        defer { isFinishing = false }
         let files = try FileManager.default.contentsOfDirectory(
             at: uploadDirectory,
             includingPropertiesForKeys: [.isRegularFileKey],
@@ -159,8 +179,9 @@ final class LocalMusicTransferServer {
             LocalMusicLibrary.audioExtensions.contains($0.pathExtension.lowercased())
         }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
 
-        for file in audioFiles {
+        for file in audioFiles where !importedNames.contains(file.lastPathComponent.lowercased()) {
             try await library.importFile(file)
+            importedNames.insert(file.lastPathComponent.lowercased())
             importedCount += 1
         }
         status = L10n.format("ui.local_music.wifi.imported", importedCount)
@@ -205,7 +226,7 @@ final class LocalMusicTransferServer {
     }
 
     private func receive(_ connection: NWConnection, maximumLength: Int) async throws -> Data {
-        try await withCheckedThrowingContinuation { continuation in
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, Error>) in
             connection.receive(minimumIncompleteLength: 1, maximumLength: maximumLength) { data, _, isComplete, error in
                 if let error {
                     continuation.resume(throwing: error)
@@ -223,9 +244,9 @@ final class LocalMusicTransferServer {
     private func respond(_ connection: NWConnection, status: Int, body: String, contentType: String) async throws {
         let payload = Data(body.utf8)
         let reason = status == 200 ? "OK" : status == 400 ? "Bad Request" : "Not Found"
-        var response = Data("HTTP/1.1 \(status) \(reason)\r\nContent-Type: \(contentType)\r\nContent-Length: \(payload.count)\r\nConnection: close\r\nAccess-Control-Allow-Origin: *\r\n\r\n".utf8)
+        var response = Data("HTTP/1.1 \(status) \(reason)\r\nContent-Type: \(contentType)\r\nContent-Length: \(payload.count)\r\nConnection: close\r\n\r\n".utf8)
         response.append(payload)
-        try await withCheckedThrowingContinuation { continuation in
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             connection.send(content: response, completion: .contentProcessed { error in
                 if let error { continuation.resume(throwing: error) }
                 else { continuation.resume() }
@@ -271,12 +292,17 @@ final class LocalMusicTransferServer {
     <script>
     const base=location.pathname, input=document.querySelector('#files'), status=document.querySelector('#status');
     document.querySelector('#send').onclick=async()=>{const files=[...input.files];if(!files.length)return;
-      for(const file of files){status.textContent='正在传输 '+file.name+'…';
+      const button=document.querySelector('#send');button.disabled=true;
+      try{for(const [i,file] of files.entries()){status.textContent='正在传输 '+file.name+'（'+(i+1)+'/'+files.length+'）…';
         const r=await fetch(base+'/upload?name='+encodeURIComponent(file.name),{method:'POST',body:file});
-        if(!r.ok){status.textContent='传输失败 '+file.name+'：'+await r.text();return;}}
-      status.textContent='传输完成，共 '+files.length+' 个文件。';document.querySelector('#finish').disabled=false;};
-    document.querySelector('#finish').onclick=async()=>{status.textContent='正在导入曲库…';
-      const r=await fetch(base+'/finish',{method:'POST'});status.textContent=r.ok?'导入完成，请返回鱼饼。':'导入失败：'+await r.text();};
+        if(!r.ok)throw new Error(await r.text()||r.statusText);}
+        status.textContent='传输完成，共 '+files.length+' 个文件。';document.querySelector('#finish').disabled=false;
+      }catch(error){status.textContent='传输失败：'+error.message;}
+      finally{button.disabled=false;}};
+    document.querySelector('#finish').onclick=async()=>{const button=document.querySelector('#finish');button.disabled=true;
+      status.textContent='正在导入曲库…';try{const r=await fetch(base+'/finish',{method:'POST'});
+        if(!r.ok)throw new Error(await r.text()||r.statusText);status.textContent='导入完成，请返回鱼饼。';
+      }catch(error){status.textContent='导入失败：'+error.message;button.disabled=false;}};
     </script></html>
     """
 }
@@ -292,6 +318,7 @@ private struct TransferRequest {
 private enum TransferError: LocalizedError {
     case invalidFilename, unsupportedFile, invalidLength, insufficientSpace
     case incompleteUpload, headersTooLarge, invalidRequest
+    case importAlreadyRunning
     case duplicateFile(String)
 
     var errorDescription: String? {
@@ -303,8 +330,27 @@ private enum TransferError: LocalizedError {
         case .incompleteUpload: "文件传输中断。"
         case .headersTooLarge: "请求信息过长。"
         case .invalidRequest: "请求格式无效。"
+        case .importAlreadyRunning: "正在导入，请稍后重试。"
         case .duplicateFile(let name): "文件名重复：\(name)"
         }
+    }
+}
+
+private actor TransferFileWriter {
+    private let handle: FileHandle
+
+    init(url: URL) throws {
+        FileManager.default.createFile(atPath: url.path, contents: nil)
+        handle = try FileHandle(forWritingTo: url)
+    }
+
+    func write(_ data: Data) throws {
+        try handle.write(contentsOf: data)
+    }
+
+    func finish() throws {
+        try handle.synchronize()
+        try handle.close()
     }
 }
 

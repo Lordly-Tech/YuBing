@@ -252,20 +252,27 @@ actor LocalMusicLibrary {
 
     func audioInfo(for id: Int) throws -> LocalAudioInfo? {
         let directory = folder(id)
-        let track = try readTrack(in: directory)
-        if let audioInfo = track.audioInfo { return audioInfo }
+        var track = try readTrack(in: directory)
+        if let audioInfo = track.audioInfo, audioInfo.isLossless != nil { return audioInfo }
         let audioURL: URL
+        var folderAccess: LocalMusicFolderAccess?
         if let location = track.location {
             let base = location.folderID == Self.legacyFolderID ? legacyRoot : try folders.resolve(location.folderID)
-            let access = LocalMusicFolderAccess(base)
-            guard let url = Self.containedURL(relativePath: location.relativePath, in: access.url) else {
+            folderAccess = LocalMusicFolderAccess(base)
+            guard let url = Self.containedURL(relativePath: location.relativePath, in: base) else {
                 throw CocoaError(.fileReadNoPermission)
             }
             audioURL = url
         } else {
             audioURL = directory.appending(path: "audio").appendingPathExtension(track.fileExtension)
         }
-        return LocalAudioDecoder.audioInfo(audioURL)
+        let result = LocalAudioDecoder.audioInfo(audioURL)
+        if let result {
+            track.audioInfo = result
+            try save(track, in: directory)
+        }
+        withExtendedLifetime(folderAccess) {}
+        return result
     }
 
     private func readTrack(in directory: URL) throws -> LocalMusicTrack {

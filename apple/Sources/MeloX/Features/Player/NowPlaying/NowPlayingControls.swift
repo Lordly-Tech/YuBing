@@ -139,9 +139,7 @@ private struct NowPlayingFormatBadge: View {
             HStack(spacing: 6) {
                 Label(format.uppercased(), systemImage: "waveform")
                 if let info = player.currentAudioInfo, info.isHiRes {
-                    Text("Hi-Res")
-                        .fontWeight(.bold)
-                        .foregroundStyle(Color(red: 1, green: 0.78, blue: 0.22))
+                    HiResAudioBadge(compact: true)
                     if !info.specificationText.isEmpty {
                         Text(info.specificationText)
                             .foregroundStyle(.white.opacity(0.68))

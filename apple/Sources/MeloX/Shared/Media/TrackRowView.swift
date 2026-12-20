@@ -39,9 +39,7 @@ struct TrackRowView: View {
                     .lineLimit(1)
                 if let localAudioInfo, localAudioInfo.isHiRes {
                     HStack(spacing: 5) {
-                        Text("Hi-Res")
-                            .font(.system(size: 9, weight: .heavy))
-                            .foregroundStyle(Color(red: 0.66, green: 0.43, blue: 0.04))
+                        HiResAudioBadge(compact: true)
                         if !localAudioInfo.specificationText.isEmpty {
                             Text(localAudioInfo.specificationText)
                                 .font(.system(size: 10, weight: .medium))
@@ -110,7 +108,9 @@ struct TrackRowView: View {
                 localAudioInfo = nil
                 return
             }
-            localAudioInfo = try? library.localMusic.audioInfo(for: song.id)
+            let audioInfo = try? await library.localMusic.audioInfo(for: song.id)
+            guard !Task.isCancelled else { return }
+            localAudioInfo = audioInfo
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityText)

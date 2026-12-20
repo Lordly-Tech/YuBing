@@ -7,4 +7,4 @@ int yb_convert(const char *input, const char *output, const char *cover, const c
 int yb_probe(const char *input, double *duration, char *title, int titleCapacity,
              char *artist, int artistCapacity, char *album, int albumCapacity);
 int yb_probe_audio_info(const char *input, int *sampleRate, int *bitDepth,
-                        int64_t *bitrate, int *isDSD);
+                        int64_t *bitrate, int *isDSD, int *isLossless);

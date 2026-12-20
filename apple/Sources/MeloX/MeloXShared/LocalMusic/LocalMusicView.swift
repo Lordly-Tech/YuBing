@@ -92,7 +92,9 @@ struct LocalMusicView: View {
                       allowsMultipleSelection: selection == .audio) { result in
             Task { await handleImport(result) }
         }
-        .sheet(isPresented: $showsWiFiTransfer) {
+        .sheet(isPresented: $showsWiFiTransfer, onDismiss: {
+            Task { await updateLibraryAndLyrics() }
+        }) {
             LocalMusicTransferSheet(library: library.localMusic)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)

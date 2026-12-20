@@ -70,15 +70,17 @@ enum LocalAudioDecoder {
         var bitDepth: Int32 = 0
         var bitrate: Int64 = 0
         var isDSD: Int32 = 0
+        var isLossless: Int32 = 0
         let result = url.path.withCString {
-            yb_probe_audio_info($0, &sampleRate, &bitDepth, &bitrate, &isDSD)
+            yb_probe_audio_info($0, &sampleRate, &bitDepth, &bitrate, &isDSD, &isLossless)
         }
         guard result >= 0 else { return nil }
         return LocalAudioInfo(
             sampleRate: sampleRate > 0 ? Int(sampleRate) : nil,
             bitDepth: bitDepth > 0 ? Int(bitDepth) : nil,
             bitrate: bitrate > 0 ? Int(bitrate) : nil,
-            isDSD: isDSD != 0
+            isDSD: isDSD != 0,
+            isLossless: isLossless != 0
         )
     }
 }
@@ -88,9 +90,10 @@ nonisolated struct LocalAudioInfo: Codable, Equatable, Sendable {
     let bitDepth: Int?
     let bitrate: Int?
     let isDSD: Bool
+    let isLossless: Bool?
 
     var isHiRes: Bool {
-        isDSD || (sampleRate ?? 0) > 44_100 || (bitDepth ?? 0) > 16
+        isDSD || (isLossless == true && ((sampleRate ?? 0) > 44_100 || (bitDepth ?? 0) > 16))
     }
 
     var specificationText: String {
@@ -98,7 +101,11 @@ nonisolated struct LocalAudioInfo: Codable, Equatable, Sendable {
             let multiple = sampleRate / 44_100
             return "DSD\(multiple)"
         }
-        let rate = sampleRate.map { "\($0 / 1_000) kHz" }
+        let rate = sampleRate.map { value in
+            value.isMultiple(of: 1_000)
+                ? "\(value / 1_000) kHz"
+                : String(format: "%.1f kHz", Double(value) / 1_000)
+        }
         let depth = bitDepth.map { "\($0)-bit" }
         return [depth, rate].compactMap { $0 }.joined(separator: " · ")
     }
