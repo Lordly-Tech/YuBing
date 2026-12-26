@@ -130,7 +130,7 @@ final class PlaybackUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-yubing-ui-covers",
-                               "-AppleInterfaceStyle", "Dark", "-AppleLanguages", "(en)"]
+                               "-yubing-ui-dark", "-AppleLanguages", "(en)"]
         app.launch()
         let shelf = app.buttons["home-shelf-0"]
         XCTAssertTrue(shelf.waitForExistence(timeout: 30))
@@ -147,6 +147,10 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertEqual(selected, shelf.label)
         XCTAssertTrue(app.tabBars.firstMatch.exists)
         capture(app, name: "Cover Flow landscape")
+        XCUIDevice.shared.orientation = .portrait
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons["settings-services"].waitForExistence(timeout: 10))
+        capture(app, name: "Dark settings")
     }
 
     @MainActor
@@ -219,10 +223,10 @@ final class PlaybackUITests: XCTestCase {
 
         let progress = app.sliders["player-progress"]
         XCTAssertTrue(progress.waitForExistence(timeout: 10))
-        let artist = app.staticTexts["Fixture Artist"]
-        if artist.waitForExistence(timeout: 5) {
-            XCTAssertLessThanOrEqual(artist.frame.maxY, progress.frame.minY)
-        }
+        let artist = app.staticTexts["player-artwork-artist"]
+        XCTAssertTrue(artist.waitForExistence(timeout: 8))
+        XCTAssertEqual(artist.label, "Fixture Artist")
+        XCTAssertLessThanOrEqual(artist.frame.maxY, progress.frame.minY)
         let playbackStarted = expectation(
             for: NSPredicate { element, _ in
                 guard let element = element as? XCUIElement else { return false }
@@ -277,7 +281,7 @@ final class PlaybackUITests: XCTestCase {
         wait(for: [seekCompleted], timeout: 10)
 
         let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "iOS 18 local lyrics and seeking"
+        attachment.name = "Local lyrics and seeking"
         attachment.lifetime = .keepAlways
         add(attachment)
 

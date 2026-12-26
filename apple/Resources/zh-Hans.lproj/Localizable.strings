@@ -123,7 +123,7 @@
 "ui.lyrics.accessibility.romanization" = "发音：%@";
 "ui.lyrics.accessibility.translation" = "翻译：%@";
 "ui.settings.lyrics.interlude.precise" = "仅精确时间轴";
-"ui.settings.lyrics.interlude.automatic" = "自动（含 LRC 推断）";
+"ui.settings.lyrics.interlude.automatic" = "自动（含前奏）";
 "ui.settings.lyrics.interlude.hidden.detail" = "不插入前奏或间奏焦点。";
 "ui.settings.lyrics.interlude.precise.detail" = "根据逐字时间或歌词标注的结束时间识别间奏。";
 "ui.settings.lyrics.interlude.automatic.detail" = "识别标注的间奏和前奏。未标注结束时间时，当前行保留到下一句。";
@@ -683,6 +683,6 @@
 "ui.transfer.search" = "搜索歌曲或歌手";
 "ui.transfer.sync" = "传输 %ld 首歌曲";
 "ui.home.shelf.empty" = "暂无专辑";
-"ui.home.shelf.hint" = "导入带有专辑信息的音乐后，封面会显示在这里。";
+"ui.home.shelf.hint" = "导入音乐后，专辑和单曲会显示在这里。";
 "ui.home.shelf.library" = "打开音乐库";
 "ui.home.shelf.open" = "打开专辑";

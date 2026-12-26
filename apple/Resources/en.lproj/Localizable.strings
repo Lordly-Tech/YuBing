@@ -123,7 +123,7 @@
 "ui.lyrics.accessibility.romanization" = "Pronunciation: %@";
 "ui.lyrics.accessibility.translation" = "Translation: %@";
 "ui.settings.lyrics.interlude.precise" = "Precise Timeline Only";
-"ui.settings.lyrics.interlude.automatic" = "Automatic (Including LRC Estimation)";
+"ui.settings.lyrics.interlude.automatic" = "Automatic (Including Preludes)";
 "ui.settings.lyrics.interlude.hidden.detail" = "Does not insert an intro or interlude focus.";
 "ui.settings.lyrics.interlude.precise.detail" = "Uses timed lyrics and explicit end markers to detect interludes.";
 "ui.settings.lyrics.interlude.automatic.detail" = "Includes preludes. Lines without an end marker stay highlighted until the next line.";
@@ -683,6 +683,6 @@
 "ui.transfer.search" = "Search by song or artist";
 "ui.transfer.sync" = "Send %ld songs";
 "ui.home.shelf.empty" = "No Albums Yet";
-"ui.home.shelf.hint" = "Import music with album information to see covers here.";
+"ui.home.shelf.hint" = "Import music to see your albums and singles here.";
 "ui.home.shelf.library" = "Open Library";
 "ui.home.shelf.open" = "Open Album";

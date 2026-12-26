@@ -567,7 +567,9 @@ final class MusicCoreTests: XCTestCase {
         }
     }
 
-    func testCompleteSoloTimelinesDoNotInsertEarlyInterludes() throws {
+    #if DEBUG
+    @MainActor
+    func testCompleteSoloTimelinesDoNotInsertEarlyInterludes() async throws {
         // Centiseconds only. Negative entries are explicit blank LRC cues.
         let timelines = [
             [0, 618, 1237, 1855, 2498, 3214, 4262, 4754, 5109, 5477, 6028, 6847, 7579, 8363,
@@ -579,14 +581,31 @@ final class MusicCoreTests: XCTestCase {
              21996, -22707, 22779, 23163, 23552, -24235, 24325, 24716, 25095, -25781, 25874,
              26263, 26643, 27378, -27827, 29855, 29975, 30059, 30181]
         ]
-        for cues in timelines {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let local = LocalMusicLibrary(root: root.appending(path: "Library"))
+        for (index, cues) in timelines.enumerated() {
             let source = cues.map { cue in
                 let t = abs(cue)
                 return String(format: "[%02d:%02d.%02d]", t / 6000, t / 100 % 60, t % 100)
                     + (cue < 0 ? "" : "Line \(t)")
             }.joined(separator: "\n")
-            let lines = try LocalLyricsDocument(embedded: source).resolve().lines
+            let audio = root.appending(path: "Solo\(index).flac")
+            try SimulatorMusicFixture.writeLyricFixture(to: audio, seconds: index == 0 ? 262 : 313, lyrics: source)
+            let id = try await local.importFile(audio)
+            let embedded = try await local.localLyrics(for: id)
+            try verifyTimeline(try XCTUnwrap(embedded).lines, cues: cues, prefix: "Line")
+            let lrc = root.appending(path: "Lyrics\(index).lrc")
+            try source.replacingOccurrences(of: "Line ", with: "Imported ").write(to: lrc, atomically: true, encoding: .utf8)
+            try await local.importLyrics(lrc, for: id)
+            let imported = try await local.localLyrics(for: id)
+            try verifyTimeline(try XCTUnwrap(imported).lines, cues: cues, prefix: "Imported")
+        }
+
+        func verifyTimeline(_ lines: [LyricLine], cues: [Int], prefix: String) throws {
             XCTAssertEqual(lines.count, cues.filter { $0 >= 0 }.count)
+            XCTAssertTrue(lines.allSatisfy { $0.agent == nil })
             let pauses = LyricInterludeTimeline.interludes(
                 in: lines, detectionPolicy: .automatic(minimumInferredGapDuration: 4)
             )
@@ -596,13 +615,14 @@ final class MusicCoreTests: XCTestCase {
                 if cue < 0 {
                     XCTAssertNil(active, "Expected silence at \(time)")
                 } else {
-                    let line = try XCTUnwrap(lines.first { $0.text == "Line \(cue)" })
+                    let line = try XCTUnwrap(lines.first { $0.text == "\(prefix) \(cue)" })
                     XCTAssertEqual(active, line.id, "Lost focus at \(time)")
                     XCTAssertNil(LyricInterludeTimeline.position(at: time, in: pauses).focusedInterludeID)
                 }
             }
         }
     }
+    #endif
 
     func testVocalistEvidenceAndWordEndTimes() throws {
         let duet = try LocalLyricsDocument(embedded: "[00:01]男：一\n[00:03]女：二\n[00:05]合：三").resolve().lines
@@ -790,6 +810,9 @@ final class MusicCoreTests: XCTestCase {
         let store = LibraryStore(localMusic: local, defaults: defaults)
         await store.refresh()
         let song = try XCTUnwrap(store.songs.first)
+        let single = try XCTUnwrap(store.albums.first)
+        XCTAssertEqual(single.name, song.name)
+        XCTAssertEqual(store.songs(in: single).map(\.id), [song.id])
         let favorites = try XCTUnwrap(store.ownedPlaylists.first)
         XCTAssertFalse(store.canDelete(favorites))
         XCTAssertTrue(store.favoriteSongs.isEmpty)
@@ -819,6 +842,8 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertEqual(record.discNumber, 2)
         let restored = LibraryStore(localMusic: local, defaults: defaults)
         await restored.refresh()
+        XCTAssertEqual(restored.albums.map(\.name), ["Album"])
+        XCTAssertEqual(restored.songs(in: try XCTUnwrap(restored.albums.first)).map(\.id), [song.id])
         XCTAssertEqual(restored.ownedPlaylists.map(\.id), [favorites.id, other.id])
         XCTAssertEqual(restored.favoriteSongs.map(\.name), ["Updated"])
         try await restored.remove(song: song, from: favorites)
@@ -851,6 +876,13 @@ final class MusicCoreTests: XCTestCase {
         history.update(jobs[0], .completed)
         history.clearFinished()
         XCTAssertTrue(TransferHistory(defaults: defaults).entries.isEmpty)
+        let largeBatch = history.enqueue(.file, (0..<305).map { String($0) })
+        for id in largeBatch.dropLast(2) { history.update(id, .completed) }
+        history.save()
+        XCTAssertEqual(history.entries.count, 302)
+        XCTAssertEqual(history.entries.suffix(2).map(\.id), Array(largeBatch.suffix(2)))
+        history.clearFinished()
+        XCTAssertEqual(history.entries.map(\.id), Array(largeBatch.suffix(2)))
     }
 
     func testNestedScanPreservesIdentityLyricsAndHiddenSongs() async throws {

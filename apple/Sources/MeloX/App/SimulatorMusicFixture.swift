@@ -10,6 +10,11 @@ struct SimulatorMusicFixture {
     let defaults: UserDefaults
     let support: URL
 
+    static func writeLyricFixture(to url: URL, seconds: Int, lyrics: String) throws {
+        try writeTone(to: url, frequency: 220, seconds: seconds)
+        try embedMetadata(in: url, lyrics: lyrics)
+    }
+
     static func prepare() -> Self? {
         let flags = ProcessInfo.processInfo.arguments
         guard flags.contains("-yubing-ui-fixture") else { return nil }
@@ -20,6 +25,9 @@ struct SimulatorMusicFixture {
         guard let defaults = UserDefaults(suiteName: suite) else { return nil }
         if flags.contains("-yubing-ui-fixture-reset") {
             defaults.removePersistentDomain(forName: suite)
+            if flags.contains("-yubing-ui-dark") {
+                defaults.set(AppAppearance.dark.rawValue, forKey: "appAppearance")
+            }
             defaults.set(15.0, forKey: "appleMusicLyricsInterfaceAutoHideDelay")
             try? fm.removeItem(at: root)
             do {
@@ -125,7 +133,7 @@ struct SimulatorMusicFixture {
         try bytes.write(to: url, options: .atomic)
     }
 
-    private static func writeTone(to url: URL, frequency: Double) throws {
+    private static func writeTone(to url: URL, frequency: Double, seconds: Int = 45) throws {
         let rate: Double = 44_100
         let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2)!
         let settings: [String: Any] = url.pathExtension == "flac" ? [
@@ -142,7 +150,7 @@ struct SimulatorMusicFixture {
             buffer.floatChannelData?[0][index] = sample
             buffer.floatChannelData?[1][index] = sample
         }
-        for _ in 0..<450 { try file.write(from: buffer) }
+        for _ in 0..<(seconds * 10) { try file.write(from: buffer) }
     }
 }
 #endif

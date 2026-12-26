@@ -43,10 +43,20 @@ final class LibraryStore {
 
     var favoriteSongs: [Song] { songs.filter { contents.favorites.contains($0.id) } }
     var recentSongs: [Song] { resolve(contents.recent) }
-    var albums: [Album] {
+    private(set) var albums: [Album] = []
+    private static func makeAlbums(_ songs: [Song]) -> [Album] {
         let grouped = Dictionary(grouping: songs.compactMap(\.album).filter { !$0.name.isEmpty }, by: \.id)
-        return grouped.values.compactMap { $0.first(where: { $0.artworkURL != nil }) ?? $0.first }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        let tagged = grouped.values.compactMap { $0.first(where: { $0.artworkURL != nil }) ?? $0.first }
+            .sorted {
+                let order = $0.name.localizedStandardCompare($1.name)
+                return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
+            }
+        // Show untagged singles without inventing an album tag in the song's metadata.
+        let singles = songs.compactMap { song -> Album? in
+            guard song.album?.name.isEmpty != false else { return nil }
+            return Album(id: song.id, name: song.name, picURL: song.album?.picURL, artists: song.artists)
+        }
+        return tagged + singles
     }
     var artists: [Artist] {
         let grouped = Dictionary(grouping: songs.flatMap(\.artists), by: \.id)
@@ -61,7 +71,10 @@ final class LibraryStore {
     }
 
     func songs(in album: Album) -> [Song] {
-        songs.filter { $0.album?.id == album.id }.sorted { lhs, rhs in
+        songs.filter { song in
+            guard let release = song.album, !release.name.isEmpty else { return song.id == album.id }
+            return release.id == album.id
+        }.sorted { lhs, rhs in
             let lhsDisc = lhs.disc.flatMap(Int.init) ?? 1
             let rhsDisc = rhs.disc.flatMap(Int.init) ?? 1
             if lhsDisc != rhsDisc { return lhsDisc < rhsDisc }
@@ -100,6 +113,7 @@ final class LibraryStore {
             guard generation == reloadGeneration else { return }
             folderTracks = Set(records.filter { $0.location != nil }.map(\.id))
             songs = values
+            albums = Self.makeAlbums(values)
             recentlyAdded = records.indices.sorted {
                 (records[$0].addedAt ?? .distantPast) > (records[$1].addedAt ?? .distantPast)
             }.map { values[$0] }

@@ -8,7 +8,7 @@ struct YuBingWatchApp: App {
         WindowGroup {
             WatchRootView()
                 .environmentObject(connectivity)
-                .tint(.accentColor)
+                .tint(Color("AccentColor"))
                 .task { connectivity.activate() }
         }
     }

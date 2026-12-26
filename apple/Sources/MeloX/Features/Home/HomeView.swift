@@ -42,9 +42,9 @@ struct HomeView: View {
         .navigationTitle("ui.navigation.home")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
-        .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
+        .toolbarBackground(rows.isEmpty ? Color(uiColor: .systemBackground) : .black, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
-        .toolbarColorScheme(colorScheme, for: .tabBar)
+        .toolbarColorScheme(rows.isEmpty ? colorScheme : .dark, for: .tabBar)
     }
 }
 
@@ -64,7 +64,7 @@ private struct CoverFlowRow: View {
     var body: some View {
         GeometryReader { geometry in
             let size = geometry.size
-            let side = max(1, min(size.width * 0.62, (size.height - 62) * 0.82, 500))
+            let side = max(1, min(size.width * (albums.count == 1 ? 0.68 : 0.56), (size.height - 62) * 0.82, 500))
             let stride = max(66, side * 0.46)
             let focus = selected
             let position = clamped(CGFloat(focus) - drag / stride)
@@ -136,7 +136,7 @@ private struct CoverFlowRow: View {
         let magnitude = abs(distance)
         let tilt = min(magnitude, 1)
         let sign: CGFloat = distance < 0 ? -1 : 1
-        let offset = tilt * (reduceMotion ? 0.97 : 0.83) + max(0, magnitude - 1) * 0.17
+        let offset = tilt * (reduceMotion ? 0.97 : 0.74) + max(0, magnitude - 1) * 0.17
         return ArtworkImage(url: album.artworkURL, cornerRadius: 4)
             .frame(width: side, height: side)
             .background(Color(white: 0.12), in: .rect(cornerRadius: 4))

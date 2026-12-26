@@ -42,6 +42,7 @@ final class TransferHistory {
                 if entry.phase.active { entry.phase = .interrupted }
                 return entry
             }
+            save()
         }
     }
 
@@ -86,6 +87,7 @@ final class TransferHistory {
             finished += 1
             return finished <= 300
         }
+        if recent.count != entries.count { entries = recent }
         if let data = try? JSONEncoder().encode(recent) { defaults.set(data, forKey: key) }
     }
 }

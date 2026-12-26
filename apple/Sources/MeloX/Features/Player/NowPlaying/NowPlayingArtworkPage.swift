@@ -138,6 +138,7 @@ struct NowPlayingArtworkPage: View {
                             .font(.title3)
                             .foregroundStyle(.white.opacity(0.64))
                             .lineLimit(1)
+                            .accessibilityIdentifier("player-artwork-artist")
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 

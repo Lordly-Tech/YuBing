@@ -47,7 +47,7 @@ struct YuBingApp: App {
         WindowGroup {
             ContentView(initialTab: settings.launchTab)
                 .sheet(isPresented: $showingHistory) { TransferHistorySheet() }
-                .tint(.accentColor)
+                .tint(Color("AccentColor"))
                 .environment(settings)
                 .environment(library)
                 .environment(player)

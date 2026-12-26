@@ -12,7 +12,7 @@ nonisolated enum LyricInterludeDetectionPolicy: Hashable, Sendable {
     /// Match Music's authored-timeline path and ignore inferred LRC gaps.
     case preciseTiming
 
-    /// Include LRC gaps whose inferred silent duration reaches the threshold.
+    /// Also show an LRC prelude if the first line starts after the threshold.
     case automatic(minimumInferredGapDuration: TimeInterval)
 }
 

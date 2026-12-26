@@ -10,7 +10,7 @@ jobs:
   simulator:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios27]') || contains(github.event.head_commit.message, '[build27]')
     runs-on: xcode-27
-    timeout-minutes: 65
+    timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -34,7 +34,7 @@ jobs:
           xcodebuild build-for-testing -project apple/YuBing.xcodeproj -scheme YuBing -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" -derivedDataPath "$RUNNER_TEMP/YuBing-iOS27-test" -quiet
       - name: Test unit
         if: "!cancelled() && steps.build.outcome == 'success' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios27]'))"
-        timeout-minutes: 12
+        timeout-minutes: 17
         run: bash scripts/test-ios27.sh unit
       - uses: actions/upload-artifact@v4
         if: always()
@@ -60,7 +60,7 @@ jobs:
           retention-days: 7
       - name: Test iPad
         if: "!cancelled() && steps.build.outcome == 'success' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios27]'))"
-        timeout-minutes: 17
+        timeout-minutes: 22
         run: bash scripts/test-ios27.sh iPad
       - uses: actions/upload-artifact@v4
         if: always()

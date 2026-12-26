@@ -31,7 +31,7 @@ create_simulator() {
 case "$device" in
   unit|iPhone)
     id=$(create_simulator "$device" iPhone-15-Pro-Max iPhone-16-Pro-Max iPhone-17-Pro)
-    if [[ "$device" == unit ]]; then suite=YuBingTests; minimum=25
+    if [[ "$device" == unit ]]; then suite=YuBingTests; minimum=33
     else suite=YuBingUITests/PlaybackUITests; minimum=6; fi ;;
   iPad)
     id=$(create_simulator iPad iPad-Pro-13-inch-M4 iPad-Pro-13-inch-M5 iPad-Air-11-inch-M3)
