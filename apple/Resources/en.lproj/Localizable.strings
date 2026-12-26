@@ -644,6 +644,9 @@
 "ui.metadata.save" = "Save";
 "ui.metadata.note" = "Changes are saved in your library. The original file stays unchanged.";
 "ui.metadata.invalid" = "Enter a title. Use positive numbers for track and disc, or leave them blank.";
+"ui.metadata.artwork" = "Album Artwork";
+"ui.metadata.choose_artwork" = "Choose from Photos";
+"ui.metadata.artwork_note" = "Applied to tracks in this album and stored in your YuBing library.";
 "ui.batch.select" = "Select Songs";
 "ui.batch.all" = "Select All";
 "ui.batch.none" = "Deselect All";

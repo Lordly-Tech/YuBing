@@ -1,4 +1,6 @@
 import SwiftUI
+import PhotosUI
+import UIKit
 
 struct SongMetadataEditor: View {
     let song: Song
@@ -12,6 +14,8 @@ struct SongMetadataEditor: View {
     @State private var albumArtist = ""
     @State private var track = ""
     @State private var disc = ""
+    @State private var artworkSelection: PhotosPickerItem?
+    @State private var selectedArtwork: Data?
     @State private var saving = false
     @State private var errorMessage: String?
 
@@ -27,6 +31,31 @@ struct SongMetadataEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("ui.metadata.artwork") {
+                    HStack(spacing: 14) {
+                        if let selectedArtwork, let image = UIImage(data: selectedArtwork) {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 72, height: 72)
+                                .clipShape(.rect(cornerRadius: 10))
+                        } else {
+                            ArtworkImage(url: song.album?.artworkURL, cornerRadius: 10)
+                                .frame(width: 72, height: 72)
+                        }
+                        VStack(alignment: .leading, spacing: 5) {
+                            PhotosPicker(selection: $artworkSelection, matching: .images) {
+                                Label("ui.metadata.choose_artwork", systemImage: "photo")
+                                    .font(.body.weight(.semibold))
+                            }
+                            Text("ui.metadata.artwork_note")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 3)
+                    .accessibilityIdentifier("metadata-artwork")
+                }
                 Section {
                     field("ui.metadata.title", $title).accessibilityIdentifier("metadata-title")
                     field("ui.metadata.artist", $artist)
@@ -55,6 +84,11 @@ struct SongMetadataEditor: View {
                 }
             }
             .interactiveDismissDisabled(saving)
+            .task(id: artworkSelection) {
+                guard let artworkSelection else { return }
+                do { selectedArtwork = try await artworkSelection.loadTransferable(type: Data.self) }
+                catch { errorMessage = error.localizedDescription }
+            }
             .task {
                 guard record == nil else { return }
                 do {
@@ -92,6 +126,9 @@ struct SongMetadataEditor: View {
         value.discNumber = Int(disc)
         do {
             try await library.localMusic.updateMetadata(value)
+            if let selectedArtwork {
+                try await library.localMusic.updateArtwork(selectedArtwork, for: value.id)
+            }
             await library.refresh()
             await player.reconcileLibrary()
             dismiss()

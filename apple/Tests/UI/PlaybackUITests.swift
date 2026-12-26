@@ -170,6 +170,7 @@ final class PlaybackUITests: XCTestCase {
         edit.tap()
         let title = app.textFields["metadata-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Choose from Photos"].waitForExistence(timeout: 8))
         title.tap()
         title.typeText("Mix")
         capture(app, name: "Library editor")

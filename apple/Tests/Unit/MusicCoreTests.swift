@@ -829,6 +829,15 @@ final class MusicCoreTests: XCTestCase {
         edited.trackNumber = 7
         edited.discNumber = 2
         try await local.updateMetadata(edited)
+        let image = Data(base64Encoded:
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lV0AAAAASUVORK5CYII="
+        )!
+        try await local.updateArtwork(image, for: song.id)
+        let artworkRecord = try await local.metadata(for: song.id)
+        let artworkName = try XCTUnwrap(artworkRecord.artworkName)
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: root.appending(path: String(song.id)).appending(path: artworkName).path
+        ))
         XCTAssertEqual(try Data(contentsOf: audio), originalData)
         try makeWaveFile(seconds: 4).write(to: audio)
         try await local.rescanFolders()
@@ -840,6 +849,10 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertEqual(record.albumArtist, "Band")
         XCTAssertEqual(record.trackNumber, 7)
         XCTAssertEqual(record.discNumber, 2)
+        XCTAssertEqual(record.artworkName, artworkName)
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: root.appending(path: String(song.id)).appending(path: artworkName).path
+        ))
         let restored = LibraryStore(localMusic: local, defaults: defaults)
         await restored.refresh()
         XCTAssertEqual(restored.albums.map(\.name), ["Album"])

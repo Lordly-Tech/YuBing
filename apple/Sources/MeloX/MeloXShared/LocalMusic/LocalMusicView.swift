@@ -45,6 +45,7 @@ struct LocalMusicView: View {
             }
         }
         .listStyle(.plain)
+        .tint(Color("AccentColor"))
         .disabled(busy)
         .overlay {
             if busy || (library.songs.isEmpty && library.phase == .loading) {
@@ -127,13 +128,13 @@ struct LocalMusicView: View {
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if !selecting {
                 Button("ui.metadata.edit", systemImage: "pencil") { editing = song }
-                    .tint(.accentColor).accessibilityIdentifier("library-edit")
+                    .tint(Color("AccentColor")).accessibilityIdentifier("library-edit")
             }
         }
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
             if !selecting {
                 Button("ui.transfer.watch", systemImage: "applewatch") { transfer([song.id]) }
-                    .tint(.accentColor).accessibilityIdentifier("library-watch")
+                    .tint(Color("AccentColor")).accessibilityIdentifier("library-watch")
             }
         }
     }
@@ -141,20 +142,44 @@ struct LocalMusicView: View {
     private func batchActions(_ songs: [Song]) -> some View {
         let visible = Set(songs.map(\.id))
         let allSelected = !visible.isEmpty && visible.isSubset(of: selected)
-        return HStack(spacing: 18) {
-            Button(L10n.string(allSelected ? "ui.batch.none" : "ui.batch.all")) {
+        return HStack(spacing: 12) {
+            Button {
                 if allSelected { selected.subtract(visible) } else { selected.formUnion(visible) }
-            }.disabled(visible.isEmpty).accessibilityIdentifier("batch-all")
-            Text(L10n.format("ui.batch.count", selected.count)).font(.subheadline).foregroundStyle(.secondary)
+            } label: {
+                Label(allSelected ? "ui.batch.none" : "ui.batch.all", systemImage: allSelected ? "checkmark.circle.fill" : "checkmark.circle")
+                    .labelStyle(.titleAndIcon)
+                    .font(.subheadline.weight(.medium))
+            }
+            .foregroundStyle(Color("AccentColor"))
+            .disabled(visible.isEmpty)
+            .accessibilityIdentifier("batch-all")
+            Text(L10n.format("ui.batch.count", selected.count))
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
             Spacer(minLength: 0)
             Button("ui.transfer.watch", systemImage: "applewatch") {
                 transfer(library.songs.map(\.id).filter(selected.contains))
-            }.labelStyle(.iconOnly).disabled(selected.isEmpty).accessibilityIdentifier("batch-watch")
+            }
+            .labelStyle(.iconOnly)
+            .foregroundStyle(Color("AccentColor"))
+            .disabled(selected.isEmpty)
+            .accessibilityIdentifier("batch-watch")
             Button("ui.local_music.remove", systemImage: "trash", role: .destructive) {
                 removal = library.songs.filter { selected.contains($0.id) }
-            }.labelStyle(.iconOnly).disabled(selected.isEmpty).accessibilityIdentifier("batch-remove")
+            }
+            .labelStyle(.iconOnly)
+            .disabled(selected.isEmpty)
+            .accessibilityIdentifier("batch-remove")
         }
-        .padding(.horizontal, 20).frame(minHeight: 48).background(.bar)
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Color(uiColor: .systemGroupedBackground))
+        .tint(Color("AccentColor"))
     }
 
     private func endSelection() {

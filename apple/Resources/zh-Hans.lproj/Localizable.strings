@@ -644,6 +644,9 @@
 "ui.metadata.save" = "保存";
 "ui.metadata.note" = "更改仅保存在鱼饼音乐库，原始文件保持不变。";
 "ui.metadata.invalid" = "请填写歌名。音轨号和碟号请填正整数或留空。";
+"ui.metadata.artwork" = "专辑封面";
+"ui.metadata.choose_artwork" = "从照片中选择";
+"ui.metadata.artwork_note" = "更改应用于同一专辑的歌曲，仅保存在鱼饼音乐库。";
 "ui.batch.select" = "选择歌曲";
 "ui.batch.all" = "全选";
 "ui.batch.none" = "取消全选";
