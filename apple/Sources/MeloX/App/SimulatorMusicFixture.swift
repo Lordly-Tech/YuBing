@@ -39,6 +39,13 @@ struct SimulatorMusicFixture {
                     album: "Fixture Album",
                     artist: "Fixture Artist"
                 )
+                if flags.contains("-yubing-ui-covers") {
+                    for i in 1...12 {
+                        let url = source.appending(path: "Cover \(i).flac")
+                        try writeTone(to: url, frequency: Double(320 + i * 10))
+                        try embedMetadata(in: url, lyrics: lyrics, album: "Record \(i)", artist: "Studio \(i)", hue: CGFloat(i) / 12)
+                    }
+                }
                 try "Unsynchronized text".write(to: source.appending(path: "Amber.txt"), atomically: true, encoding: .utf8)
                 try lyrics.write(to: source.appending(path: "Blue.lrc"), atomically: true, encoding: .utf8)
             } catch { assertionFailure("Unable to create simulator fixture: \(error)") }
@@ -52,7 +59,8 @@ struct SimulatorMusicFixture {
         in url: URL,
         lyrics: String,
         album: String? = nil,
-        artist: String? = nil
+        artist: String? = nil,
+        hue: CGFloat = 0.98
     ) throws {
         let source = try Data(contentsOf: url)
         guard source.starts(with: Data("fLaC".utf8)) else { throw CocoaError(.fileReadCorruptFile) }
@@ -100,7 +108,7 @@ struct SimulatorMusicFixture {
             ctx.fill(canvas)
             for step in 0..<16 {
                 let t = CGFloat(step) / 15
-                UIColor(hue: 0.98 + t * 0.15 - (step > 2 ? 1 : 0), saturation: 0.84, brightness: 0.6 + t * 0.4, alpha: 1).setFill()
+                UIColor(hue: (hue + t * 0.15).truncatingRemainder(dividingBy: 1), saturation: 0.84, brightness: 0.6 + t * 0.4, alpha: 1).setFill()
                 ctx.cgContext.fillEllipse(in: canvas.insetBy(dx: 16 + 10 * CGFloat(step), dy: 16 + 10 * CGFloat(step)).offsetBy(dx: 92 * t, dy: -92 * t))
             }
         }

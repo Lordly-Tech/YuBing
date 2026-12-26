@@ -7,7 +7,7 @@ final class PlaybackUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
-        XCTAssertTrue(app.buttons["home-action-localMusic"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["home-shelf-0"].waitForExistence(timeout: 20))
         let tabs = app.tabBars.buttons.allElementsBoundByIndex.sorted { $0.frame.midX < $1.frame.midX }
         XCTAssertEqual(tabs.map(\.label), ["首页", "音乐库", "搜索", "设置"])
         capture(app, name: "Chinese home tabs")
@@ -16,14 +16,25 @@ final class PlaybackUITests: XCTestCase {
         tabs[3].tap()
         XCTAssertTrue(app.staticTexts["播放器"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.navigationBars["设置"].exists)
-        XCTAssertTrue(app.buttons["settings-local-music"].exists)
+        XCTAssertTrue(app.buttons["settings-services"].exists)
         XCTAssertLessThan(
-            app.buttons["settings-local-music"].frame.minY,
+            app.buttons["settings-services"].frame.minY,
             app.staticTexts["播放器"].frame.minY
         )
         XCTAssertFalse(app.navigationBars.buttons["关闭"].exists)
         XCTAssertFalse(app.navigationBars.staticTexts["鱼饼"].exists)
         capture(app, name: "Chinese settings header")
+        app.buttons["settings-services"].tap()
+        XCTAssertTrue(app.buttons["services-transfer"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["services-placeholder"].isEnabled)
+        capture(app, name: "Chinese services")
+        app.buttons["services-transfer"].tap()
+        for id in ["import", "watch", "wifi", "history"] {
+            XCTAssertTrue(app.buttons["transfer-" + id].waitForExistence(timeout: 8))
+        }
+        capture(app, name: "Chinese transfer options")
+        app.buttons["transfer-history"].tap()
+        XCTAssertTrue(app.navigationBars["传输进度及历史"].waitForExistence(timeout: 8))
     }
 
     @MainActor
@@ -32,7 +43,7 @@ final class PlaybackUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-AppleLanguages", "(en)"]
         app.launch()
-        let local = app.buttons["home-action-localMusic"]
+        let local = app.tabBars.buttons["Library"]
         XCTAssertTrue(local.waitForExistence(timeout: 20))
         local.tap()
         let amber = app.buttons["local-track-Amber"]
@@ -70,21 +81,21 @@ final class PlaybackUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-AppleLanguages", "(en)"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Recently Added"].waitForExistence(timeout: 20))
-        capture(app, name: "Local music home")
-        let recentAmber = app.buttons.matching(
-            NSPredicate(
-                format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-                "home-recently-added-song-",
-                "Amber"
-            )
-        ).firstMatch
-        XCTAssertTrue(recentAmber.waitForExistence(timeout: 10))
-        recentAmber.tap()
-        XCTAssertTrue(app.staticTexts["Fixture Album"].waitForExistence(timeout: 10))
+        let shelf = app.buttons["home-shelf-0"]
+        XCTAssertTrue(shelf.waitForExistence(timeout: 20))
+        shelf.tap()
+        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'collection-track-'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["mini-player-open"].exists)
         XCTAssertFalse(app.tabBars.firstMatch.exists)
-        capture(app, name: "Recently added album")
+        if !first.isHittable { app.swipeUp() }
+        first.swipeLeft()
+        let edit = app.buttons["collection-edit"].firstMatch
+        XCTAssertTrue(edit.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        capture(app, name: "Album edit swipe")
+        edit.tap()
+        XCTAssertTrue(app.buttons["metadata-save"].waitForExistence(timeout: 8))
+        app.buttons["Cancel"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.tabBars.buttons["Search"].tap()
         let category = app.buttons["search-category-localMusic"]
@@ -92,11 +103,11 @@ final class PlaybackUITests: XCTestCase {
         capture(app, name: "Local discovery")
         category.tap()
         XCTAssertTrue(app.buttons["local-track-Amber"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["library-quick-import"].exists)
-        XCTAssertTrue(app.buttons["library-quick-scan"].exists)
-        XCTAssertTrue(app.buttons["library-quick-wifi"].exists)
-        XCTAssertTrue(app.buttons["library-quick-watch"].exists)
-        XCTAssertTrue(app.buttons["library-quick-shuffle"].exists)
+        XCTAssertFalse(app.buttons["library-quick-import"].exists)
+        XCTAssertFalse(app.buttons["library-quick-scan"].exists)
+        XCTAssertFalse(app.buttons["library-quick-wifi"].exists)
+        XCTAssertFalse(app.buttons["library-quick-watch"].exists)
+        XCTAssertFalse(app.buttons["library-quick-shuffle"].exists)
         capture(app, name: "Local library")
         app.buttons["local-track-Amber"].tap()
         let miniPlayer = app.buttons["mini-player-open"]
@@ -104,10 +115,9 @@ final class PlaybackUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.buttons["search-category-albums"].waitForExistence(timeout: 10))
         app.buttons["search-category-albums"].tap()
-        XCTAssertTrue(app.buttons["library-quick-import"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Fixture Album"].waitForExistence(timeout: 10))
         app.staticTexts["Fixture Album"].tap()
-        XCTAssertTrue(app.navigationBars["Fixture Album"].waitForExistence(timeout: 10))
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
         XCTAssertFalse(app.tabBars.firstMatch.exists)
         XCTAssertFalse(app.buttons["mini-player-open"].exists)
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -116,34 +126,70 @@ final class PlaybackUITests: XCTestCase {
     }
 
     @MainActor
-    func testDarkHomeTabBarRemainsStyledAcrossScrollChanges() {
+    func testDarkCoverFlowAcrossRotation() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = [
-            "-yubing-ui-fixture",
-            "-yubing-ui-fixture-reset",
-            "-AppleInterfaceStyle",
-            "Dark",
-            "-AppleLanguages",
-            "(en)",
-        ]
+        app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-yubing-ui-covers",
+                               "-AppleInterfaceStyle", "Dark", "-AppleLanguages", "(en)"]
         app.launch()
+        let shelf = app.buttons["home-shelf-0"]
+        XCTAssertTrue(shelf.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["home-shelf-1"].exists)
+        let initial = shelf.label
+        capture(app, name: "Cover Flow portrait")
+        shelf.swipeLeft()
+        XCTAssertNotEqual(initial, shelf.label)
+        let selected = shelf.label
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(shelf.waitForExistence(timeout: 8))
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        XCTAssertEqual(selected, shelf.label)
+        XCTAssertTrue(app.tabBars.firstMatch.exists)
+        capture(app, name: "Cover Flow landscape")
+    }
 
-        let homeTitle = app.navigationBars["Home"]
-        XCTAssertTrue(homeTitle.waitForExistence(timeout: 20))
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.waitForExistence(timeout: 10))
-        capture(app, name: "Dark home top")
-
-        let homeScrollView = app.scrollViews["home-scroll-view"]
-        XCTAssertTrue(homeScrollView.waitForExistence(timeout: 10))
-        homeScrollView.swipeUp()
-        XCTAssertTrue(tabBar.exists)
-        capture(app, name: "Dark home scrolled")
-        homeScrollView.swipeDown()
-        XCTAssertTrue(homeTitle.waitForExistence(timeout: 10))
-        XCTAssertTrue(tabBar.exists)
-        capture(app, name: "Dark home returned to top")
+    @MainActor
+    func testLibrarySwipeAndBatchActions() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-AppleLanguages", "(en)"]
+        app.launch()
+        let library = app.tabBars.buttons["Library"]
+        XCTAssertTrue(library.waitForExistence(timeout: 20))
+        library.tap()
+        let amber = app.buttons["local-track-Amber"]
+        XCTAssertTrue(amber.waitForExistence(timeout: 10))
+        amber.swipeLeft()
+        let edit = app.buttons["library-edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 6))
+        edit.tap()
+        let title = app.textFields["metadata-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 8))
+        title.tap()
+        title.typeText("Mix")
+        capture(app, name: "Library editor")
+        app.buttons["metadata-save"].tap()
+        XCTAssertTrue(amber.waitForNonExistence(timeout: 8))
+        let blue = app.buttons["local-track-Blue"]
+        blue.swipeRight()
+        app.buttons["library-watch"].tap()
+        XCTAssertTrue(app.buttons["history-done"].waitForExistence(timeout: 8))
+        capture(app, name: "Watch transfer without pairing")
+        app.buttons["history-done"].tap()
+        app.buttons["library-select"].tap()
+        app.buttons["batch-all"].tap()
+        XCTAssertTrue(app.buttons["batch-watch"].isEnabled)
+        capture(app, name: "Library multiselect")
+        app.buttons["batch-watch"].tap()
+        XCTAssertTrue(app.buttons["history-done"].waitForExistence(timeout: 8))
+        app.buttons["history-done"].tap()
+        app.buttons["library-select"].tap()
+        app.buttons["batch-all"].tap()
+        app.buttons["batch-remove"].tap()
+        app.sheets.buttons["Remove from Local Music"].tap()
+        XCTAssertTrue(blue.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Import Audio Files"].waitForExistence(timeout: 10))
     }
 
     @MainActor
@@ -158,7 +204,7 @@ final class PlaybackUITests: XCTestCase {
         ]
         app.launch()
 
-        let localMusicAction = app.buttons["home-action-localMusic"]
+        let localMusicAction = app.tabBars.buttons["Library"]
         XCTAssertTrue(localMusicAction.waitForExistence(timeout: 20))
         localMusicAction.tap()
 
@@ -317,12 +363,35 @@ final class PlaybackUITests: XCTestCase {
 
 final class TabletPlaybackUITests: XCTestCase {
     @MainActor
+    func testTabletCoverFlowRotation() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-yubing-ui-covers", "-AppleLanguages", "(en)"]
+        app.launch()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            let top = app.buttons["home-shelf-0"]
+            let bottom = app.buttons["home-shelf-1"]
+            XCTAssertTrue(top.waitForExistence(timeout: 30))
+            XCTAssertTrue(bottom.waitForExistence(timeout: 10))
+            XCTAssertLessThanOrEqual(top.frame.maxY, bottom.frame.minY + 1)
+            XCTAssertNotEqual(top.label, bottom.label)
+            XCTAssertEqual(app.frame.width > app.frame.height, orientation.isLandscape)
+            let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            attachment.name = orientation.isLandscape ? "Tablet shelves landscape" : "Tablet shelves portrait"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    @MainActor
     func testSplitPlayerLyricsAndQueue() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-AppleLanguages", "(en)"]
         app.launch()
-        let local = app.buttons["home-action-localMusic"]
+        let local = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Library' AND (elementType == %d OR elementType == %d)", XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.staticText.rawValue)).firstMatch
         XCTAssertTrue(local.waitForExistence(timeout: 20))
         local.tap()
         let amber = app.buttons["local-track-Amber"]
