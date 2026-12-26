@@ -14,15 +14,4 @@ enum PlayerVolumeControlMode: String, CaseIterable, Identifiable {
         case .system: L10n.string("ui.settings.volume_control.system")
         }
     }
-
-    var description: String {
-        switch self {
-        case .hidden:
-            L10n.string("ui.settings.volume_control.hidden.detail")
-        case .independent:
-            L10n.string("ui.settings.volume_control.independent.detail")
-        case .system:
-            L10n.string("ui.settings.volume_control.system.detail")
-        }
-    }
 }

@@ -26,8 +26,6 @@ struct LocalMusicView: View {
             if library.songs.isEmpty && library.phase == .loaded {
                 ContentUnavailableView {
                     Label("ui.local_music.title", systemImage: "music.note")
-                } description: {
-                    Text("ui.local_music.empty")
                 } actions: {
                     Button("ui.local_music.import") { select(.audio) }.buttonStyle(.borderedProminent)
                 }

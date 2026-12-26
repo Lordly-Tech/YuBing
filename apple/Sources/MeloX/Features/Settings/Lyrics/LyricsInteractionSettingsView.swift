@@ -38,8 +38,6 @@ struct LyricsInteractionSettingsView: View {
                 }
             } header: {
                 Text("ui.settings.lyrics.interaction.section.browse_seek")
-            } footer: {
-                Text("ui.settings.lyrics.interaction.auto_follow.footer")
             }
 
             Section {
@@ -60,8 +58,6 @@ struct LyricsInteractionSettingsView: View {
                 )
             } header: {
                 Text("ui.settings.lyrics.interaction.section.sync")
-            } footer: {
-                Text("ui.settings.lyrics.interaction.sync.footer")
             }
 
             if settings.lyricsStyle == .appleMusic {
@@ -93,8 +89,6 @@ struct LyricsInteractionSettingsView: View {
                     )
                 } header: {
                     Text("ui.settings.lyrics.interaction.section.apple_music_interface")
-                } footer: {
-                    Text("ui.settings.lyrics.interaction.apple_music.footer")
                 }
             }
         }

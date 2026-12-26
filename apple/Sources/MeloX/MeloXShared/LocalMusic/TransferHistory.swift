@@ -136,7 +136,7 @@ struct TransferHistoryView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("ui.transfer.clear", systemImage: "trash") { confirmClear = true }
                         .confirmationDialog("ui.transfer.clear", isPresented: $confirmClear, titleVisibility: .visible) {
-                            Button("ui.transfer.clear", role: .destructive) { history.clearFinished() }
+                            Button("ui.transfer.clear") { history.clearFinished() }
                         }
                 }
             }

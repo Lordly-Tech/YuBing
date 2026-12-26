@@ -36,10 +36,6 @@ struct PlayerAppearanceSettingsView: View {
                         }
                     }
 
-                    Text(settings.playerBackgroundRenderQuality.detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-
                     valueSlider(
                         title: L10n.string("ui.settings.player_appearance.motion_speed"),
                         value:
@@ -83,8 +79,6 @@ struct PlayerAppearanceSettingsView: View {
                 )
             } header: {
                 Text("ui.settings.player_appearance.background.section")
-            } footer: {
-                Text(backgroundFooter)
             }
 
             Section {
@@ -98,23 +92,10 @@ struct PlayerAppearanceSettingsView: View {
                 }
             } header: {
                 Text("ui.settings.player_appearance.screen.section")
-            } footer: {
-                Text("ui.settings.player_appearance.screen.footer")
             }
         }
         .navigationTitle("ui.settings.catalog.player_appearance.title")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var backgroundFooter: String {
-        switch settings.playerBackgroundStyle {
-        case .appleMusicBackdrop:
-            L10n.string("ui.settings.player_appearance.background.apple_music.footer")
-        case .flowingLight:
-            L10n.string("ui.settings.player_appearance.background.flowing_light.footer")
-        case .blurredArtwork:
-            L10n.string("ui.settings.player_appearance.background.blurred_artwork.footer")
-        }
     }
 
     private func valueSlider(

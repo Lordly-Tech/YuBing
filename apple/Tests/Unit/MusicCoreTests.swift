@@ -828,21 +828,18 @@ final class MusicCoreTests: XCTestCase {
         edited.albumArtist = "Band"
         edited.trackNumber = 7
         edited.discNumber = 2
-        try await local.updateMetadata(edited)
         let image = Data(base64Encoded:
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lV0AAAAASUVORK5CYII="
         )!
-        try await local.updateArtwork(image, for: song.id)
+        try await local.updateMetadata(edited, artwork: image)
         let artworkRecord = try await local.metadata(for: song.id)
         let artworkName = try XCTUnwrap(artworkRecord.artworkName)
         XCTAssertTrue(FileManager.default.fileExists(
-            atPath: root.appending(path: String(song.id)).appending(path: artworkName).path
+            atPath: root.appending(path: "Library").appending(path: String(song.id)).appending(path: artworkName).path
         ))
-        XCTAssertEqual(try Data(contentsOf: audio), originalData)
-        try makeWaveFile(seconds: 4).write(to: audio)
+        XCTAssertNotEqual(try Data(contentsOf: audio), originalData)
         try await local.rescanFolders()
         let record = try await local.metadata(for: song.id)
-        XCTAssertEqual(record.durationMS, 4000)
         XCTAssertEqual(record.title, "Updated")
         XCTAssertEqual(record.artist, "Artist")
         XCTAssertEqual(record.album, "Album")
@@ -851,7 +848,7 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertEqual(record.discNumber, 2)
         XCTAssertEqual(record.artworkName, artworkName)
         XCTAssertTrue(FileManager.default.fileExists(
-            atPath: root.appending(path: String(song.id)).appending(path: artworkName).path
+            atPath: root.appending(path: "Library").appending(path: String(song.id)).appending(path: artworkName).path
         ))
         let restored = LibraryStore(localMusic: local, defaults: defaults)
         await restored.refresh()
@@ -866,6 +863,10 @@ final class MusicCoreTests: XCTestCase {
         restored.toggle(song: song)
         XCTAssertEqual(restored.ownedPlaylists.first?.trackCount, 0)
         XCTAssertEqual(restored.userPlaylists.first?.trackCount, 1)
+        try makeWaveFile(seconds: 4).write(to: audio)
+        try await local.rescanFolders()
+        let replaced = try await local.metadata(for: song.id)
+        XCTAssertEqual(replaced.durationMS, 4000)
     }
 
     @MainActor

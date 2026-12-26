@@ -50,7 +50,7 @@ private struct TransferOptionsView: View {
             }
         }) {
             LocalMusicTransferSheet(library: library.localMusic, history: library.transfers)
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showsWatchSync) { WatchOfflineSyncSheet() }
@@ -90,7 +90,8 @@ private struct TransferMenuCard: View {
     }
 
     var body: some View {
-        SettingsMenuLabel(title: L10n.string(key), subtitle: L10n.string(key + ".subtitle"), systemImage: icon)
+        SettingsMenuLabel(title: L10n.string(key), systemImage: icon,
+                          status: key == "ui.transfer.service" ? L10n.string("ui.transfer.service.subtitle") : nil)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 26))
     }
 }

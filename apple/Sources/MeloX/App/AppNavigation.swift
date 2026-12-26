@@ -97,6 +97,13 @@ enum MusicRoute: Hashable {
         .album(AlbumRouteContext(album))
     }
 
+    var isImmersiveCollection: Bool {
+        switch self {
+        case .album, .playlist: true
+        default: false
+        }
+    }
+
     var usesCardExpansionTransition: Bool {
         switch self {
         case .song, .playlist, .album, .artist: true
@@ -147,29 +154,6 @@ extension EnvironmentValues {
     }
 }
 
-struct SetMusicCollectionDetailPresentedAction {
-    private let action: (UUID, Bool) -> Void
-
-    init(action: @escaping (UUID, Bool) -> Void = { _, _ in }) {
-        self.action = action
-    }
-
-    func callAsFunction(_ id: UUID, _ isPresented: Bool) {
-        action(id, isPresented)
-    }
-}
-
-private struct SetMusicCollectionDetailPresentedActionKey: EnvironmentKey {
-    static let defaultValue = SetMusicCollectionDetailPresentedAction()
-}
-
-extension EnvironmentValues {
-    var setMusicCollectionDetailPresented: SetMusicCollectionDetailPresentedAction {
-        get { self[SetMusicCollectionDetailPresentedActionKey.self] }
-        set { self[SetMusicCollectionDetailPresentedActionKey.self] = newValue }
-    }
-}
-
 struct SetTabViewBottomAccessorySuppressedAction {
     private let action: (Bool) -> Void
 
@@ -212,10 +196,16 @@ enum PlayerPresentation: Hashable, Identifiable {
 }
 
 extension View {
-    func musicDestinations(in namespace: Namespace.ID) -> some View {
+    func musicDestinations(in namespace: Namespace.ID, from tab: AppTab) -> some View {
         navigationDestination(for: MusicRoute.self) { route in
-            MusicRouteDestination(route: route)
-                .musicNavigationTransition(for: route, in: namespace)
+            // Use the standard interactive push/pop for the rotating Cover Flow
+            // cards. Zoom dismissal can leave the tab controller hidden.
+            if tab == .home, case .album = route {
+                MusicRouteDestination(route: route)
+            } else {
+                MusicRouteDestination(route: route)
+                    .musicNavigationTransition(for: route, in: namespace)
+            }
         }
     }
 }

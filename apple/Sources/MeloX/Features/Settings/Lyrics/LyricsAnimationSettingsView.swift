@@ -102,8 +102,6 @@ struct LyricsAnimationSettingsView: View {
                     )
                 } header: {
                     Text("ui.settings.lyrics.animation.section.movement")
-                } footer: {
-                    Text("ui.settings.lyrics.animation.movement.footer")
                 }
 
                 Section {
@@ -185,8 +183,6 @@ struct LyricsAnimationSettingsView: View {
                     )
                 } header: {
                     Text("ui.settings.lyrics.animation.section.bounce_focus")
-                } footer: {
-                    Text("ui.settings.lyrics.animation.bounce_focus.footer")
                 }
             } else if settings.lyricsStyle == .appleMusic {
                 Section {
@@ -208,8 +204,6 @@ struct LyricsAnimationSettingsView: View {
                     )
                 } header: {
                     Text("ui.settings.lyrics.animation.section.apple_music_parameters")
-                } footer: {
-                    Text("ui.settings.lyrics.animation.apple_music.footer")
                 }
             }
         }

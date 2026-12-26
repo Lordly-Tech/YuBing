@@ -22,8 +22,6 @@ struct GeneralSettingsView: View {
                 }
             } header: {
                 Text("ui.settings.language.section")
-            } footer: {
-                Text("ui.settings.language.footer")
             }
 
             Section {
@@ -43,8 +41,6 @@ struct GeneralSettingsView: View {
                 Toggle("ui.settings.general.collection_track_artwork", isOn: $settings.showsCollectionTrackArtwork)
             } header: {
                 Text("ui.settings.general.appearance.section")
-            } footer: {
-                Text("ui.settings.general.appearance.footer")
             }
 
             Section {
@@ -65,12 +61,6 @@ struct GeneralSettingsView: View {
                 .disabled(settings.restoresLastSelectedTab)
             } header: {
                 Text("ui.settings.general.launch_navigation.section")
-            } footer: {
-                if settings.restoresLastSelectedTab {
-                    Text("ui.settings.general.launch_navigation.restore.footer")
-                } else {
-                    Text("ui.settings.general.launch_navigation.default.footer")
-                }
             }
 
             Section("ui.navigation.search") {
@@ -96,12 +86,6 @@ struct GeneralSettingsView: View {
                     .disabled(settings.restoresLastLibraryPage)
                 } header: {
                     Text("ui.navigation.library")
-                } footer: {
-                    if settings.restoresLastLibraryPage {
-                        Text("ui.settings.general.library.restore.footer")
-                    } else {
-                        Text("ui.settings.general.library.default.footer")
-                    }
                 }
             }
         }

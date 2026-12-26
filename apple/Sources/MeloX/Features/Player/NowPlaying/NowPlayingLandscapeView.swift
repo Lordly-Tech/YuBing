@@ -149,8 +149,19 @@ struct NowPlayingLandscapeView: View {
                     .transition(.opacity)
             }
 
-            residentAppleMusicLyricsPage
+            GeometryReader { panel in
+                // Reserve space outside the scroll viewport, including during page transitions.
+                residentAppleMusicLyricsPage
+                    .frame(width: panel.size.width, height: max(0, panel.size.height - lyricsGap(in: panel.size.height)))
+                    .clipped()
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .allowsHitTesting(page == .lyrics)
         }
+    }
+
+    private func lyricsGap(in height: CGFloat) -> CGFloat {
+        min(20, max(10, (height - 160) * 0.13))
     }
 
     private var residentAppleMusicLyricsPage: some View {

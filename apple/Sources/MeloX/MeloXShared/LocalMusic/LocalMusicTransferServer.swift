@@ -14,7 +14,12 @@ final class LocalMusicTransferServer {
     var showsHistory = false
     private let history: TransferHistory
     private let library: LocalMusicLibrary
-    private let sessionID = UUID().uuidString.lowercased()
+    private var sessionID = UUID().uuidString.lowercased()
+    private(set) var pairingCode = ""
+    private(set) var failed = false
+    var directLink: String? { address.map { "\($0)/\(sessionID)" } }
+    private var attempts = 0
+    private var retryAfter = Date.distantPast
     private let uploadDirectory: URL
     private var listener: NWListener?
     private var receivedNames = Set<String>()
@@ -36,6 +41,12 @@ final class LocalMusicTransferServer {
             return
         }
         do {
+            sessionID = UUID().uuidString.lowercased()
+            pairingCode = String(Int.random(in: 100000...999999))
+            attempts = 0
+            retryAfter = .distantPast
+            failed = false
+            status = L10n.string("ui.local_music.wifi.waiting")
             receivedNames.removeAll()
             importedNames.removeAll()
             importedCount = 0
@@ -44,17 +55,22 @@ final class LocalMusicTransferServer {
             let parameters = NWParameters.tcp
             parameters.requiredInterfaceType = .wifi
             let listener = try NWListener(using: parameters)
-            listener.stateUpdateHandler = { [weak self] state in
+            listener.stateUpdateHandler = { [weak self, weak listener] state in
                 Task { @MainActor [weak self] in
-                    guard let self else { return }
+                    guard let self, let listener, self.listener === listener else { return }
                     switch state {
                     case .ready:
                         self.isRunning = true
                         if let port = self.listener?.port?.rawValue, let ip = Self.wifiIPv4Address() {
-                            self.address = "http://\(ip):\(port)/\(self.sessionID)"
+                            self.address = "http://\(ip):\(port)"
+                            self.status = ""
+                        } else {
+                            self.failed = true
+                            self.status = L10n.string("ui.local_music.wifi.unavailable")
+                            self.stop()
                         }
-                        self.status = L10n.string("ui.local_music.wifi.waiting")
-                    case .failed(let error):
+                    case .waiting(let error), .failed(let error):
+                        self.failed = true
                         self.status = error.localizedDescription
                         self.stop()
                     case .cancelled:
@@ -72,11 +88,13 @@ final class LocalMusicTransferServer {
             self.listener = listener
             listener.start(queue: .main)
         } catch {
+            failed = true
             status = error.localizedDescription
         }
     }
 
     func stop() {
+        sessionID = UUID().uuidString.lowercased()
         listener?.cancel()
         listener = nil
         address = nil
@@ -89,6 +107,18 @@ final class LocalMusicTransferServer {
         defer { connection.cancel() }
         do {
             let request = try await readRequest(connection)
+            guard let address, "http://\(request.host)" == address else {
+                try await respond(connection, status: 400, body: "Invalid address", contentType: "text/plain")
+                return
+            }
+            if request.method == "GET", request.path == "/" {
+                try await respond(connection, status: 200, body: Self.pairingPage, contentType: "text/html; charset=utf-8")
+                return
+            }
+            if request.method == "POST", request.path == "/pair" {
+                try await pair(connection, code: request.code)
+                return
+            }
             guard request.path == "/\(sessionID)" || request.path.hasPrefix("/\(sessionID)/") else {
                 try await respond(connection, status: 404, body: "Not found", contentType: "text/plain; charset=utf-8")
                 return
@@ -110,10 +140,35 @@ final class LocalMusicTransferServer {
             }
 
             try await respond(connection, status: 404, body: "Not found", contentType: "text/plain; charset=utf-8")
+        } catch is CancellationError {
+            return
         } catch {
+            failed = true
             status = error.localizedDescription
             try? await respond(connection, status: 400, body: error.localizedDescription, contentType: "text/plain; charset=utf-8")
         }
+    }
+
+    // Only the short address is public. Uploads still require the per-session URL.
+    private func pair(_ connection: NWConnection, code: String?) async throws {
+        let message: String
+        if retryAfter > Date() {
+            message = "请稍后再试。"
+        } else if code == pairingCode {
+            attempts = 0
+            try await respond(connection, status: 200, body: "/\(sessionID)", contentType: "text/plain")
+            return
+        } else {
+            attempts += 1
+            if attempts >= 5 {
+                attempts = 0
+                retryAfter = Date().addingTimeInterval(30)
+                message = "连接码错误，请在 30 秒后重试。"
+            } else {
+                message = "连接码错误，请查看鱼饼上的六位数字。"
+            }
+        }
+        try await respond(connection, status: 400, body: message, contentType: "text/plain; charset=utf-8")
     }
 
     private func receiveUpload(_ connection: NWConnection, request: TransferRequest) async throws {
@@ -177,6 +232,7 @@ final class LocalMusicTransferServer {
             throw error
         }
         completed = true
+        failed = false
         status = L10n.format("ui.local_music.wifi.received", name)
         try await respond(connection, status: 200, body: "OK", contentType: "text/plain")
     }
@@ -212,6 +268,7 @@ final class LocalMusicTransferServer {
             }
         }
         if let firstError { throw firstError }
+        failed = false
         status = L10n.format("ui.local_music.wifi.imported", importedCount)
         try await respond(connection, status: 200, body: "OK", contentType: "text/plain")
     }
@@ -220,7 +277,9 @@ final class LocalMusicTransferServer {
         var data = Data()
         while data.range(of: Data("\r\n\r\n".utf8)) == nil {
             guard data.count < 16_384 else { throw TransferError.headersTooLarge }
-            data.append(try await receive(connection, maximumLength: 4_096))
+            let chunk = try await receive(connection, maximumLength: 4_096)
+            guard !chunk.isEmpty else { throw CancellationError() }
+            data.append(chunk)
         }
         guard let boundary = data.range(of: Data("\r\n\r\n".utf8)) else {
             throw TransferError.invalidRequest
@@ -244,6 +303,8 @@ final class LocalMusicTransferServer {
         }, uniquingKeysWith: { first, _ in first })
         let length = Int(fields["content-length"] ?? "0") ?? 0
         return TransferRequest(
+            host: fields["host"] ?? "",
+            code: fields["x-yubing-code"],
             method: method,
             path: components.path,
             query: Dictionary(components.queryItems?.map { ($0.name, $0.value ?? "") } ?? [], uniquingKeysWith: { _, last in last }),
@@ -271,7 +332,7 @@ final class LocalMusicTransferServer {
     private func respond(_ connection: NWConnection, status: Int, body: String, contentType: String) async throws {
         let payload = Data(body.utf8)
         let reason = status == 200 ? "OK" : status == 400 ? "Bad Request" : "Not Found"
-        var response = Data("HTTP/1.1 \(status) \(reason)\r\nContent-Type: \(contentType)\r\nContent-Length: \(payload.count)\r\nConnection: close\r\n\r\n".utf8)
+        var response = Data("HTTP/1.1 \(status) \(reason)\r\nContent-Type: \(contentType)\r\nContent-Length: \(payload.count)\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n".utf8)
         response.append(payload)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             connection.send(content: response, completion: .contentProcessed { error in
@@ -307,34 +368,56 @@ final class LocalMusicTransferServer {
         return nil
     }
 
+    private static let pairingPage = """
+    <!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>鱼饼 Wi-Fi 传输</title><style>
+    body{font:17px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;margin:15vh auto;padding:20px;color:#202124}
+    h1{font-size:26px}input,button{font:inherit;padding:12px 16px;border-radius:12px}
+    input{width:8em;text-align:center;letter-spacing:.25em;border:1px solid #bbb}button{background:#986717;color:white;border:none}
+    #error{color:#bf2820}</style><h1>鱼饼 Wi-Fi 传输</h1><form><p><label for="code">六位连接码</label></p>
+    <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus autocomplete="one-time-code">
+    <button>连接</button><p id="error" role="alert"></p></form>
+    <script>
+    document.querySelector('form').onsubmit=async e=>{
+      e.preventDefault();const error=document.querySelector('#error');error.textContent='';
+      try{const r=await fetch('/pair',{method:'POST',headers:{'X-YuBing-Code':document.querySelector('#code').value}});
+        const text=await r.text();if(r.ok){location.replace(text);}else{error.textContent=text;}
+      }catch{error.textContent='连接失败，请检查 Wi-Fi 并重新打开传输页面。';}
+    };
+    </script></html>
+    """
+
     private static let uploadPage = """
     <!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>鱼饼 Wi-Fi 传输</title><style>
     body{font:17px -apple-system,BlinkMacSystemFont,sans-serif;max-width:620px;margin:10vh auto;padding:24px;color:#202124}
     h1{font-size:28px}button,input{font:inherit}button{padding:12px 18px;border:0;border-radius:12px;background:#986717;color:white}
     #status{margin-top:20px;color:#666;white-space:pre-wrap}
-    </style><h1>传输音乐到鱼饼</h1><p>可同时选择音乐文件和同名歌词文件。传输结束后点“导入到曲库”。请保持鱼饼停留在此页面。</p>
+    </style><h1>传输音乐到鱼饼</h1><p>音乐和同名歌词可一起上传。请保持鱼饼传输页打开。</p>
     <input id="files" type="file" multiple><p><button id="send">开始传输</button></p>
     <p><button id="finish" disabled>导入到曲库</button></p><div id="status"></div>
     <script>
     const base=location.pathname, input=document.querySelector('#files'), status=document.querySelector('#status');
+    function report(text,failed=false){status.style.color=failed?'#bf2820':'#666';status.textContent=text;}
     document.querySelector('#send').onclick=async()=>{const files=[...input.files];if(!files.length)return;
       const button=document.querySelector('#send');button.disabled=true;
-      try{for(const [i,file] of files.entries()){status.textContent='正在传输 '+file.name+'（'+(i+1)+'/'+files.length+'）…';
+      try{for(const [i,file] of files.entries()){report('正在传输 '+file.name+'（'+(i+1)+'/'+files.length+'）…');
         const r=await fetch(base+'/upload?name='+encodeURIComponent(file.name),{method:'POST',body:file});
         if(!r.ok)throw new Error(await r.text()||r.statusText);}
-        status.textContent='传输完成，共 '+files.length+' 个文件。';document.querySelector('#finish').disabled=false;
-      }catch(error){status.textContent='传输失败：'+error.message;}
+        report('传输完成，共 '+files.length+' 个文件。');document.querySelector('#finish').disabled=false;
+      }catch(error){report('传输失败：'+error.message,true);}
       finally{button.disabled=false;}};
     document.querySelector('#finish').onclick=async()=>{const button=document.querySelector('#finish');button.disabled=true;
-      status.textContent='正在导入曲库…';try{const r=await fetch(base+'/finish',{method:'POST'});
-        if(!r.ok)throw new Error(await r.text()||r.statusText);status.textContent='导入完成，请返回鱼饼。';
-      }catch(error){status.textContent='导入失败：'+error.message;button.disabled=false;}};
+      report('正在导入曲库…');try{const r=await fetch(base+'/finish',{method:'POST'});
+        if(!r.ok)throw new Error(await r.text()||r.statusText);report('导入完成，请返回鱼饼。');
+      }catch(error){report('导入失败：'+error.message,true);button.disabled=false;}};
     </script></html>
     """
 }
 
 private struct TransferRequest {
+    let host: String
+    let code: String?
     let method: String
     let path: String
     let query: [String: String]

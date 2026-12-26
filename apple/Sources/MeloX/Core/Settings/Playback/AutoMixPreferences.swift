@@ -15,15 +15,6 @@ enum AutoMixMode: String, CaseIterable, Identifiable, Sendable {
             L10n.string("ui.settings.automix.mode.fixed")
         }
     }
-
-    var description: String {
-        switch self {
-        case .smart:
-            L10n.string("ui.settings.automix.mode.smart.detail")
-        case .fixed:
-            L10n.string("ui.settings.automix.mode.fixed.detail")
-        }
-    }
 }
 
 enum AutoMixTransitionBars: Int, CaseIterable, Identifiable, Sendable {
@@ -70,17 +61,6 @@ nonisolated enum AutoMixFadeCurve: String, CaseIterable, Identifiable, Sendable 
             L10n.string("ui.settings.automix.curve.linear")
         }
     }
-
-    var description: String {
-        switch self {
-        case .equalPower:
-            L10n.string("ui.settings.automix.curve.equal_power.detail")
-        case .smooth:
-            L10n.string("ui.settings.automix.curve.smooth.detail")
-        case .linear:
-            L10n.string("ui.settings.automix.curve.linear.detail")
-        }
-    }
 }
 
 enum AutoMixFallbackBehavior: String, CaseIterable, Identifiable, Sendable {
@@ -98,17 +78,6 @@ enum AutoMixFallbackBehavior: String, CaseIterable, Identifiable, Sendable {
             L10n.string("ui.settings.automix.fallback.short_crossfade")
         case .normal:
             L10n.string("ui.settings.automix.fallback.normal")
-        }
-    }
-
-    var description: String {
-        switch self {
-        case .crossfade:
-            L10n.string("ui.settings.automix.fallback.crossfade.detail")
-        case .shortCrossfade:
-            L10n.string("ui.settings.automix.fallback.short_crossfade.detail")
-        case .normal:
-            L10n.string("ui.settings.automix.fallback.normal.detail")
         }
     }
 }

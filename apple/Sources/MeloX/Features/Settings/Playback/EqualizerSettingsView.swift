@@ -11,8 +11,6 @@ struct EqualizerSettingsView: View {
         Form {
             Section {
                 Toggle("ui.settings.equalizer.enabled", isOn: enabledBinding)
-            } footer: {
-                Text("ui.settings.equalizer.enabled.footer")
             }
 
             Section {
@@ -61,8 +59,6 @@ struct EqualizerSettingsView: View {
                 }
             } header: {
                 Text("ui.settings.equalizer.bands.section")
-            } footer: {
-                Text("ui.settings.equalizer.bands.footer")
             }
             .disabled(!settings.equalizer.isEnabled)
         }

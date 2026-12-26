@@ -24,17 +24,6 @@ nonisolated enum LyricsInterludePresentationMode:
         }
     }
 
-    var description: String {
-        switch self {
-        case .hidden:
-            L10n.string("ui.settings.lyrics.interlude.hidden.detail")
-        case .preciseTiming:
-            L10n.string("ui.settings.lyrics.interlude.precise.detail")
-        case .automatic:
-            L10n.string("ui.settings.lyrics.interlude.automatic.detail")
-        }
-    }
-
 }
 
 @MainActor

@@ -62,7 +62,7 @@ struct AddToPlaylistSheet: View {
             ContentUnavailableView {
                 Label("ui.playlists.none_available", systemImage: "music.note.list")
             } description: {
-                Text(library.errorMessage ?? L10n.string("ui.playlists.create_first"))
+                if let error = library.errorMessage { Text(error) }
             } actions: {
                 Button("ui.common.reload") {
                     Task {

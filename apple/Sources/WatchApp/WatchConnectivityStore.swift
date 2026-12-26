@@ -50,11 +50,11 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         if command.action == .syncOffline {
             let missing = snapshot.tracks.map(\.id).filter { !downloadedIDs.contains($0) }
             guard !missing.isEmpty else {
-                message = "已显示的歌曲都已同步到手表。"
+                message = "已全部同步"
                 return
             }
             sendToPhone(.init(action: .syncOffline, trackIDs: missing), queueWhenUnreachable: true)
-            message = "正在把显示的歌曲同步到手表。"
+            message = "正在同步…"
             return
         }
 
@@ -93,7 +93,7 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         if localPlaybackID != nil {
             guard WCSession.default.activationState == .activated,
                   WCSession.default.isReachable else {
-                message = "请连接 iPhone 后再切换到手机曲库。"
+                message = "请先连接 iPhone。"
                 return
             }
             audioPlayer?.stop()
@@ -106,7 +106,7 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     private func sendToPhone(_ command: WatchMusicCommand, queueWhenUnreachable: Bool) {
         let session = WCSession.default
         guard session.activationState == .activated else {
-            message = "请先打开 iPhone 上的鱼饼同步曲库。"
+            message = "请在 iPhone 上打开鱼饼。"
             return
         }
         guard let data = try? JSONEncoder().encode(command) else { return }
@@ -153,7 +153,7 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
                 }
             }
         } catch {
-            message = "手表无法播放这首文件：\(error.localizedDescription)"
+            message = "播放失败：\(error.localizedDescription)"
         }
     }
 
@@ -162,7 +162,7 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         guard let current = localPlaybackID,
               let index = ids.firstIndex(of: current),
               ids.indices.contains(index + offset) else {
-            message = "手表里没有更多已下载的歌曲。"
+            message = "没有更多离线歌曲"
             return
         }
         playLocally(ids[index + offset])
@@ -279,14 +279,14 @@ extension WatchConnectivityStore: WCSessionDelegate {
             Task { @MainActor [weak self] in
                 self?.refreshDownloadedTracks()
                 if self?.downloadedIDs.contains(id) == true {
-                    self?.message = "已保存歌曲到手表离线曲库。"
+                    self?.message = "已下载"
                 } else {
-                    self?.message = "正在接收歌曲音频和歌词文件。"
+                    self?.message = "正在接收…"
                 }
             }
         } catch {
             Task { @MainActor [weak self] in
-                self?.message = "保存歌曲到手表失败：\(error.localizedDescription)"
+                self?.message = "保存失败：\(error.localizedDescription)"
             }
         }
     }

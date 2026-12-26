@@ -43,8 +43,7 @@ struct LibraryAlbumsView: View {
                 } else {
                     ContentUnavailableView(
                         "ui.offline.albums.empty",
-                        systemImage: "square.stack",
-                        description: Text("ui.offline.albums.empty.detail")
+                        systemImage: "square.stack"
                     )
                 }
             }

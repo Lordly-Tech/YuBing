@@ -65,8 +65,6 @@ struct LyricsContentSettingsView: View {
                 }
             } header: {
                 Text("ui.settings.lyrics.content.section.translation_pronunciation")
-            } footer: {
-                Text("ui.settings.lyrics.content.translation.footer")
             }
 
             if usesCustomAppleMusicPresentation,
@@ -149,8 +147,6 @@ struct LyricsContentSettingsView: View {
                 )
             } header: {
                 Text("ui.settings.lyrics.content.section.word_by_word")
-            } footer: {
-                Text("ui.settings.lyrics.content.word_by_word.footer")
             }
 
             if usesWordByWordPresentation {
@@ -175,8 +171,6 @@ struct LyricsContentSettingsView: View {
                         )
                     } header: {
                         Text("ui.settings.lyrics.content.section.apple_music_word_by_word")
-                    } footer: {
-                        Text("ui.settings.lyrics.content.long_tone_threshold.footer")
                     }
                 }
 
@@ -224,8 +218,6 @@ struct LyricsContentSettingsView: View {
                         )
                     } header: {
                         Text("ui.settings.lyrics.content.section.highlight")
-                    } footer: {
-                        Text("ui.settings.lyrics.content.highlight.footer")
                     }
 
                     Section {
@@ -305,8 +297,6 @@ struct LyricsContentSettingsView: View {
                         }
                     } header: {
                         Text("ui.settings.lyrics.content.section.long_tone_glow")
-                    } footer: {
-                        Text("ui.settings.lyrics.content.long_tone_glow.footer")
                     }
                 }
             }

@@ -265,6 +265,7 @@
 		F603F8A044A9E7EDFE38ECFC /* NowPlayingFlowingLightFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D4EBF3CF8DA702B01FEB23A /* NowPlayingFlowingLightFields.swift */; };
 		F7EF1C121A9DCB578D4478E0 /* LyricAnnotationMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A797B120264291D861C07842 /* LyricAnnotationMetrics.swift */; };
 		FC2C7EA4A4C573745D695E0E /* FLACTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = F91288F1AB0487A90E4B3C26 /* FLACTags.swift */; };
+		E4847CD36233412BB7680AC7 /* LocalMusicMetadataWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBFA029F1A9F48229F5E2FC5 /* LocalMusicMetadataWriter.swift */; };
 		FD4577A71442073556CB0F5E /* LibraryPlaylistsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A8EEFC21AA97A693C1AA594 /* LibraryPlaylistsView.swift */; };
 		FD7EE7FAFC3DFA4C8D0ECC22 /* FloatingLyricsContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61602F6D9E8A662A3741ABBD /* FloatingLyricsContentView.swift */; };
 		FDCC9AA0911CDDCA6701DF47 /* NowPlayingTabletPlayerColumn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A88582BB7A35EA26FED97F0 /* NowPlayingTabletPlayerColumn.swift */; };
@@ -575,6 +576,7 @@
 		F842D763640072672B359B01 /* NowPlayingControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingControls.swift; sourceTree = "<group>"; };
 		F8EE5A82B206EFAD041C9116 /* LyricSharePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricSharePresentation.swift; sourceTree = "<group>"; };
 		F91288F1AB0487A90E4B3C26 /* FLACTags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FLACTags.swift; sourceTree = "<group>"; };
+		FBFA029F1A9F48229F5E2FC5 /* LocalMusicMetadataWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalMusicMetadataWriter.swift; sourceTree = "<group>"; };
 		F957E9E0BFF67F668AB7C7DA /* LyricsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsStore.swift; sourceTree = "<group>"; };
 		F98155D3572785003D1021D8 /* YBDopRing.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = YBDopRing.h; sourceTree = "<group>"; };
 		FA8F4088A28278C668B7E63E /* SystemShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemShareSheet.swift; sourceTree = "<group>"; };
@@ -1138,6 +1140,7 @@
 			isa = PBXGroup;
 			children = (
 				F91288F1AB0487A90E4B3C26 /* FLACTags.swift */,
+				FBFA029F1A9F48229F5E2FC5 /* LocalMusicMetadataWriter.swift */,
 				D46466201EE011B296474385 /* LocalAudioDecoder.swift */,
 				5E8B195DB6CC78A3E8AD0266 /* LocalLibraryLRC.swift */,
 				C0715C37B2BDF50FEFFB6F1D /* LocalLyricsDocument.swift */,
@@ -1678,6 +1681,7 @@
 				7B848E53944075131C0E2CF4 /* EqualizerSettingsView.swift in Sources */,
 				7119A7E440BD3AEECC74820F /* ExplicitContent.swift in Sources */,
 				FC2C7EA4A4C573745D695E0E /* FLACTags.swift in Sources */,
+				E4847CD36233412BB7680AC7 /* LocalMusicMetadataWriter.swift in Sources */,
 				9171B2CA3366D5E00145AC13 /* FloatingLyricsArtworkLoader.swift in Sources */,
 				834F73F4B7052274D3280A0A /* FloatingLyricsButton.swift in Sources */,
 				FD7EE7FAFC3DFA4C8D0ECC22 /* FloatingLyricsContentView.swift in Sources */,

@@ -12,11 +12,10 @@ struct ContentView: View {
 
     @State private var selectedTab: AppTab
     @State private var searchFocusRequest = 0
-    @State private var navigationPaths = [AppTab: NavigationPath]()
+    @State private var navigationPaths = [AppTab: [MusicRoute]]()
     @State private var playerPresentation: PlayerPresentation?
     @State private var pendingMusicRoute: MusicRoute?
     @State private var isSearchKeyboardAccessorySuppressed = false
-    @State private var collectionDetailsByTab = [AppTab: Set<UUID>]()
     @Namespace private var playerTransitionNamespace
     @Namespace private var musicNavigationNamespace
 
@@ -76,7 +75,10 @@ struct ContentView: View {
                       navigationTabs.contains(settings.lastSelectedTab) else { return }
                 selectedTab = settings.lastSelectedTab
             }
-            .onChange(of: selectedTab) { _, tab in settings.lastSelectedTab = tab }
+            .onChange(of: selectedTab) { _, tab in
+                settings.lastSelectedTab = tab
+                if tab != .search { isSearchKeyboardAccessorySuppressed = false }
+            }
             .onChange(of: navigationTabs) { _, tabs in
                 guard !tabs.contains(selectedTab) else { return }
                 selectedTab = settings.fallbackNavigationTab
@@ -145,7 +147,7 @@ struct ContentView: View {
     private var shouldHideMiniPlayer: Bool {
         selectedTab == .settings
             || (selectedTab == .search && isSearchKeyboardAccessorySuppressed)
-            || !(collectionDetailsByTab[selectedTab]?.isEmpty ?? true)
+            || navigationPaths[selectedTab]?.last?.isImmersiveCollection == true
     }
 
     private var sidebarHomeTabs: [AppTab] {
@@ -169,7 +171,7 @@ struct ContentView: View {
             // Let iPad start with its compact tab bar. An expanded sidebar
             // overlays the focused cover in portrait. It remains user-selectable.
             baseTabs
-                .tabBarMinimizeBehavior(usesTabletNavigation ? .never : .onScrollDown)
+                .tabBarMinimizeBehavior(usesTabletNavigation || selectedTab == .home ? .never : .onScrollDown)
         } else {
             baseTabs
         }
@@ -180,7 +182,7 @@ struct ContentView: View {
             get: { selectedTab },
             set: { tab in
                 if tab == .search, selectedTab == .search {
-                    navigationPaths[.search] = NavigationPath()
+                    navigationPaths[.search] = []
                     searchFocusRequest += 1
                 }
                 selectedTab = tab
@@ -224,28 +226,34 @@ struct ContentView: View {
         .tabViewStyle(.sidebarAdaptable)
     }
 
+    @ViewBuilder
     private func tabNavigationStack(for tab: AppTab) -> some View {
-        NavigationStack(path: navigationPathBinding(for: tab)) {
-            tabRoot(for: tab)
-                .musicDestinations(in: musicNavigationNamespace)
-        }
-        .environment(\.setMusicCollectionDetailPresented, SetMusicCollectionDetailPresentedAction { id, isPresented in
-            var detailIDs = collectionDetailsByTab[tab, default: []]
-            if isPresented {
-                detailIDs.insert(id)
-            } else {
-                detailIDs.remove(id)
+        if tab == .settings {
+            NavigationStack { SettingsView() }
+                .toolbar(.visible, for: .tabBar)
+        } else {
+            let path = navigationPaths[tab] ?? []
+            let immersive = path.last?.isImmersiveCollection == true
+            NavigationStack(path: Binding<[MusicRoute]>(
+                get: { navigationPaths[tab] ?? [] },
+                set: { navigationPaths[tab] = $0 }
+            )) {
+                tabRoot(for: tab)
+                    .musicDestinations(in: musicNavigationNamespace, from: tab)
             }
-            collectionDetailsByTab[tab] = detailIDs.isEmpty ? nil : detailIDs
-        })
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if #unavailable(iOS 26), player.currentSong != nil, !shouldHideMiniPlayer {
-                miniPlayer
-                    .background(.regularMaterial, in: .capsule)
-                    .overlay { Capsule().strokeBorder(.primary.opacity(0.08)) }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 4)
-                    .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
+            // The stack owns both bars. A completed pop updates the path, while a
+            // cancelled gesture leaves it intact, independent of appearance callbacks.
+            .toolbar(immersive ? .hidden : .visible, for: .tabBar)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if #unavailable(iOS 26), tab == selectedTab, !(tab == .home && path.isEmpty),
+                   player.currentSong != nil, !shouldHideMiniPlayer {
+                    miniPlayer
+                        .background(.ultraThinMaterial, in: .capsule)
+                        .overlay { Capsule().strokeBorder(.primary.opacity(0.05)) }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 4)
+                        .shadow(color: .black.opacity(0.06), radius: 6, y: 2)
+                }
             }
         }
     }
@@ -263,23 +271,9 @@ struct ContentView: View {
         case .home: HomeView()
         case .library: LibraryView()
         case .search: SearchView(focusRequest: searchFocusRequest)
-        case .settings: SettingsView()
         default:
             if let page = tab.libraryPage { LibraryView(fixedPage: page) }
         }
-    }
-
-    private func navigationPathBinding(
-        for tab: AppTab
-    ) -> Binding<NavigationPath> {
-        Binding(
-            get: {
-                navigationPaths[tab] ?? NavigationPath()
-            },
-            set: {
-                navigationPaths[tab] = $0
-            }
-        )
     }
 
     private var initialNowPlayingPage: NowPlayingPage {
@@ -303,8 +297,10 @@ struct ContentView: View {
     }
 
     private func navigate(to route: MusicRoute) {
-        var path = navigationPaths[selectedTab] ?? NavigationPath()
-        path.append(route)
-        navigationPaths[selectedTab] = path
+        if selectedTab == .settings {
+            guard let tab = navigationTabs.first(where: { $0 != .settings }) else { return }
+            selectedTab = tab
+        }
+        navigationPaths[selectedTab, default: []].append(route)
     }
 }

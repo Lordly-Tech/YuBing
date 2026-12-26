@@ -20,7 +20,7 @@ struct WatchRootView: View {
                     ContentUnavailableView(
                         "还没有本地音乐",
                         systemImage: "music.note.list",
-                        description: Text("打开 iPhone 上的鱼饼并导入歌曲。")
+                        description: Text("在 iPhone 上导入音乐。")
                     )
                 } else {
                     List(connectivity.libraryTracks) { track in
@@ -58,7 +58,7 @@ struct WatchRootView: View {
                     Button {
                         connectivity.send(.init(action: .syncOffline))
                     } label: {
-                        Label("同步到手表离线播放", systemImage: "arrow.down.to.line")
+                        Label("同步到手表", systemImage: "arrow.down.to.line")
                             .font(.system(size: 11, weight: .semibold))
                     }
                     .buttonStyle(.borderedProminent)
@@ -75,8 +75,7 @@ struct WatchRootView: View {
                 if connectivity.snapshot.queue.isEmpty {
                     ContentUnavailableView(
                         "播放队列为空",
-                        systemImage: "text.line.first.and.arrowtriangle.forward",
-                        description: Text("从本地音乐列表选择歌曲开始播放。")
+                        systemImage: "text.line.first.and.arrowtriangle.forward"
                     )
                 } else {
                     List(connectivity.snapshot.queue) { track in
@@ -176,8 +175,7 @@ struct WatchRootView: View {
             if lyrics.isEmpty {
                 ContentUnavailableView(
                     "没有同步歌词",
-                    systemImage: "quote.bubble",
-                    description: Text("请先在 iPhone 上打开这首歌的歌词。")
+                    systemImage: "quote.bubble"
                 )
             } else {
                 ScrollViewReader { proxy in

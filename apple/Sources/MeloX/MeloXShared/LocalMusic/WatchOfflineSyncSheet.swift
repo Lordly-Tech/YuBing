@@ -63,8 +63,6 @@ struct WatchOfflineSyncSheet: View {
                         }
                         .textCase(nil)
                     }
-                } footer: {
-                    Text(L10n.string("ui.transfer.explain"))
                 }
             }
             .navigationDestination(isPresented: $showingHistory) { TransferHistoryView() }

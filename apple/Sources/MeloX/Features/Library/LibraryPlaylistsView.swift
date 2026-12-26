@@ -93,10 +93,7 @@ struct LibraryPlaylistsView: View {
                     } else {
                         ContentUnavailableView(
                             "ui.library.no_favorite_playlists",
-                            systemImage: "music.note.list",
-                            description: Text(
-                                "ui.library.no_favorite_playlists.message"
-                            )
+                            systemImage: "music.note.list"
                         )
                     }
                 }

@@ -10,8 +10,6 @@ struct SystemPlaybackSettingsView: View {
         Form {
             Section {
                 Toggle("ui.settings.system_favorite.enabled", isOn: $settings.systemFavoriteCommandEnabled)
-            } footer: {
-                Text("ui.settings.system_favorite.footer")
             }
 
             Section {
@@ -42,14 +40,9 @@ struct SystemPlaybackSettingsView: View {
             } header: {
                 Text("ui.settings.system_lyrics.now_playing.section")
             } footer: {
-                Text("ui.settings.system_lyrics.now_playing.footer")
-            }
-
-            Section {
-                Text("ui.settings.lyrics_format.footer")
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text("ui.settings.lyrics_format.section")
+                if settings.systemNowPlayingLyricsEnabled {
+                    Text("ui.settings.lyrics_format.footer")
+                }
             }
         }
         .navigationTitle("ui.settings.catalog.system_lyrics.title")

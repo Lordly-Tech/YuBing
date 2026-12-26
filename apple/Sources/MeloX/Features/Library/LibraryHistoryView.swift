@@ -43,10 +43,7 @@ struct LibraryHistoryView: View {
                 } else {
                     ContentUnavailableView(
                         "ui.library.no_history",
-                        systemImage: "clock",
-                        description: Text(
-                            "ui.library.no_history.message"
-                        )
+                        systemImage: "clock"
                     )
                 }
             }

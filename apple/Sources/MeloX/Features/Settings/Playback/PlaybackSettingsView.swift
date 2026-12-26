@@ -19,8 +19,6 @@ struct PlaybackSettingsView: View {
                 }
             } header: {
                 Text("ui.settings.playback.section.playback")
-            } footer: {
-                Text(settings.playerVolumeControlMode.description)
             }
 
             Section {
@@ -45,8 +43,6 @@ struct PlaybackSettingsView: View {
                 }
             } header: {
                 Text("ui.settings.playback.section.audio_processing")
-            } footer: {
-                Text("ui.settings.playback.audio_processing.footer")
             }
 
             Section {

@@ -62,10 +62,7 @@ struct LibrarySongsView: View {
                 } else {
                     ContentUnavailableView(
                         "ui.library.no_favorite_songs",
-                        systemImage: "heart",
-                        description: Text(
-                            "ui.library.no_favorite_songs.message"
-                        )
+                        systemImage: "heart"
                     )
                 }
             }

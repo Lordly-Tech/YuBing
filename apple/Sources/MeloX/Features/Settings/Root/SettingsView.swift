@@ -43,7 +43,7 @@ struct SettingsView: View {
             isPresented: $showsResetConfirmation,
             titleVisibility: .visible
         ) {
-            Button("ui.settings.reset.action", role: .destructive) {
+            Button("ui.settings.reset.action") {
                 resetPlayerSettings()
             }
             Button("ui.common.cancel", role: .cancel) {}
@@ -70,8 +70,7 @@ struct SettingsView: View {
             if visibleSections.isEmpty && !showsReset {
                 ContentUnavailableView(
                     "ui.settings.search.empty.title",
-                    systemImage: "magnifyingglass",
-                    description: Text("ui.settings.search.empty.description")
+                    systemImage: "magnifyingglass"
                 )
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 48)

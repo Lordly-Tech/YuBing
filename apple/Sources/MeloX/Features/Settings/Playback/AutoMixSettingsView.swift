@@ -24,8 +24,6 @@ struct AutoMixSettingsView: View {
                 }
             } header: {
                 Text("ui.settings.automix.section.mode")
-            } footer: {
-                Text(preferences.mode.description)
             }
 
             if preferences.mode == .smart {
@@ -92,10 +90,6 @@ struct AutoMixSettingsView: View {
 
                 } header: {
                     Text("ui.settings.automix.section.smart_analysis")
-                } footer: {
-                    Text(
-                        "ui.settings.automix.smart_analysis.footer"
-                    )
                 }
             }
 
@@ -127,13 +121,6 @@ struct AutoMixSettingsView: View {
                 }
             } header: {
                 Text("ui.settings.playback.section.playback")
-            } footer: {
-                Text(
-                    L10n.format(
-                        "ui.settings.automix.playback.footer",
-                        preferences.fadeCurve.description
-                    )
-                )
             }
 
             if preferences.mode == .smart {
@@ -149,8 +136,6 @@ struct AutoMixSettingsView: View {
                     }
                 } header: {
                     Text("ui.settings.automix.section.failure_strategy")
-                } footer: {
-                    Text(preferences.fallbackBehavior.description)
                 }
             }
         }

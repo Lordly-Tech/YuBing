@@ -16,12 +16,19 @@ struct SongMetadataEditor: View {
     @State private var disc = ""
     @State private var artworkSelection: PhotosPickerItem?
     @State private var selectedArtwork: Data?
+    @State private var loadingArtwork = false
     @State private var saving = false
     @State private var errorMessage: String?
 
     private func clean(_ value: String) -> String? {
         let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
         return text.isEmpty ? nil : text
+    }
+
+    private var note: String {
+        guard let record else { return "" }
+        if !valid { return L10n.string("ui.metadata.invalid") }
+        return L10n.string(record.location == nil ? "ui.metadata.note" : "ui.metadata.original_note")
     }
 
     private var valid: Bool {
@@ -66,7 +73,7 @@ struct SongMetadataEditor: View {
                     field("ui.metadata.track", $track).keyboardType(.numberPad)
                     field("ui.metadata.disc", $disc).keyboardType(.numberPad)
                 } footer: {
-                    Text(L10n.string(valid || record == nil ? "ui.metadata.note" : "ui.metadata.invalid"))
+                    Text(note)
                 }
             }
             .disabled(record == nil || saving)
@@ -79,15 +86,21 @@ struct SongMetadataEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("ui.metadata.save") { Task { await save() } }
-                        .disabled(!valid || saving || record == nil)
+                        .disabled(!valid || saving || loadingArtwork || record == nil)
                         .accessibilityIdentifier("metadata-save")
                 }
             }
             .interactiveDismissDisabled(saving)
             .task(id: artworkSelection) {
                 guard let artworkSelection else { return }
-                do { selectedArtwork = try await artworkSelection.loadTransferable(type: Data.self) }
-                catch { errorMessage = error.localizedDescription }
+                loadingArtwork = true
+                defer { if self.artworkSelection == artworkSelection { loadingArtwork = false } }
+                do {
+                    let image = try await artworkSelection.loadTransferable(type: Data.self)
+                    guard !Task.isCancelled else { return }
+                    guard let image else { throw CocoaError(.fileReadCorruptFile) }
+                    selectedArtwork = image
+                } catch { if !Task.isCancelled { errorMessage = error.localizedDescription } }
             }
             .task {
                 guard record == nil else { return }
@@ -115,7 +128,7 @@ struct SongMetadataEditor: View {
     }
 
     private func save() async {
-        guard var value = record, let name = clean(title), valid, !saving else { return }
+        guard var value = record, let name = clean(title), valid, !saving, !loadingArtwork else { return }
         saving = true
         defer { saving = false }
         value.title = name
@@ -125,13 +138,14 @@ struct SongMetadataEditor: View {
         value.trackNumber = Int(track)
         value.discNumber = Int(disc)
         do {
-            try await library.localMusic.updateMetadata(value)
-            if let selectedArtwork {
-                try await library.localMusic.updateArtwork(selectedArtwork, for: value.id)
-            }
-            await library.refresh()
-            await player.reconcileLibrary()
-            dismiss()
-        } catch { errorMessage = error.localizedDescription }
+            try await library.localMusic.updateMetadata(value, artwork: selectedArtwork)
+        } catch {
+            // A later track in an album can be read-only even after this song was saved.
+            errorMessage = error.localizedDescription
+            if let current = try? await library.localMusic.metadata(for: value.id) { record = current }
+        }
+        await library.refresh()
+        await player.reconcileLibrary()
+        if errorMessage == nil { dismiss() }
     }
 }

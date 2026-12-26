@@ -22,8 +22,6 @@ struct HomeView: View {
                 } else {
                     ContentUnavailableView {
                         Label("ui.home.shelf.empty", systemImage: "square.stack")
-                    } description: {
-                        Text("ui.home.shelf.hint")
                     } actions: {
                         Button("ui.home.shelf.library") { openRoute(.library(.localMusic)) }
                             .buttonStyle(.borderedProminent)
@@ -42,9 +40,22 @@ struct HomeView: View {
         .navigationTitle("ui.navigation.home")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
-        .toolbarBackground(rows.isEmpty ? Color(uiColor: .systemBackground) : .black, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
+        .modifier(HomeTabBackground(empty: rows.isEmpty))
         .toolbarColorScheme(rows.isEmpty ? colorScheme : .dark, for: .tabBar)
+    }
+}
+
+private struct HomeTabBackground: ViewModifier {
+    let empty: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+        } else {
+            content
+                .toolbarBackground(empty ? Color(uiColor: .systemBackground) : .black, for: .tabBar)
+                .toolbarBackground(.visible, for: .tabBar)
+        }
     }
 }
 
@@ -140,7 +151,6 @@ private struct CoverFlowRow: View {
         return ArtworkImage(url: album.artworkURL, cornerRadius: 4)
             .frame(width: side, height: side)
             .background(Color(white: 0.12), in: .rect(cornerRadius: 4))
-            .musicMatchedTransitionSource(for: .album(album))
             .overlay(alignment: .bottom) {
                 ArtworkImage(url: album.artworkURL, cornerRadius: 4)
                     .frame(width: side, height: side)

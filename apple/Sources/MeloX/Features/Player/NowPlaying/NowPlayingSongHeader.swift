@@ -144,6 +144,7 @@ struct NowPlayingLandscapeSongHeader: View {
 
             NowPlayingSongActions(song: song)
         }
-        .frame(height: 52)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(minHeight: 52)
     }
 }

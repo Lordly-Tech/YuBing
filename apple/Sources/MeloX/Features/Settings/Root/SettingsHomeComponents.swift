@@ -39,7 +39,7 @@ struct SettingsHomeSectionCard: View {
         for item: SettingsCatalogItem
     ) -> some View {
         NavigationLink(value: item.route) {
-            SettingsMenuLabel(title: item.title, subtitle: item.subtitle, systemImage: item.systemImage)
+            SettingsMenuLabel(title: item.title, systemImage: item.systemImage)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(
@@ -59,7 +59,7 @@ struct SettingsHomeResetCard: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 14)
 
-            Button(role: .destructive, action: action) {
+            Button(action: action) {
                 HStack(spacing: 14) {
                     Image(systemName: "arrow.counterclockwise")
                         .font(.title3.weight(.medium))
@@ -88,20 +88,16 @@ struct SettingsHomeResetCard: View {
                 }
             }
             .buttonStyle(.plain)
+            .foregroundStyle(.tint)
             .disabled(isResetting)
-
-            Text("ui.settings.reset.card.subtitle")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 14)
         }
     }
 }
 
 struct SettingsMenuLabel: View {
     let title: String
-    let subtitle: String
     let systemImage: String
+    var status: String? = nil
 
     var body: some View {
         HStack(spacing: 14) {
@@ -110,30 +106,24 @@ struct SettingsMenuLabel: View {
                 .foregroundStyle(.tint)
                 .frame(width: 30)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.primary)
-
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(
-                        horizontal: false,
-                        vertical: true
-                    )
-            }
-            .layoutPriority(1)
+            Text(title)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.primary)
+                .layoutPriority(1)
 
             Spacer(minLength: 8)
 
-            Image(systemName: "chevron.forward")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tertiary)
+            if let status {
+                Text(status).font(.subheadline).foregroundStyle(.secondary)
+            } else {
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 13)
-        .frame(minHeight: 68)
+        .frame(minHeight: 60)
         .contentShape(.rect)
     }
 }

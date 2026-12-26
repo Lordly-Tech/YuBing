@@ -55,17 +55,6 @@ struct FloatingLyricsSettingsView: View {
             } footer: {
                 Text("ui.settings.floating_lyrics.display.footer")
             }
-
-            if preferences.showsPlayerButton {
-                Section {
-                    Label(
-                        "ui.settings.floating_lyrics.usage.description",
-                        systemImage: "pip"
-                    )
-                } header: {
-                    Text("ui.settings.floating_lyrics.usage.section")
-                }
-            }
         }
         .navigationTitle("ui.settings.catalog.floating.title")
         .navigationBarTitleDisplayMode(.inline)

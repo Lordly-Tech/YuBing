@@ -21,8 +21,6 @@ struct LyricsAppearanceSettingsView: View {
                 }
             } header: {
                 Text("ui.settings.lyrics.appearance.section.style")
-            } footer: {
-                Text(styleDescription)
             }
 
             Section {
@@ -56,8 +54,6 @@ struct LyricsAppearanceSettingsView: View {
                 }
             } header: {
                 Text("ui.settings.lyrics.appearance.section.typography")
-            } footer: {
-                Text(typographyDescription)
             }
 
             if settings.lyricsStyle == .appleMusic {
@@ -128,8 +124,6 @@ struct LyricsAppearanceSettingsView: View {
                     }
                 } header: {
                     Text("ui.settings.lyrics.appearance.section.apple_music_layout")
-                } footer: {
-                    Text(interludeDescription)
                 }
 
                 Section {
@@ -198,34 +192,11 @@ struct LyricsAppearanceSettingsView: View {
                     }
                 } header: {
                     Text("ui.settings.lyrics.appearance.section.apple_music_focus")
-                } footer: {
-                    Text("ui.settings.lyrics.appearance.focus.footer")
                 }
             }
         }
         .navigationTitle("ui.settings.lyrics.appearance.title")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var styleDescription: String {
-        settings.lyricsStyle.description
-            + "\n"
-            + settings.appleMusicLyrics.motionPreset.description
-    }
-
-    private var typographyDescription: String {
-        if settings.lyricsStyle == .appleMusic,
-           settings.appleMusicLyrics.usesAppleMusic26Motion {
-            return L10n.string("ui.settings.lyrics.appearance.typography.footer.fixed")
-        }
-        return L10n.string("ui.settings.lyrics.appearance.typography.footer")
-    }
-
-    private var interludeDescription: String {
-        L10n.format(
-            "ui.settings.lyrics.appearance.interlude.footer",
-            settings.lyricsInterlude.mode.description
-        )
     }
 
     private func valueSlider(

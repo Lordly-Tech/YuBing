@@ -14,12 +14,10 @@ struct TabLayoutSettingsView: View {
                         Text(placement.title)
                     }
                 }
-            } footer: {
-                Text("ui.settings.tab_layout.locations_footer")
             }
 
             Section {
-                Button("ui.settings.tab_layout.reset", systemImage: "arrow.counterclockwise", role: .destructive) {
+                Button("ui.settings.tab_layout.reset", systemImage: "arrow.counterclockwise") {
                     showsResetConfirmation = true
                 }
             }
@@ -28,7 +26,7 @@ struct TabLayoutSettingsView: View {
         .navigationTitle("ui.settings.tab_layout.title")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("ui.settings.tab_layout.reset.confirmation", isPresented: $showsResetConfirmation) {
-            Button("ui.settings.tab_layout.reset.action", role: .destructive) { settings.resetTabLayout() }
+            Button("ui.settings.tab_layout.reset.action") { settings.resetTabLayout() }
             Button("ui.common.cancel", role: .cancel) {}
         } message: {
             Text("ui.settings.tab_layout.reset.message")
@@ -61,8 +59,6 @@ private struct NavigationPageList: View {
                     reordered.move(fromOffsets: source, toOffset: destination)
                     settings.navigationLayout.reorder(reordered, in: placement)
                 }
-            } footer: {
-                Text("ui.settings.tab_layout.reorder_hint")
             }
         }
         .listStyle(.insetGrouped)

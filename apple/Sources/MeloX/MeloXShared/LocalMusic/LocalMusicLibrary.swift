@@ -11,7 +11,7 @@ nonisolated struct LocalMusicTrack: Codable, Identifiable, Sendable {
     var album: String?
     let durationMS: Int
     let fileExtension: String
-    let location: LocalMusicLocation?
+    var location: LocalMusicLocation?
     var albumArtist: String?
     var trackNumber: Int?
     var discNumber: Int?
@@ -217,58 +217,6 @@ actor LocalMusicLibrary {
 
     func metadata(for id: Int) throws -> LocalMusicTrack {
         try readTrack(in: folder(id))
-    }
-
-    func updateMetadata(_ edited: LocalMusicTrack) async throws {
-        await beginScan()
-        defer { endScan() }
-        try Task.checkCancellation()
-        var record = try metadata(for: edited.id)
-        guard !edited.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              (edited.trackNumber ?? 1) > 0, (edited.discNumber ?? 1) > 0 else {
-            throw CocoaError(.fileWriteUnknown)
-        }
-        record.applyMetadata(from: edited)
-        try save(record, in: folder(edited.id))
-    }
-
-    /// Stores the selected cover beside the imported audio and applies it to
-    /// every library track in the same album. Audio files stay untouched.
-    func updateArtwork(_ imageData: Data, for id: Int) async throws {
-        guard let artwork = ArtworkThumbnailEncoder.jpegData(
-            from: imageData,
-            maximumPixelSize: 1024,
-            compressionQuality: 0.9,
-            maximumByteCount: 8 * 1_024 * 1_024
-        ) else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        await beginScan()
-        defer { endScan() }
-        try Task.checkCancellation()
-        let selected = try metadata(for: id)
-        let album = selected.album?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let albumArtist = (selected.albumArtist ?? selected.artist)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let records = try tracks(includingExcluded: true)
-        let targets = records.filter { candidate in
-            guard let album, !album.isEmpty else { return candidate.id == id }
-            return candidate.album?.localizedCaseInsensitiveCompare(album) == .orderedSame
-                && (candidate.albumArtist ?? candidate.artist)?
-                    .localizedCaseInsensitiveCompare(albumArtist ?? "") == .orderedSame
-        }
-        let digest = SHA256.hash(data: artwork).prefix(8)
-            .map { String(format: "%02x", $0) }.joined()
-        let name = "custom-cover-\(digest).jpg"
-        for var record in targets {
-            try Task.checkCancellation()
-            let directory = folder(record.id)
-            try artwork.write(to: directory.appending(path: name), options: .atomic)
-            record.artworkName = name
-            record.customArtworkName = name
-            record.hasEditedMetadata = true
-            try save(record, in: directory)
-        }
     }
 
     func removeFromLibrary(_ id: Int) async throws {

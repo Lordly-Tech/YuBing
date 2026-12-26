@@ -31,8 +31,6 @@ struct PlaybackSleepTimerSheet: View {
                             ? L10n.string("ui.sleep_timer.reset")
                             : L10n.string("ui.sleep_timer.stop_time")
                     )
-                } footer: {
-                    Text("ui.sleep_timer.message")
                 }
 
                 if player.sleepTimer.isActive {

@@ -76,6 +76,42 @@ final class PlaybackUITests: XCTestCase {
     }
 
     @MainActor
+    func testCoverFlowSwipeBackRestoresTabsDuringPlayback() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-AppleLanguages", "(en)"]
+        app.launch()
+        let library = app.tabBars.buttons["Library"]
+        XCTAssertTrue(library.waitForExistence(timeout: 20))
+        library.tap()
+        let song = app.buttons["local-track-Amber"]
+        XCTAssertTrue(song.waitForExistence(timeout: 10))
+        song.tap()
+        let mini = app.buttons["mini-player-open"]
+        XCTAssertTrue(mini.waitForExistence(timeout: 10))
+        app.tabBars.buttons["Home"].tap()
+        let shelf = app.buttons["home-shelf-0"]
+        for _ in 0..<2 {
+            XCTAssertTrue(shelf.waitForExistence(timeout: 10))
+            shelf.tap()
+            let track = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'collection-track-'")).firstMatch
+            XCTAssertTrue(track.waitForExistence(timeout: 10))
+            XCTAssertTrue(library.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(mini.waitForNonExistence(timeout: 5))
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.002, dy: 0.45))
+                .press(forDuration: 0.12, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.45)))
+            XCTAssertTrue(library.wait(for: \.isHittable, toEqual: true, timeout: 10))
+            if #available(iOS 26, *) {
+                XCTAssertTrue(mini.waitForExistence(timeout: 5))
+            } else {
+                XCTAssertFalse(mini.exists)
+            }
+        }
+        library.tap()
+        XCTAssertTrue(mini.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testHomeAndSearchDiscovery() {
         continueAfterFailure = false
         let app = XCUIApplication()
