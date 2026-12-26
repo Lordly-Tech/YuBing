@@ -250,7 +250,7 @@ actor LocalMusicLibrary {
         let album = selected.album?.trimmingCharacters(in: .whitespacesAndNewlines)
         let albumArtist = (selected.albumArtist ?? selected.artist)?
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let records = try allTracks()
+        let records = try tracks(includingExcluded: true)
         let targets = records.filter { candidate in
             guard let album, !album.isEmpty else { return candidate.id == id }
             return candidate.album?.localizedCaseInsensitiveCompare(album) == .orderedSame
