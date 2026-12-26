@@ -63,6 +63,9 @@ actor LocalMusicLibrary {
     nonisolated let root: URL
     private var scanInProgress = false
     private var scanWaiters: [CheckedContinuation<Void, Never>] = []
+    private var importIndex: [TrackKey: [Int]]?
+    private var audioIdentities: [Int: Data] = [:]
+    private var duplicateIDs: [Int: Int] = [:]
 
     // An actor can admit another scan while awaiting AVFoundation metadata.
     // Queue folder changes so a delayed read cannot undo an explicit removal.
@@ -93,7 +96,7 @@ actor LocalMusicLibrary {
         LocalMusicFolders(directory: root.appending(path: ".folders"))
     }
 
-    func tracks(includingExcluded: Bool = false) throws -> [LocalMusicTrack] {
+    func storedTracks(includingExcluded: Bool = false) throws -> [LocalMusicTrack] {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let folders = try FileManager.default.contentsOfDirectory(
             at: root, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
@@ -108,8 +111,100 @@ actor LocalMusicLibrary {
         }
     }
 
+    func tracks() throws -> [LocalMusicTrack] {
+        try librarySnapshot().tracks
+    }
+
+    // Keep scan ownership by path. Only compare audio when the release and
+    // track match, so unrelated editions and untagged files stay separate.
+    private nonisolated struct TrackKey: Hashable {
+        let title, artist, album, albumArtist, format: String
+        let disc, number: Int?
+        let duration: Int
+
+        init(_ track: LocalMusicTrack) {
+            title = track.title.lowercased()
+            artist = track.artist?.lowercased() ?? ""
+            album = track.album?.lowercased() ?? ""
+            albumArtist = (track.albumArtist ?? track.artist)?.lowercased() ?? ""
+            format = track.fileExtension.lowercased()
+            disc = track.discNumber
+            number = track.trackNumber
+            duration = track.durationMS
+        }
+    }
+
+    func librarySnapshot() throws -> (tracks: [LocalMusicTrack], aliases: [Int: Int]) {
+        let records = try storedTracks()
+        let groups = Dictionary(grouping: records, by: TrackKey.init)
+        importIndex = groups.mapValues { $0.map(\.id) }
+        var aliases: [Int: Int] = [:]
+        for group in groups.values where group.count > 1 {
+            var originals: [Data: Int] = [:]
+            let ranked = group.map { track in
+                let directory = folder(track.id)
+                let lyrics = FileManager.default.fileExists(atPath: directory.appending(path: "lyrics.json").path)
+                let sidecar = ["ttml", "yrc", "lrc", "txt"].contains {
+                    FileManager.default.fileExists(atPath: directory.appending(path: "audio.\($0)").path)
+                }
+                let rank = (lyrics ? 4 : 0) + (sidecar ? 2 : 0) + (track.location == nil ? 1 : 0)
+                return (track: track, rank: rank)
+            }.sorted {
+                if $0.rank != $1.rank { return $0.rank > $1.rank }
+                let lhs = $0.track.addedAt ?? .distantPast
+                let rhs = $1.track.addedAt ?? .distantPast
+                return lhs == rhs ? $0.track.id < $1.track.id : lhs < rhs
+            }
+            for (track, _) in ranked {
+                guard let identity = try? audioIdentity(for: track) else { continue }
+                if let original = originals[identity] { aliases[track.id] = original }
+                else { originals[identity] = track.id }
+            }
+        }
+        duplicateIDs = aliases
+        return (records.filter { aliases[$0.id] == nil }, aliases)
+    }
+
+    private func audioIdentity(for track: LocalMusicTrack) throws -> Data {
+        if let cached = audioIdentities[track.id] { return cached }
+        let url: URL
+        var access: LocalMusicFolderAccess?
+        if let location = track.location {
+            let base = location.folderID == Self.legacyFolderID ? legacyRoot : try folders.resolve(location.folderID)
+            access = LocalMusicFolderAccess(base)
+            guard let file = Self.containedURL(relativePath: location.relativePath, in: base) else {
+                throw CocoaError(.fileReadNoPermission)
+            }
+            url = file
+        } else {
+            url = folder(track.id).appending(path: "audio").appendingPathExtension(track.fileExtension)
+        }
+        defer { withExtendedLifetime(access) {} }
+        let identity = try Self.audioIdentity(at: url)
+        audioIdentities[track.id] = identity
+        return identity
+    }
+
+    private nonisolated static func audioIdentity(at url: URL) throws -> Data {
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        if url.pathExtension.lowercased() == "flac" {
+            if let identity = try FLACTags.audioIdentity(from: file) { return identity }
+            try file.seek(toOffset: 0)
+        }
+        var digest = SHA256()
+        while let chunk = try file.read(upToCount: 512 * 1024), !chunk.isEmpty {
+            digest.update(data: chunk)
+        }
+        guard try file.offset() > 0 else { throw CocoaError(.fileReadCorruptFile) }
+        return Data(digest.finalize())
+    }
+
     @discardableResult
     func importFile(_ url: URL) async throws -> Int {
+        await beginScan()
+        defer { endScan() }
+        try Task.checkCancellation()
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let manager = FileManager.default
@@ -137,8 +232,22 @@ actor LocalMusicLibrary {
             id: availableID(), location: nil, artworkDirectory: staging,
             fileExtension: ext
         )
-        try save(track, in: staging)
+        if importIndex == nil {
+            importIndex = Dictionary(grouping: try storedTracks(), by: TrackKey.init).mapValues { $0.map(\.id) }
+        }
+        let key = TrackKey(track)
+        let candidates = importIndex?[key] ?? []
+        if !candidates.isEmpty, let identity = try? Self.audioIdentity(at: audio) {
+            for id in candidates {
+                guard let existing = try? metadata(for: id), existing.location == nil,
+                      (try? audioIdentity(for: existing)) == identity else { continue }
+                Self.copyLyricSidecars(for: audio, into: folder(id), using: manager)
+                return id
+            }
+        }
+        try writeRecord(track, in: staging)
         try manager.moveItem(at: staging, to: folder(track.id))
+        importIndex?[key, default: []].append(track.id)
         return track.id
     }
 
@@ -211,8 +320,14 @@ actor LocalMusicLibrary {
         )
     }
 
-    func save(_ track: LocalMusicTrack, in directory: URL) throws {
+    private func writeRecord(_ track: LocalMusicTrack, in directory: URL) throws {
         try JSONEncoder().encode(track).write(to: directory.appending(path: "track.json"), options: .atomic)
+    }
+
+    func save(_ track: LocalMusicTrack, in directory: URL) throws {
+        try writeRecord(track, in: directory)
+        importIndex = nil
+        audioIdentities[track.id] = nil
     }
 
     func metadata(for id: Int) throws -> LocalMusicTrack {
@@ -225,6 +340,13 @@ actor LocalMusicLibrary {
         try Task.checkCancellation()
         let directory = folder(id)
         var record = try readTrack(in: directory)
+        // Do not let an older copy reappear after removing the visible song.
+        // Leave the duplicate files on disk and preserve external folder grants.
+        for (copy, original) in duplicateIDs where original == id {
+            guard var other = try? metadata(for: copy) else { continue }
+            other.excludedFromScan = true
+            try save(other, in: folder(copy))
+        }
         if record.location != nil {
             // Automatic scans must respect removal. Explicitly scanning the folder restores it.
             record.excludedFromScan = true
@@ -236,6 +358,8 @@ actor LocalMusicLibrary {
 
     func remove(_ id: Int) throws {
         try FileManager.default.removeItem(at: folder(id))
+        importIndex = nil
+        audioIdentities[id] = nil
     }
 
     func source(for id: Int, doPEnabled: Bool = false) async throws -> PlaybackSource {
@@ -349,6 +473,7 @@ actor LocalMusicLibrary {
             let destination = directory
                 .appending(path: "audio")
                 .appendingPathExtension(suffix)
+            guard !manager.fileExists(atPath: destination.path) else { continue }
             var coordinationError: NSError?
             var copyError: Error?
             NSFileCoordinator().coordinate(

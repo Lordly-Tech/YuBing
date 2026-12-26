@@ -16,6 +16,17 @@ nonisolated struct FLACTags {
             .compactMap { self[$0] }.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
+    // STREAMINFO contains the sample format, sample count and the PCM checksum.
+    // Cover art and Vorbis comment edits do not change this part of the stream.
+    static func audioIdentity(from file: FileHandle) throws -> Data? {
+        guard try skipSignature(file),
+              let header = try file.read(upToCount: 4), header.count == 4,
+              header[0] & 0x7f == 0, header.suffix(3).elementsEqual([0, 0, 34]),
+              let info = try file.read(upToCount: 34), info.count == 34,
+              info.suffix(16).contains(where: { $0 != 0 }) else { return nil }
+        return Data(info.dropFirst(10))
+    }
+
     static func read(from url: URL, includeArtwork: Bool = false) throws -> Self {
         let file = try FileHandle(forReadingFrom: url)
         defer { try? file.close() }

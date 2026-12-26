@@ -151,6 +151,7 @@ private struct CoverFlowRow: View {
         return ArtworkImage(url: album.artworkURL, cornerRadius: 4)
             .frame(width: side, height: side)
             .background(Color(white: 0.12), in: .rect(cornerRadius: 4))
+            .musicMatchedTransitionSource(for: .album(album))
             .overlay(alignment: .bottom) {
                 ArtworkImage(url: album.artworkURL, cornerRadius: 4)
                     .frame(width: side, height: side)

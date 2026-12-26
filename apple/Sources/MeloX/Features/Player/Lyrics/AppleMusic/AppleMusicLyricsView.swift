@@ -393,15 +393,14 @@ struct AppleMusicLyricsView: View {
             )
 
             GeometryReader { proxy in
-                let focusPosition = lyricsFocusPosition(
-                    for: proxy.size.height
-                )
+                let focus = lyricsFocusLayout(for: proxy.size.height)
+                let focusPosition = focus.position
                 let focusAnchorY = proxy.size.height * focusPosition
                 let visibleViewportHeight = visibleLyricsViewportHeight(
                     for: proxy.size.height
                 )
                 let maskLocations = lyricsMaskLocations(
-                    for: proxy.size.height
+                    for: proxy.size.height, topFadeHeight: focus.topFadeHeight
                 )
                 let lyricLayoutWidth = max(proxy.size.width, 1)
                 let bottomContentPadding = max(
@@ -1342,57 +1341,36 @@ struct AppleMusicLyricsView: View {
     }
 
     private func lyricsFocusPosition(for viewportHeight: CGFloat) -> CGFloat {
-        guard viewportHeight > 0 else { return preferredLyricsFocusPosition }
-        if let focusAnchorOffset {
-            let focusedID = requestedFocusLyricID
-                ?? visualCascadeFocusLyricID
-                ?? highlightedLyricID
-            let focusedHeight = focusedID.flatMap {
-                lyricGeometryCache.frames[$0]?.height
-                    ?? lyricGeometryCache.layoutHeights[$0]
-            } ?? UIFont.systemFont(
-                ofSize: CGFloat(resolvedLyricsFontSize),
-                weight: resolvedLyricsFontWeight.uiKitWeight
-            ).lineHeight
-            // Align the focused row's center with the artwork, as on desktop.
-            return min(max(
-                (focusAnchorOffset - focusedHeight * 0.5)
-                    / max(viewportHeight - focusedHeight, 1),
-                0
-            ), 1)
-        }
-        let referenceHeight = referenceLyricsViewportHeight(
-            for: viewportHeight
-        )
-        guard let profile = settings.appleMusicLyricsMotionProfile else {
-            return preferredLyricsFocusPosition
-                * referenceHeight
-                / viewportHeight
-        }
+        lyricsFocusLayout(for: viewportHeight).position
+    }
 
-        // Native LyricsSpecs.topRelative(12) first derives the scroll inset
-        // from the complete lyrics viewport, then subtracts the lyric ascender.
-        // SwiftUI's scrollPosition anchor aligns the same unit point in the
-        // row and viewport, so solve that alignment for the row's top edge.
+    // ScrollPosition aligns the same fractional point in the row and the viewport.
+    // Keep the enlarged glyphs below the fade, even when the ascender is taller
+    // than the preset's entire top inset in landscape.
+    private func lyricsFocusLayout(for viewportHeight: CGFloat) -> (position: CGFloat, topFadeHeight: CGFloat) {
+        guard viewportHeight > 0 else { return (preferredLyricsFocusPosition, 0) }
         let font = UIFont.systemFont(
             ofSize: CGFloat(resolvedLyricsFontSize),
             weight: resolvedLyricsFontWeight.uiKitWeight
         )
-        let focusedID = requestedFocusLyricID
-            ?? visualCascadeFocusLyricID
-            ?? highlightedLyricID
-        let focusedHeight = focusedID.flatMap {
-            lyricGeometryCache.frames[$0]?.height
-                ?? lyricGeometryCache.layoutHeights[$0]
+        let focusedID = requestedFocusLyricID ?? visualCascadeFocusLyricID ?? highlightedLyricID
+        let rowHeight = focusedID.flatMap {
+            lyricGeometryCache.frames[$0]?.height ?? lyricGeometryCache.layoutHeights[$0]
         } ?? font.lineHeight
-        let targetTop = viewportHeight
-            * CGFloat(profile.selectedLineTopRelativePercent / 100)
-            - font.ascender
-        let availableAnchorTravel = max(
-            viewportHeight - max(focusedHeight, 0),
-            1
-        )
-        return min(max(targetTop / availableAnchorTravel, 0), 1)
+        let travel = max(viewportHeight - rowHeight, 0)
+        let referenceHeight = referenceLyricsViewportHeight(for: viewportHeight)
+        let desiredTop: CGFloat
+        if let focusAnchorOffset {
+            desiredTop = focusAnchorOffset - rowHeight * 0.5
+        } else if let profile = settings.appleMusicLyricsMotionProfile {
+            desiredTop = viewportHeight * CGFloat(profile.selectedLineTopRelativePercent / 100) - font.ascender
+        } else {
+            desiredTop = travel * preferredLyricsFocusPosition * referenceHeight / viewportHeight
+        }
+        let clearance = 4 + rowHeight * max(lyricsCurrentLineScale - 1, 0) * 0.5
+        let fade = referenceHeight * 0.08
+        let top = min(travel, max(desiredTop, clearance + min(fade, 8)))
+        return (travel > 0 ? top / travel : 0, min(fade, max(0, top - clearance)))
     }
 
     private func referenceLyricsViewportHeight(
@@ -1416,7 +1394,7 @@ struct AppleMusicLyricsView: View {
     static func viewportMask(topOpaque: CGFloat = 0.08, bottomOpaque: CGFloat, bottomClear: CGFloat = 1) -> LinearGradient {
         LinearGradient(
             stops: [
-                .init(color: .clear, location: 0),
+                .init(color: topOpaque > 0 ? .clear : .black, location: 0),
                 .init(color: .black, location: topOpaque),
                 .init(color: .black, location: bottomOpaque),
                 .init(color: .clear, location: bottomClear),
@@ -1427,7 +1405,7 @@ struct AppleMusicLyricsView: View {
     }
 
     private func lyricsMaskLocations(
-        for viewportHeight: CGFloat
+        for viewportHeight: CGFloat, topFadeHeight: CGFloat
     ) -> (
         topOpaque: CGFloat,
         bottomOpaque: CGFloat,
@@ -1460,7 +1438,7 @@ struct AppleMusicLyricsView: View {
             + (hiddenFadeHeight - shownFadeHeight)
                 * collapseProgress
         return (
-            topOpaque: 0.08 * referenceRatio,
+            topOpaque: topFadeHeight / viewportHeight,
             bottomOpaque: bottomClear - fadeHeight,
             bottomClear: bottomClear
         )

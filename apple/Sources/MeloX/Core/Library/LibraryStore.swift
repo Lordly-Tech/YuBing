@@ -10,6 +10,9 @@ final class LibraryStore {
     private(set) var errorMessage: String?
     private var contents: Contents
     private var folderTracks = Set<Int>()
+    @ObservationIgnored private var aliases: [Int: Int] = [:]
+
+    func canonicalID(_ id: Int) -> Int { aliases[id] ?? id }
 
     func isFolderTrack(_ id: Int) -> Bool { folderTracks.contains(id) }
     @ObservationIgnored let transfers: TransferHistory
@@ -17,14 +20,14 @@ final class LibraryStore {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var reloadGeneration = 0
 
-    struct Collection: Codable {
+    struct Collection: Codable, Equatable {
         let id: Int
         let name: String
         var trackIDs: [Int]
         var legacyID: UUID?
     }
 
-    private struct Contents: Codable {
+    private struct Contents: Codable, Equatable {
         var favorites: Set<Int> = []
         var recent: [Int] = []
         var collections: [Collection] = []
@@ -108,9 +111,11 @@ final class LibraryStore {
         let generation = reloadGeneration
         if songs.isEmpty { phase = .loading }
         do {
-            let records = try await localMusic.tracks()
+            let (records, aliases) = try await localMusic.librarySnapshot()
             let values = records.map { $0.song(in: localMusic.root) }
             guard generation == reloadGeneration else { return }
+            self.aliases = aliases
+            if !aliases.isEmpty { remapDuplicates() }
             folderTracks = Set(records.filter { $0.location != nil }.map(\.id))
             songs = values
             albums = Self.makeAlbums(values)
@@ -123,6 +128,23 @@ final class LibraryStore {
             errorMessage = error.localizedDescription
             phase = .failed(error.localizedDescription)
         }
+    }
+
+    private func remapDuplicates() {
+        func uniqueIDs(_ ids: [Int]) -> [Int] {
+            var seen = Set<Int>()
+            return ids.map { canonicalID($0) }.filter { seen.insert($0).inserted }
+        }
+        var updated = contents
+        updated.favorites = Set(contents.favorites.map { canonicalID($0) })
+        updated.savedAlbums = Set(contents.savedAlbums.map { canonicalID($0) })
+        updated.recent = uniqueIDs(contents.recent)
+        for index in contents.collections.indices {
+            updated.collections[index].trackIDs = uniqueIDs(contents.collections[index].trackIDs)
+        }
+        guard updated != contents else { return }
+        contents = updated
+        persist()
     }
 
     func contains(song: Song) -> Bool { contents.favorites.contains(song.id) }

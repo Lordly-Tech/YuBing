@@ -239,7 +239,7 @@ struct ContentView: View {
                 set: { navigationPaths[tab] = $0 }
             )) {
                 tabRoot(for: tab)
-                    .musicDestinations(in: musicNavigationNamespace, from: tab)
+                    .musicDestinations(in: musicNavigationNamespace)
             }
             // The stack owns both bars. A completed pop updates the path, while a
             // cancelled gesture leaves it intact, independent of appearance callbacks.

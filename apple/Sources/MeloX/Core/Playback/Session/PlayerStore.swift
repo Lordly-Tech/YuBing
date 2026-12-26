@@ -201,12 +201,26 @@ final class PlayerStore {
         hasRestoredPlayback = true
         guard let snapshot = persistence.load(), !snapshot.queue.isEmpty else { return }
         let tracks = Dictionary(uniqueKeysWithValues: library.songs.map { ($0.id, $0) })
-        let survivingIndices = snapshot.queue.indices.filter { tracks[snapshot.queue[$0].id] != nil }
+        let ids = snapshot.queue.map { library.canonicalID($0.id) }
+        // Keep deliberate queue repeats of one ID, but merge old copies. Prefer
+        // the currently playing copy so progress and shuffle position survive.
+        var selectedOriginal: [Int: Int] = [:]
+        if ids.indices.contains(snapshot.currentIndex) {
+            selectedOriginal[ids[snapshot.currentIndex]] = snapshot.queue[snapshot.currentIndex].id
+        }
+        let survivingIndices = ids.indices.filter { index in
+            let id = ids[index]
+            guard tracks[id] != nil else { return false }
+            let original = snapshot.queue[index].id
+            if let chosen = selectedOriginal[id] { return chosen == original }
+            selectedOriginal[id] = original
+            return true
+        }
         guard !survivingIndices.isEmpty else { return }
         let survivorOffsets = Dictionary(uniqueKeysWithValues: survivingIndices.enumerated().map { ($0.element, $0.offset) })
         let currentOffset = survivorOffsets[snapshot.currentIndex]
         playbackQueue.restore(
-            songs: survivingIndices.compactMap { tracks[snapshot.queue[$0].id] },
+            songs: survivingIndices.compactMap { tracks[ids[$0]] },
             currentIndex: currentOffset ?? 0,
             isShuffled: snapshot.isShuffled,
             shuffledOrder: snapshot.shuffledOrder.compactMap { survivorOffsets[$0] }
@@ -336,7 +350,10 @@ final class PlayerStore {
 
     func reconcileLibrary() async {
         guard !queue.isEmpty, library.phase == .loaded else { return }
-        let available = Dictionary(uniqueKeysWithValues: library.songs.map { ($0.id, $0) })
+        var available = Dictionary(uniqueKeysWithValues: library.songs.map { ($0.id, $0) })
+        for song in queue where available[song.id] == nil {
+            available[song.id] = available[library.canonicalID(song.id)]
+        }
         guard queue.contains(where: { available[$0.id] != $0 }) else { return }
         cancelAutoMixPreparation()
         playbackQueue.reconcile(with: available)

@@ -37,7 +37,7 @@ extension LocalMusicLibrary {
         }
 
         var indexed: [String: LocalMusicTrack] = [:]
-        for track in try tracks(includingExcluded: true) {
+        for track in try storedTracks(includingExcluded: true) {
             if let location = track.location, let root = roots[location.folderID] {
                 indexed[root.resolvingSymlinksInPath().appending(path: location.relativePath).standardizedFileURL.path] = track
             }

@@ -105,7 +105,8 @@ struct YuBingApp: App {
                 let id = try await library.localMusic.importFile(url)
                 library.transfers.update(job, .completed)
                 await library.refresh()
-                if let song = library.songs.first(where: { $0.id == id }) {
+                let resolvedID = library.canonicalID(id)
+                if let song = library.songs.first(where: { $0.id == resolvedID }) {
                     await player.play(song, in: library.songs)
                 }
             } catch { library.transfers.update(job, .failed, detail: error.localizedDescription) }

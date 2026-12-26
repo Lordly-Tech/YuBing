@@ -18,7 +18,7 @@ struct LegacyLibraryMigration {
     func run(library: LibraryStore, playback: PlaybackPersistence, scanCompleted: Bool = true) async throws {
         guard !defaults.bool(forKey: Self.key) else { return }
         let localMusic = library.localMusic
-        let records = try await localMusic.tracks()
+        let records = try await localMusic.storedTracks()
         var byPath = [String: LocalMusicTrack]()
         for record in records {
             if let location = record.location, location.folderID == LocalMusicLibrary.legacyFolderID {

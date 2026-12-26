@@ -196,16 +196,10 @@ enum PlayerPresentation: Hashable, Identifiable {
 }
 
 extension View {
-    func musicDestinations(in namespace: Namespace.ID, from tab: AppTab) -> some View {
+    func musicDestinations(in namespace: Namespace.ID) -> some View {
         navigationDestination(for: MusicRoute.self) { route in
-            // Use the standard interactive push/pop for the rotating Cover Flow
-            // cards. Zoom dismissal can leave the tab controller hidden.
-            if tab == .home, case .album = route {
-                MusicRouteDestination(route: route)
-            } else {
-                MusicRouteDestination(route: route)
-                    .musicNavigationTransition(for: route, in: namespace)
-            }
+            MusicRouteDestination(route: route)
+                .musicNavigationTransition(for: route, in: namespace)
         }
     }
 }
