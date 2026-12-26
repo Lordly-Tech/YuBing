@@ -28,17 +28,45 @@ jobs:
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
           bash apple/generate-project.sh
-      - name: Compile simulator targets without launching
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[build27]')
+      - name: Compile simulator targets
+        id: build
         run: |
-          xcodebuild build-for-testing -project apple/YuBing.xcodeproj -scheme YuBing -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" -quiet
-      - name: Run regression tests
-        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios27]')
-        run: bash scripts/test-ios27.sh
+          xcodebuild build-for-testing -project apple/YuBing.xcodeproj -scheme YuBing -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" -derivedDataPath "$RUNNER_TEMP/YuBing-iOS27-test" -quiet
+      - name: Test unit
+        if: "!cancelled() && steps.build.outcome == 'success' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios27]'))"
+        timeout-minutes: 12
+        run: bash scripts/test-ios27.sh unit
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Simulator-results
-          path: ${{ runner.temp }}/YuBing-results
+          name: Simulator-unit
+          path: |
+            ${{ runner.temp }}/YuBing-results/unit*
+            ${{ runner.temp }}/YuBing-results/project.pbxproj
+            ${{ runner.temp }}/YuBing-results/YuBing.xcscheme
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Test iPhone
+        if: "!cancelled() && steps.build.outcome == 'success' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios27]'))"
+        timeout-minutes: 28
+        run: bash scripts/test-ios27.sh iPhone
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Simulator-iPhone
+          path: |
+            ${{ runner.temp }}/YuBing-results/iPhone*
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Test iPad
+        if: "!cancelled() && steps.build.outcome == 'success' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios27]'))"
+        timeout-minutes: 17
+        run: bash scripts/test-ios27.sh iPad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Simulator-iPad
+          path: |
+            ${{ runner.temp }}/YuBing-results/iPad*
           if-no-files-found: ignore
           retention-days: 7

@@ -7,15 +7,13 @@ mkdir -p "$results"
 cp apple/YuBing.xcodeproj/project.pbxproj "$results/"
 cp apple/YuBing.xcodeproj/xcshareddata/xcschemes/YuBing.xcscheme "$results/"
 runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2
-phone=''
-tablet=''
+device="${1:?specify unit, iPhone or iPad}"
+id=''
 cleanup() {
-  for id in "$phone" "$tablet"; do
-    if [[ -n "$id" ]]; then
-      xcrun simctl shutdown "$id" >/dev/null 2>&1 || true
-      xcrun simctl delete "$id" || true
-    fi
-  done
+  if [[ -n "$id" ]]; then
+    xcrun simctl shutdown "$id" >/dev/null 2>&1 || true
+    xcrun simctl delete "$id" || true
+  fi
 }
 trap cleanup EXIT
 create_simulator() {
@@ -30,32 +28,33 @@ create_simulator() {
   done
   return 1
 }
-phone=$(create_simulator iPhone iPhone-15-Pro-Max iPhone-16-Pro-Max iPhone-17-Pro)
-tablet=$(create_simulator iPad iPad-Pro-13-inch-M4 iPad-Pro-13-inch-M5 iPad-Air-11-inch-M3)
-project=( -project apple/YuBing.xcodeproj -scheme YuBing CODE_SIGNING_ALLOWED=NO -configuration Debug -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/YuBing-iOS27-test" )
+case "$device" in
+  unit|iPhone)
+    id=$(create_simulator "$device" iPhone-15-Pro-Max iPhone-16-Pro-Max iPhone-17-Pro)
+    if [[ "$device" == unit ]]; then suite=YuBingTests; minimum=25
+    else suite=YuBingUITests/PlaybackUITests; minimum=6; fi ;;
+  iPad)
+    id=$(create_simulator iPad iPad-Pro-13-inch-M4 iPad-Pro-13-inch-M5 iPad-Air-11-inch-M3)
+    suite=YuBingUITests/TabletPlaybackUITests; minimum=2 ;;
+  *) exit 2 ;;
+esac
+bundle="$results/$device.xcresult"
+xcrun simctl bootstatus "$id" -b >"$results/$device-boot.log"
 status=0
-run_tests() {
-  local name="$1" id="$2" action="$3" rc=0 bundle="$results/$1.xcresult"
-  shift 3
-  xcrun simctl bootstatus "$id" -b >"$results/$name-boot.log"
-  xcodebuild "$action" "${project[@]}" -destination "platform=iOS Simulator,id=$id,arch=$(uname -m)" \
-    "$@" -resultBundlePath "$bundle" -quiet 2>&1 | tee "$results/$name.log" || rc=$?
-  if (( rc != 0 )); then
-    status=1
-    xcrun simctl io "$id" screenshot "$results/$name-failure.png" || true
-  fi
-  xcrun xcresulttool get test-results summary --path "$bundle" | tee "$results/$name-summary.json" || status=1
-  xcrun xcresulttool export attachments --path "$bundle" --output-path "$results/$name-attachments" || true
-  xcrun simctl shutdown "$id"
-}
-run_tests iPhone "$phone" test -only-testing:YuBingTests -only-testing:YuBingUITests/PlaybackUITests
-run_tests iPad "$tablet" test-without-building -only-testing:YuBingUITests/TabletPlaybackUITests
+xcodebuild test-without-building -project apple/YuBing.xcodeproj -scheme YuBing \
+  -destination "platform=iOS Simulator,id=$id,arch=$(uname -m)" CODE_SIGNING_ALLOWED=NO \
+  -configuration Debug -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/YuBing-iOS27-test" \
+  -only-testing:"$suite" -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
+  -resultBundlePath "$bundle" 2>&1 | tee "$results/$device.log" || status=$?
+if (( status != 0 )); then
+  xcrun simctl io "$id" screenshot "$results/$device-failure.png" || true
+fi
+xcrun xcresulttool get test-results summary --path "$bundle" | tee "$results/$device-summary.json" || status=1
+xcrun xcresulttool export attachments --path "$bundle" --output-path "$results/$device-attachments" || true
 if (( status != 0 )); then exit "$status"; fi
-python3 - "$results" <<'PY'
+python3 - "$results/$device-summary.json" "$minimum" <<'PY'
 import json, pathlib, sys
-root = pathlib.Path(sys.argv[1])
-for device, minimum in [('iPhone', 25), ('iPad', 2)]:
-    summary = json.loads((root / (device+'-summary.json')).read_text())
-    if summary['passedTests'] < minimum or summary['failedTests'] or summary['skippedTests']:
-        sys.exit(f'Incomplete simulator test run: {device}')
+summary = json.loads(pathlib.Path(sys.argv[1]).read_text())
+if summary['passedTests'] < int(sys.argv[2]) or summary['failedTests'] or summary['skippedTests']:
+    sys.exit(f'Incomplete simulator test run: {sys.argv[1]}')
 PY

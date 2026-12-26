@@ -1,18 +1,18 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct NowPlayingSongActions: View {
     @Environment(\.openMusicRoute) private var openMusicRoute
     @Environment(LibraryStore.self) private var library
     @Environment(PlayerStore.self) private var player
-    @Environment(LyricsStore.self) private var lyricsStore
 
     let song: Song
     var showsFavoriteButton = true
 
     @State private var presentedSheet: NowPlayingSongSheet?
     @State private var importsLyrics = false
-    @State private var lyricImportError: String?
+    @State private var selection = MusicImport.audio
+    @State private var showingHistory = false
+
     var body: some View {
         HStack(spacing: 10) {
             if showsFavoriteButton {
@@ -43,25 +43,7 @@ struct NowPlayingSongActions: View {
 
             }
         }
-        .fileImporter(isPresented: $importsLyrics, allowedContentTypes: LocalLyricsDocument.contentTypes) { result in
-            Task {
-                do {
-                    try await library.localMusic.importLyrics(result.get(), for: song.id)
-                    guard player.currentSong?.id == song.id else { return }
-                    await lyricsStore.load(for: song)
-                    if player.currentSong?.id == song.id, lyricsStore.songID == song.id {
-                        player.setNowPlayingLyrics(lyricsStore.lyrics, for: song.id)
-                    }
-                } catch { lyricImportError = error.localizedDescription }
-            }
-        }
-        .alert("ui.error.operation_failed.title", isPresented: Binding(
-            get: { lyricImportError != nil }, set: { if !$0 { lyricImportError = nil } }
-        )) {
-            Button("ui.common.ok", role: .cancel) { lyricImportError = nil }
-        } message: {
-            Text(lyricImportError ?? "")
-        }
+        .modifier(MusicImporter(selection: $selection, importing: $importsLyrics, showingHistory: $showingHistory))
     }
 
     private var favoriteButton: some View {
@@ -89,6 +71,7 @@ struct NowPlayingSongActions: View {
     private var songMenu: some View {
         Menu {
             Button {
+                selection = .lyrics(song.id)
                 importsLyrics = true
             } label: {
                 Label("ui.local_music.import_lyrics", systemImage: "text.quote")

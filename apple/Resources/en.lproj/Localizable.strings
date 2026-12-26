@@ -545,7 +545,6 @@
 "ui.library.artists.title" = "Artists";
 "ui.library.artists.search" = "Search artists";
 "ui.library.artists.empty" = "No Artists";
-"ui.settings.general.compact_home_actions" = "Compact Home Shortcuts";
 "ui.local_music.title" = "Local Music";
 "ui.local_music.add" = "Add Music";
 "ui.local_music.wifi.title" = "Wi-Fi Transfer";
@@ -588,7 +587,6 @@
 "ui.offline.remove.title" = "Remove this song from Local Music?";
 "ui.offline.search.albums" = "Search Albums";
 "ui.offline.search_prompt" = "Songs, artists, albums, and playlists";
-"ui.offline.settings.local_music" = "Manage local music, lyrics, playlists, and favorites";
 "ui.settings.title" = "Settings";
 "ui.offline.home.localMusic.detail" = "Import and play music stored on this device";
 "ui.offline.home.songs.detail" = "Revisit your favorite songs";
@@ -650,7 +648,8 @@
 "ui.batch.all" = "Select All";
 "ui.batch.none" = "Deselect All";
 "ui.batch.count" = "%ld selected";
-"ui.batch.remove_message" = "Remove %ld selected tracks from your library?";
+"ui.batch.remove_title" = "Remove selected songs?";
+"ui.batch.remove_message" = "Remove %ld songs? Imported copies and their lyrics will be deleted. Songs in scanned folders will be hidden. Original files will be kept.";
 "ui.transfer.root" = "Services & Transfers";
 "ui.transfer.root.subtitle" = "Import music, send to Watch and view history";
 "ui.transfer.service" = "Services";
@@ -658,7 +657,7 @@
 "ui.transfer.options" = "Transfers";
 "ui.transfer.options.subtitle" = "File import, Apple Watch and Wi-Fi";
 "ui.transfer.import" = "Import Files or Folders";
-"ui.transfer.import.subtitle" = "Choose music, lyrics or a folder to scan";
+"ui.transfer.import.subtitle" = "Choose audio files or scan a folder";
 "ui.transfer.watch" = "Send to Watch";
 "ui.transfer.watch.subtitle" = "Listen offline on Apple Watch";
 "ui.transfer.wifi" = "Wi-Fi Transfer";

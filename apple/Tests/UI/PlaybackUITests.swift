@@ -323,7 +323,7 @@ final class PlaybackUITests: XCTestCase {
         }, evaluatedWith: secondLine)
         wait(for: [rightPanel], timeout: 10)
         secondLine.tap()
-        capture(app, name: "iOS 18 landscape lyrics")
+        capture(app, name: "Landscape lyrics")
         // Landscape keeps the progress control on the artwork page only.
         XCTAssertTrue(lyricsPage.waitForExistence(timeout: 8))
         lyricsPage.tap()

@@ -567,6 +567,43 @@ final class MusicCoreTests: XCTestCase {
         }
     }
 
+    func testCompleteSoloTimelinesDoNotInsertEarlyInterludes() throws {
+        // Centiseconds only. Negative entries are explicit blank LRC cues.
+        let timelines = [
+            [0, 618, 1237, 1855, 2498, 3214, 4262, 4754, 5109, 5477, 6028, 6847, 7579, 8363,
+             10754, 11396, 12120, 13159, 13653, 14019, 14376, 14939, 15755, 16477, 17271, 18435,
+             19116, 19475, 20041, 20844, 21576, 22558],
+            [0, 26, 52, 78, 156, 240, -332, 4946, 5334, 5679, -6341, 6501, 6885, 7227, -8020,
+             8442, 8823, 9206, -9913, 9987, 10376, 10761, -11446, 11535, 11920, 12265, 12654,
+             -13471, 17746, 18129, 18464, -19130, 19290, 19674, 20018, -20788, 21229, 21614,
+             21996, -22707, 22779, 23163, 23552, -24235, 24325, 24716, 25095, -25781, 25874,
+             26263, 26643, 27378, -27827, 29855, 29975, 30059, 30181]
+        ]
+        for cues in timelines {
+            let source = cues.map { cue in
+                let t = abs(cue)
+                return String(format: "[%02d:%02d.%02d]", t / 6000, t / 100 % 60, t % 100)
+                    + (cue < 0 ? "" : "Line \(t)")
+            }.joined(separator: "\n")
+            let lines = try LocalLyricsDocument(embedded: source).resolve().lines
+            XCTAssertEqual(lines.count, cues.filter { $0 >= 0 }.count)
+            let pauses = LyricInterludeTimeline.interludes(
+                in: lines, detectionPolicy: .automatic(minimumInferredGapDuration: 4)
+            )
+            for (cue, next) in zip(cues, cues.dropFirst()) {
+                let time = Double(abs(next)) / 100 - 0.01
+                let active = LyricPlaybackTimeline.position(at: time, in: lines).highlightedLyricID
+                if cue < 0 {
+                    XCTAssertNil(active, "Expected silence at \(time)")
+                } else {
+                    let line = try XCTUnwrap(lines.first { $0.text == "Line \(cue)" })
+                    XCTAssertEqual(active, line.id, "Lost focus at \(time)")
+                    XCTAssertNil(LyricInterludeTimeline.position(at: time, in: pauses).focusedInterludeID)
+                }
+            }
+        }
+    }
+
     func testVocalistEvidenceAndWordEndTimes() throws {
         let duet = try LocalLyricsDocument(embedded: "[00:01]男：一\n[00:03]女：二\n[00:05]合：三").resolve().lines
         XCTAssertEqual(duet.map { $0.agent?.alignment }, [.normal, .flipped, .normal])
@@ -732,6 +769,88 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertTrue(queue.move(by: 1, wraps: false))
         XCTAssertEqual(queue.currentSong?.name, "Blue")
         XCTAssertFalse(queue.move(by: 1, wraps: false))
+    }
+
+    @MainActor
+    func testEditedMetadataAndFavoritesSurviveRescanAndRestart() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let root = FileManager.default.temporaryDirectory.appending(path: suite)
+        let music = root.appending(path: "Music")
+        try FileManager.default.createDirectory(at: music, withIntermediateDirectories: true)
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: root)
+        }
+        let audio = music.appending(path: "Original.wav")
+        let originalData = makeWaveFile()
+        try originalData.write(to: audio)
+        let local = LocalMusicLibrary(root: root.appending(path: "Library"), legacyRoot: music)
+        try await local.rescanFolders()
+        let store = LibraryStore(localMusic: local, defaults: defaults)
+        await store.refresh()
+        let song = try XCTUnwrap(store.songs.first)
+        let favorites = try XCTUnwrap(store.ownedPlaylists.first)
+        XCTAssertFalse(store.canDelete(favorites))
+        XCTAssertTrue(store.favoriteSongs.isEmpty)
+        try await store.add(song: song, to: favorites)
+        XCTAssertTrue(store.contains(song: song))
+        try await store.createPlaylist(name: "Other")
+        let other = try XCTUnwrap(store.userPlaylists.first)
+        try await store.add(song: song, to: other)
+        var edited = try await local.metadata(for: song.id)
+        edited.title = "Updated"
+        edited.artist = "Artist"
+        edited.album = "Album"
+        edited.albumArtist = "Band"
+        edited.trackNumber = 7
+        edited.discNumber = 2
+        try await local.updateMetadata(edited)
+        XCTAssertEqual(try Data(contentsOf: audio), originalData)
+        try makeWaveFile(seconds: 4).write(to: audio)
+        try await local.rescanFolders()
+        let record = try await local.metadata(for: song.id)
+        XCTAssertEqual(record.durationMS, 4000)
+        XCTAssertEqual(record.title, "Updated")
+        XCTAssertEqual(record.artist, "Artist")
+        XCTAssertEqual(record.album, "Album")
+        XCTAssertEqual(record.albumArtist, "Band")
+        XCTAssertEqual(record.trackNumber, 7)
+        XCTAssertEqual(record.discNumber, 2)
+        let restored = LibraryStore(localMusic: local, defaults: defaults)
+        await restored.refresh()
+        XCTAssertEqual(restored.ownedPlaylists.map(\.id), [favorites.id, other.id])
+        XCTAssertEqual(restored.favoriteSongs.map(\.name), ["Updated"])
+        try await restored.remove(song: song, from: favorites)
+        XCTAssertFalse(restored.contains(song: song))
+        restored.toggle(song: song)
+        XCTAssertEqual(restored.ownedPlaylists.first?.tracks.map(\.id), [song.id])
+        restored.toggle(song: song)
+        XCTAssertEqual(restored.ownedPlaylists.first?.trackCount, 0)
+        XCTAssertEqual(restored.userPlaylists.first?.trackCount, 1)
+    }
+
+    @MainActor
+    func testTransferHistoryTerminalStatesAndRecovery() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let history = TransferHistory(defaults: defaults)
+        let jobs = history.enqueue(.watch, ["A", "B", "C"])
+        history.update(jobs[0], .sending, fraction: 0.5)
+        history.update(jobs[1], .failed, detail: "Disconnected")
+        history.update(jobs[1], .completed)
+        history.update(jobs[2], .completed)
+        history.save()
+        let recovered = TransferHistory(defaults: defaults)
+        XCTAssertEqual(recovered.entries.map(\.phase), [.interrupted, .failed, .completed])
+        XCTAssertEqual(recovered.entries[0].fraction, 0.5)
+        XCTAssertEqual(recovered.entries[1].detail, "Disconnected")
+        history.clearFinished()
+        XCTAssertEqual(history.entries.map(\.id), [jobs[0]])
+        history.update(jobs[0], .completed)
+        history.clearFinished()
+        XCTAssertTrue(TransferHistory(defaults: defaults).entries.isEmpty)
     }
 
     func testNestedScanPreservesIdentityLyricsAndHiddenSongs() async throws {

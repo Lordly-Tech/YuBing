@@ -545,7 +545,6 @@
 "ui.library.artists.title" = "艺人";
 "ui.library.artists.search" = "搜索艺人";
 "ui.library.artists.empty" = "暂无艺人";
-"ui.settings.general.compact_home_actions" = "紧凑首页快捷入口";
 "ui.local_music.title" = "本地音乐";
 "ui.local_music.add" = "添加音乐";
 "ui.local_music.wifi.title" = "Wi-Fi 传输";
@@ -588,7 +587,6 @@
 "ui.offline.remove.title" = "从本地音乐移除这首歌？";
 "ui.offline.search.albums" = "搜索专辑";
 "ui.offline.search_prompt" = "搜索歌曲、艺人、专辑或歌单";
-"ui.offline.settings.local_music" = "管理本地音乐、歌词、歌单和收藏";
 "ui.settings.title" = "设置";
 "ui.offline.home.localMusic.detail" = "导入并播放设备上的音乐";
 "ui.offline.home.songs.detail" = "重温收藏的歌曲";
@@ -650,7 +648,8 @@
 "ui.batch.all" = "全选";
 "ui.batch.none" = "取消全选";
 "ui.batch.count" = "已选 %ld 首";
-"ui.batch.remove_message" = "确定从音乐库删除选中的 %ld 首歌曲吗？";
+"ui.batch.remove_title" = "移除所选歌曲？";
+"ui.batch.remove_message" = "将移除选中的 %ld 首歌曲。导入的歌曲副本及其歌词会被删除，扫描文件夹中的歌曲只会隐藏。原文件会保留。";
 "ui.transfer.root" = "服务与传输";
 "ui.transfer.root.subtitle" = "导入本地音乐、传输到手表、查看记录";
 "ui.transfer.service" = "服务";
@@ -658,7 +657,7 @@
 "ui.transfer.options" = "传输";
 "ui.transfer.options.subtitle" = "导入文件、Apple Watch 和 Wi-Fi 传输";
 "ui.transfer.import" = "导入文件/文件夹";
-"ui.transfer.import.subtitle" = "选择音乐、歌词文件或扫描文件夹";
+"ui.transfer.import.subtitle" = "选择音乐文件或扫描文件夹";
 "ui.transfer.watch" = "传输到 Watch";
 "ui.transfer.watch.subtitle" = "在 Apple Watch 上离线播放";
 "ui.transfer.wifi" = "Wi-Fi 传输";

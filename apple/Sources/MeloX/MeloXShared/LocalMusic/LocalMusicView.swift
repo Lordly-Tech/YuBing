@@ -85,7 +85,7 @@ struct LocalMusicView: View {
                 }
             }
         }
-        .confirmationDialog("ui.offline.remove.title", isPresented: Binding(
+        .confirmationDialog(L10n.string(removal.count > 1 ? "ui.batch.remove_title" : "ui.offline.remove.title"), isPresented: Binding(
             get: { !removal.isEmpty }, set: { if !$0 { removal = [] } }
         ), titleVisibility: .visible, presenting: removal) { targets in
             Button("ui.local_music.remove", role: .destructive) { Task { await remove(targets) } }
@@ -142,7 +142,7 @@ struct LocalMusicView: View {
         let visible = Set(songs.map(\.id))
         let allSelected = !visible.isEmpty && visible.isSubset(of: selected)
         return HStack(spacing: 18) {
-            Button(allSelected ? "ui.batch.none" : "ui.batch.all") {
+            Button(L10n.string(allSelected ? "ui.batch.none" : "ui.batch.all")) {
                 if allSelected { selected.subtract(visible) } else { selected.formUnion(visible) }
             }.disabled(visible.isEmpty).accessibilityIdentifier("batch-all")
             Text(L10n.format("ui.batch.count", selected.count)).font(.subheadline).foregroundStyle(.secondary)

@@ -51,7 +51,7 @@ struct AlbumDetailView: View {
                             trackLocator.locate(current.id)
                         }
                     }
-                    Button(library.contains(album: album) ? "ui.common.unfavorite" : "ui.common.favorite",
+                    Button(L10n.string(library.contains(album: album) ? "ui.common.unfavorite" : "ui.common.favorite"),
                            systemImage: library.contains(album: album) ? "heart.slash" : "heart") {
                         library.toggle(album: album)
                     }

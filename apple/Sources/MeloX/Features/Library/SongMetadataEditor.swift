@@ -37,7 +37,7 @@ struct SongMetadataEditor: View {
                     field("ui.metadata.track", $track).keyboardType(.numberPad)
                     field("ui.metadata.disc", $disc).keyboardType(.numberPad)
                 } footer: {
-                    Text(valid || record == nil ? "ui.metadata.note" : "ui.metadata.invalid")
+                    Text(L10n.string(valid || record == nil ? "ui.metadata.note" : "ui.metadata.invalid"))
                 }
             }
             .disabled(record == nil || saving)

@@ -55,11 +55,13 @@ final class TransferHistory {
 
     func update(_ id: UUID, _ phase: Phase, detail: String? = nil, count: Int? = nil, fraction: Double? = nil) {
         guard let index = entries.firstIndex(where: { $0.id == id }), entries[index].phase.active else { return }
+        if entries[index].phase == phase, entries[index].detail == detail,
+           entries[index].fraction == fraction, count == nil || entries[index].count == count { return }
         entries[index].phase = phase
         entries[index].detail = detail
         if let count { entries[index].count = count }
         entries[index].fraction = fraction
-        if !phase.active || saveTask == nil { scheduleSave() }
+        scheduleSave()
     }
 
     func clearFinished() {
