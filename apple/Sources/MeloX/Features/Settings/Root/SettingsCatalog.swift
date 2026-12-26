@@ -38,8 +38,8 @@ enum SettingsCatalog {
     static var sections: [SettingsCatalogSection] {
         [
             .init(title: L10n.string("ui.settings.catalog.content_storage.section"), items: [
-                .init(route: .storage, title: L10n.string("ui.local_music.title"),
-                      subtitle: L10n.string("ui.offline.settings.local_music"), systemImage: "folder",
+                .init(route: .storage, title: L10n.string("ui.transfer.root"),
+                      subtitle: L10n.string("ui.transfer.root.subtitle"), systemImage: "arrow.left.arrow.right",
                       keywords: L10n.keywords("ui.settings.catalog.storage.keywords")),
             ]),
             .init(title: L10n.string("ui.settings.catalog.player.section"), items: [

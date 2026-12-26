@@ -86,14 +86,14 @@ struct WatchRootView: View {
                             HStack(spacing: 8) {
                                 if track.id == connectivity.snapshot.currentTrackID {
                                     Image(systemName: connectivity.snapshot.isPlaying ? "waveform" : "pause.fill")
-                                        .foregroundStyle(.red)
+                                        .foregroundStyle(Color.accentColor)
                                         .font(.caption2)
                                 }
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(track.title)
                                         .font(.system(.body, design: .rounded).weight(.semibold))
                                         .lineLimit(1)
-                                    Text(track.artist.isEmpty ? "未知艺术家" : track.artist)
+                                    Text(track.artist.isEmpty ? L10n.string("ui.metadata.unknown_artist") : track.artist)
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
@@ -113,7 +113,7 @@ struct WatchRootView: View {
         VStack(spacing: 8) {
             Image(systemName: "waveform")
                 .font(.title2.weight(.semibold))
-                .foregroundStyle(.red)
+                .foregroundStyle(Color.accentColor)
             Text(connectivity.snapshot.currentTitle.isEmpty
                  ? "未在播放"
                  : connectivity.snapshot.currentTitle)
@@ -134,7 +134,7 @@ struct WatchRootView: View {
                     ),
                     in: 0...connectivity.snapshot.duration
                 )
-                .tint(.red)
+                .tint(.accentColor)
                 .accessibilityLabel("播放进度")
             }
             HStack(spacing: 22) {

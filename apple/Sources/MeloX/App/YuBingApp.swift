@@ -11,6 +11,7 @@ struct YuBingApp: App {
     @State private var floatingLyrics: FloatingLyricsController
     @State private var watchSync: PhoneWatchSyncService
     @State private var screenAwake = ScreenAwakeCoordinator()
+    @State private var showingHistory = false
     @State private var started = false
     private let persistence: PlaybackPersistence
     private let migration: LegacyLibraryMigration
@@ -45,7 +46,8 @@ struct YuBingApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(initialTab: settings.launchTab)
-                .tint(.red)
+                .sheet(isPresented: $showingHistory) { TransferHistorySheet() }
+                .tint(.accentColor)
                 .environment(settings)
                 .environment(library)
                 .environment(player)
@@ -57,6 +59,7 @@ struct YuBingApp: App {
                 .preferredColorScheme(settings.appearance.preferredColorScheme)
                 .task { await start() }
                 .onChange(of: scenePhase) { _, phase in
+                    if phase == .background { library.transfers.save() }
                     guard phase == .active, started else { return }
                     Task { await updateLibrary() }
                 }
@@ -92,16 +95,20 @@ struct YuBingApp: App {
 
     private func importExternalFile(_ url: URL) {
         guard url.isFileURL else { return }
+        guard let job = library.transfers.enqueue(.file, [url.lastPathComponent]).first else { return }
+        showingHistory = true
+        library.transfers.update(job, .preparing)
         let hasAccess = url.startAccessingSecurityScopedResource()
         Task {
             defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
             do {
                 let id = try await library.localMusic.importFile(url)
+                library.transfers.update(job, .completed)
                 await library.refresh()
                 if let song = library.songs.first(where: { $0.id == id }) {
                     await player.play(song, in: library.songs)
                 }
-            } catch { library.reportError(error) }
+            } catch { library.transfers.update(job, .failed, detail: error.localizedDescription) }
         }
     }
 }

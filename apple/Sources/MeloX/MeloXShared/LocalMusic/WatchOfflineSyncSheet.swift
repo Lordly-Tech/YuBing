@@ -5,6 +5,7 @@ struct WatchOfflineSyncSheet: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PhoneWatchSyncService.self) private var watchSync
     @State private var selectedIDs = Set<Int>()
+    @State private var showingHistory = false
     @State private var query = ""
 
     private var songs: [Song] {
@@ -33,7 +34,7 @@ struct WatchOfflineSyncSheet: View {
                                     Text(song.name)
                                         .foregroundStyle(.primary)
                                         .lineLimit(1)
-                                    Text(song.artistText.isEmpty ? "未知艺术家" : song.artistText)
+                                    Text(song.artistText.isEmpty ? L10n.string("ui.metadata.unknown_artist") : song.artistText)
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
@@ -42,7 +43,7 @@ struct WatchOfflineSyncSheet: View {
                                 Image(systemName: selectedIDs.contains(song.id)
                                       ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(
-                                        selectedIDs.contains(song.id) ? Color.red : Color.secondary
+                                        selectedIDs.contains(song.id) ? Color.accentColor : Color.secondary
                                     )
                             }
                             .contentShape(Rectangle())
@@ -51,9 +52,9 @@ struct WatchOfflineSyncSheet: View {
                     }
                 } header: {
                     HStack {
-                        Text("选择要存入手表的歌曲")
+                        Text(L10n.string("ui.transfer.choose"))
                         Spacer()
-                        Button(songs.allSatisfy { selectedIDs.contains($0.id) } ? "取消全选" : "全选") {
+                        Button(songs.allSatisfy { selectedIDs.contains($0.id) } ? L10n.string("ui.batch.none") : L10n.string("ui.batch.all")) {
                             if songs.allSatisfy({ selectedIDs.contains($0.id) }) {
                                 selectedIDs.subtract(Set(songs.map(\.id)))
                             } else {
@@ -63,24 +64,26 @@ struct WatchOfflineSyncSheet: View {
                         .textCase(nil)
                     }
                 } footer: {
-                    Text("手表将保存可独立播放的音频副本和本地歌词。同步需要 iPhone 与 Apple Watch 可连接。")
+                    Text(L10n.string("ui.transfer.explain"))
                 }
             }
-            .navigationTitle("Apple Watch 离线音乐")
+            .navigationDestination(isPresented: $showingHistory) { TransferHistoryView() }
+            .navigationTitle(L10n.string("ui.transfer.watch"))
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: "搜索歌曲或歌手")
+            .searchable(text: $query, prompt: L10n.string("ui.transfer.search"))
             .safeAreaInset(edge: .bottom) {
                 Button {
                     watchSync.syncOffline(trackIDs: library.songs
                         .filter { selectedIDs.contains($0.id) }
                         .map(\.id))
-                    dismiss()
+                    selectedIDs.removeAll()
+                    showingHistory = true
                 } label: {
-                    Label("同步 \(selectedIDs.count) 首歌曲", systemImage: "applewatch")
+                    Label(L10n.format("ui.transfer.sync", selectedIDs.count), systemImage: "applewatch")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.red)
+                .tint(.accentColor)
                 .disabled(selectedIDs.isEmpty)
                 .padding()
                 .background(.bar)

@@ -6,9 +6,9 @@ import YBAudio
 
 nonisolated struct LocalMusicTrack: Codable, Identifiable, Sendable {
     let id: Int
-    let title: String
-    let artist: String?
-    let album: String?
+    var title: String
+    var artist: String?
+    var album: String?
     let durationMS: Int
     let fileExtension: String
     let location: LocalMusicLocation?
@@ -19,6 +19,18 @@ nonisolated struct LocalMusicTrack: Codable, Identifiable, Sendable {
     var addedAt: Date?
     var excludedFromScan: Bool?
     var audioInfo: LocalAudioInfo? = nil
+
+    var hasEditedMetadata: Bool? = nil
+
+    mutating func applyMetadata(from edited: LocalMusicTrack) {
+        title = edited.title
+        artist = edited.artist
+        album = edited.album
+        albumArtist = edited.albumArtist
+        trackNumber = edited.trackNumber
+        discNumber = edited.discNumber
+        hasEditedMetadata = true
+    }
 
     func song(in root: URL) -> Song {
         let artworkURL = artworkName.map { root.appending(path: String(id)).appending(path: $0).absoluteString }
@@ -198,6 +210,23 @@ actor LocalMusicLibrary {
 
     func save(_ track: LocalMusicTrack, in directory: URL) throws {
         try JSONEncoder().encode(track).write(to: directory.appending(path: "track.json"), options: .atomic)
+    }
+
+    func metadata(for id: Int) throws -> LocalMusicTrack {
+        try readTrack(in: folder(id))
+    }
+
+    func updateMetadata(_ edited: LocalMusicTrack) async throws {
+        await beginScan()
+        defer { endScan() }
+        try Task.checkCancellation()
+        var record = try metadata(for: edited.id)
+        guard !edited.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              (edited.trackNumber ?? 1) > 0, (edited.discNumber ?? 1) > 0 else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        record.applyMetadata(from: edited)
+        try save(record, in: folder(edited.id))
     }
 
     func removeFromLibrary(_ id: Int) async throws {

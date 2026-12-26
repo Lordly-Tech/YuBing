@@ -65,7 +65,7 @@ struct LibraryPlaylistsView: View {
 
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                if library.ownedPlaylists.count > 1, !isSearching {
+                if library.userPlaylists.count > 1, !isSearching {
                     Button("ui.playlists.order.library", systemImage: "arrow.up.arrow.down") { showsOrder = true }
                 }
                 Button("ui.playlists.create.title", systemImage: "plus") { showsCreation = true }
@@ -155,7 +155,7 @@ private struct LibraryPlaylistOrderView: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(library.ownedPlaylists) { playlist in
+                ForEach(library.userPlaylists) { playlist in
                     LibraryPlaylistRow(playlist: playlist)
                 }
                 .onMove(perform: library.movePlaylists)

@@ -156,16 +156,14 @@ final class MusicCoreTests: XCTestCase {
     }
 
     @MainActor
-    func testRecentlyAddedSongOpensItsAlbumWhenAvailable() {
-        let album = Album(id: 42, name: "Example Album")
-        let song = Song(id: 17, name: "Example Track", artists: [], album: album)
-        XCTAssertEqual(HomeView.recentlyAddedDestination(for: song), .album(album))
-
-        let standaloneSong = Song(id: 18, name: "Loose Track", artists: [])
-        XCTAssertEqual(
-            HomeView.recentlyAddedDestination(for: standaloneSong),
-            .song(standaloneSong)
-        )
+    func testCoverFlowRowsPreserveEveryAlbumInBothOrientations() {
+        let albums = (0..<7).map { Album(id: $0, name: "Album \($0)") }
+        XCTAssertEqual(HomeView.shelves(albums, tablet: false), [albums])
+        let rows = HomeView.shelves(albums, tablet: true)
+        XCTAssertEqual(rows.map(\.count), [4, 3])
+        XCTAssertEqual(rows.flatMap { $0 }, albums)
+        XCTAssertEqual(HomeView.shelves([albums[0]], tablet: true), [[albums[0]]])
+        XCTAssertTrue(HomeView.shelves([], tablet: true).isEmpty)
     }
 
     func testManagedImportCopiesAndLoadsMatchingLyricSidecar() async throws {
@@ -838,8 +836,8 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertEqual(second.recentSongs.map(\.name), ["B"])
         let lyrics = try await local.localLyrics(for: existing.id)
         XCTAssertEqual(lyrics?.lines.first?.text, "Restored")
-        XCTAssertEqual(second.ownedPlaylists.count, 1)
-        let tracks = try XCTUnwrap(second.ownedPlaylists.first?.tracks)
+        XCTAssertEqual(second.userPlaylists.count, 1)
+        let tracks = try XCTUnwrap(second.userPlaylists.first?.tracks)
         XCTAssertEqual(tracks.map(\.name), ["A", "B"])
     }
 

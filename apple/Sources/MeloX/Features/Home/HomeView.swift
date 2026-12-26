@@ -5,120 +5,157 @@ struct HomeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.openMusicRoute) private var openRoute
     @Environment(LibraryStore.self) private var library
-    @Environment(PlayerStore.self) private var player
 
-    static func recentlyAddedDestination(for song: Song) -> MusicRoute {
-        if let album = song.album {
-            return .album(album)
-        }
-        return .song(song)
+    static func shelves(_ albums: [Album], tablet: Bool) -> [[Album]] {
+        guard !albums.isEmpty else { return [] }
+        guard tablet, albums.count > 1 else { return [albums] }
+        let split = (albums.count + 1) / 2
+        return [Array(albums.prefix(split)), Array(albums.dropFirst(split))]
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            let layout = MusicShelfLayout(containerWidth: proxy.size.width)
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 28) {
-                    HomeQuickActionsView { openRoute(.library($0.page)) }
-                    if library.songs.isEmpty, library.phase == .loaded {
-                        ContentUnavailableView {
-                            Label("ui.local_music.add", systemImage: "music.note")
-                        } description: {
-                            Text("ui.local_music.empty")
-                        } actions: {
-                            Button("ui.local_music.title") { openRoute(.library(.localMusic)) }
-                                .buttonStyle(.borderedProminent)
-                        }
-                    }
-                    songShelf("ui.navigation.recently_played", songs: library.recentSongs, layout: layout)
-                    songShelf(
-                        "ui.home.recently_added",
-                        songs: library.recentlyAdded,
-                        layout: layout,
-                        opensAlbum: true
-                    )
-                    if !library.albums.isEmpty {
-                        shelf(title: "ui.common.albums", layout: layout) {
-                            ForEach(library.albums.prefix(12)) { album in
-                                let route = MusicRoute.album(album)
-                                Button { openRoute(route) } label: {
-                                    MediaCardView(title: album.name, subtitle: album.artistText,
-                                                  artworkURL: album.artworkURL,
-                                                  artworkSize: layout.artworkSize(compact: 166))
-                                }
-                                .frame(width: layout.artworkSize(compact: 166))
-                                .buttonStyle(.plain)
-                                .musicMatchedTransitionSource(for: route)
-                            }
-                        }
-                    }
-                    if !library.ownedPlaylists.isEmpty {
-                        shelf(title: "ui.common.playlists", layout: layout) {
-                            ForEach(library.ownedPlaylists.prefix(12)) { playlist in
-                                let route = MusicRoute.playlist(playlist)
-                                Button { openRoute(route) } label: { HomePlaylistCard(playlist: playlist) }
-                                    .buttonStyle(.plain)
-                                    .musicMatchedTransitionSource(for: route)
-                            }
-                        }
+        let rows = Self.shelves(library.albums, tablet: UIDevice.current.userInterfaceIdiom == .pad)
+        ZStack {
+            if rows.isEmpty {
+                if library.phase == .loading {
+                    ProgressView()
+                } else {
+                    ContentUnavailableView {
+                        Label("ui.home.shelf.empty", systemImage: "square.stack")
+                    } description: {
+                        Text("ui.home.shelf.hint")
+                    } actions: {
+                        Button("ui.home.shelf.library") { openRoute(.library(.localMusic)) }
+                            .buttonStyle(.borderedProminent)
                     }
                 }
-                .padding(.vertical, 8)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(rows.indices, id: \.self) { index in
+                        CoverFlowRow(albums: rows[index], row: index)
+                    }
+                }
+                .background(Color.black.ignoresSafeArea())
             }
-            .accessibilityIdentifier("home-scroll-view")
-            .environment(\.musicShelfLayout, layout)
-            .refreshable { await library.refresh() }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle("ui.navigation.home")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
         .toolbarColorScheme(colorScheme, for: .tabBar)
     }
+}
 
-    @ViewBuilder
-    private func songShelf(
-        _ title: LocalizedStringKey,
-        songs: [Song],
-        layout: MusicShelfLayout,
-        opensAlbum: Bool = false
-    ) -> some View {
-        if !songs.isEmpty {
-            shelf(title: title, layout: layout) {
-                ForEach(songs.prefix(12)) { song in
-                    Button {
-                        if opensAlbum {
-                            openRoute(Self.recentlyAddedDestination(for: song))
-                        } else {
-                            Task { await player.play(song, in: songs) }
+private struct CoverFlowRow: View {
+    let albums: [Album]
+    let row: Int
+    @Environment(\.openMusicRoute) private var openRoute
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var selectedID: Int?
+    @GestureState private var drag: CGFloat = 0
+
+    private var selected: Int {
+        if let selectedID, let index = albums.firstIndex(where: { $0.id == selectedID }) { return index }
+        return (albums.count - 1) / 2
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let size = geometry.size
+            let side = max(1, min(size.width * 0.62, (size.height - 62) * 0.82, 500))
+            let stride = max(66, side * 0.46)
+            let focus = selected
+            let position = clamped(CGFloat(focus) - drag / stride)
+            let current = Int(position.rounded())
+            let album = albums[current]
+            let radius = min(14, Int(size.width / side * 3) + 2)
+            let visible = max(0, current - radius)...min(albums.count - 1, current + radius)
+            ZStack {
+                ForEach(visible, id: \.self) { index in
+                    let distance = CGFloat(index) - position
+                    cover(albums[index], side: side, distance: distance)
+                        .zIndex(-Double(abs(distance)))
+                        .onTapGesture {
+                            if index == focus { openRoute(.album(albums[index])) }
+                            else { select(index) }
                         }
-                    } label: {
-                        MediaCardView(title: song.name, subtitle: song.artistText,
-                                      artworkURL: song.album?.artworkURL,
-                                      artworkSize: layout.artworkSize(compact: 166))
-                    }
-                    .frame(width: layout.artworkSize(compact: 166))
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier(
-                        opensAlbum ? "home-recently-added-song-\(song.id)" : "home-recently-played-song-\(song.id)"
-                    )
                 }
+                VStack(spacing: 3) {
+                    Text(album.name).font(.title3.bold()).foregroundStyle(.white)
+                    if !album.artistText.isEmpty {
+                        Text(album.artistText).font(.subheadline).foregroundStyle(.white.opacity(0.76))
+                    }
+                }
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .padding(.horizontal, 22)
+                .shadow(color: .black, radius: 4)
+                .offset(y: side / 2 + 38)
+                .allowsHitTesting(false)
+                .zIndex(1)
             }
+            .offset(y: -32)
+            .frame(width: size.width, height: size.height)
+            .clipped()
+            .contentShape(.rect)
+            .gesture(DragGesture(minimumDistance: 8)
+                .updating($drag) { value, state, _ in state = value.translation.width }
+                .onEnded { value in
+                    let actual = value.translation.width
+                    let projected = value.predictedEndTranslation.width
+                    let coast = min(3 * stride, max(-3 * stride, (projected - actual) * 0.45))
+                    select(Int(clamped(CGFloat(focus) - (actual + coast) / stride).rounded()))
+                }
+            )
+            .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: drag == 0)
+            .accessibilityElement(children: .ignore)
+            .accessibilityIdentifier("home-shelf-\(row)")
+            .accessibilityLabel("\(album.name) · \(album.artistText)")
+            .accessibilityValue("\(current + 1) / \(albums.count)")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("ui.home.shelf.open")
+            .accessibilityAction { openRoute(.album(album)) }
+            .accessibilityAdjustableAction { direction in
+                select(focus + (direction == .increment ? 1 : -1))
+            }
+            .onAppear { if selectedID == nil { selectedID = albums[focus].id } }
         }
     }
 
-    private func shelf<Content: View>(title: LocalizedStringKey, layout: MusicShelfLayout,
-                                      @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.title2.bold()).padding(.horizontal, layout.horizontalPadding)
-                .accessibilityAddTraits(.isHeader)
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: layout.spacing) { content() }
-                    .scrollTargetLayout()
+    private func clamped(_ position: CGFloat) -> CGFloat {
+        min(max(0, position), CGFloat(albums.count - 1))
+    }
+
+    private func select(_ index: Int) {
+        guard albums.indices.contains(index) else { return }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.34)) { selectedID = albums[index].id }
+    }
+
+    private func cover(_ album: Album, side: CGFloat, distance: CGFloat) -> some View {
+        let magnitude = abs(distance)
+        let tilt = min(magnitude, 1)
+        let sign: CGFloat = distance < 0 ? -1 : 1
+        let offset = tilt * (reduceMotion ? 0.97 : 0.83) + max(0, magnitude - 1) * 0.17
+        return ArtworkImage(url: album.artworkURL, cornerRadius: 4)
+            .frame(width: side, height: side)
+            .background(Color(white: 0.12), in: .rect(cornerRadius: 4))
+            .musicMatchedTransitionSource(for: .album(album))
+            .overlay(alignment: .bottom) {
+                ArtworkImage(url: album.artworkURL, cornerRadius: 4)
+                    .frame(width: side, height: side)
+                    .scaleEffect(x: 1, y: -1)
+                    .mask(LinearGradient(stops: [.init(color: .white.opacity(0.35), location: 0),
+                                                .init(color: .clear, location: 0.44)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .offset(y: side + 1)
+                    .allowsHitTesting(false)
             }
-            .contentMargins(.horizontal, layout.horizontalPadding, for: .scrollContent)
-            .scrollIndicators(.hidden)
-            .scrollTargetBehavior(.viewAligned)
-        }
+            .contentShape(.rect)
+            .rotation3DEffect(.degrees(reduceMotion ? 0 : Double(-sign * tilt * 54)),
+                              axis: (x: 0, y: 1, z: 0), perspective: 0.48)
+            .scaleEffect(1 - tilt * 0.17)
+            .opacity(max(0.24, 1 - Double(magnitude) * 0.115))
+            .offset(x: sign * offset * side)
     }
 }

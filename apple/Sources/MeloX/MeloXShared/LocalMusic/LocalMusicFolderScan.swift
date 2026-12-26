@@ -15,7 +15,8 @@ extension LocalMusicLibrary {
     }
 
     // Only explicitly choosing a folder again restores songs removed by the user.
-    func scan(_ selectedFolder: URL, automatically: Bool = false) async throws {
+    func scan(_ selectedFolder: URL, automatically: Bool = false,
+              progress: (@Sendable (Int) async -> Void)? = nil) async throws {
         await beginScan()
         defer { endScan() }
         try Task.checkCancellation()
@@ -52,6 +53,7 @@ extension LocalMusicLibrary {
             }
         ) else { throw CocoaError(.fileReadNoPermission) }
 
+        var scanned = 0
         while let url = files.nextObject() as? URL {
             try Task.checkCancellation()
             do {
@@ -60,6 +62,8 @@ extension LocalMusicLibrary {
                       (values.contentType?.conforms(to: .audio) == true || Self.audioExtensions.contains(url.pathExtension.lowercased())) else { continue }
                 let file = url.resolvingSymlinksInPath().standardizedFileURL
                 guard file.pathComponents.starts(with: base.pathComponents) else { continue }
+                scanned += 1
+                if let progress { await progress(scanned) }
                 let existing = indexed.removeValue(forKey: file.path)
                 let inDocuments = file.pathComponents.starts(with: legacyBase.pathComponents)
                 // Overlapping grants can enumerate the same file. Keep the first
@@ -85,6 +89,7 @@ extension LocalMusicLibrary {
                 )
                 if let existing {
                     track.addedAt = existing.addedAt
+                    if existing.hasEditedMetadata == true { track.applyMetadata(from: existing) }
                     if automatically { track.excludedFromScan = existing.excludedFromScan }
                 }
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

@@ -70,7 +70,7 @@ struct SearchView: View {
                             Label(library.contains(song: song) ? L10n.string("ui.common.unfavorite") : L10n.string("ui.common.favorite"),
                                   systemImage: library.contains(song: song) ? "heart.slash" : "heart")
                         }
-                        .tint(.pink)
+                        .tint(.accentColor)
                     }
                 }
             case .albums:
@@ -268,11 +268,11 @@ private struct SearchMusicCategory: Identifiable {
     var localizedName: String { page.title }
 
     static let all: [SearchMusicCategory] = [
-        .init(page: .localMusic, systemImage: "folder.fill", colors: [.pink, .red]),
+        .init(page: .localMusic, systemImage: "folder.fill", colors: [.orange, .accentColor]),
         .init(page: .albums, systemImage: "square.stack.fill", colors: [.blue, .indigo]),
-        .init(page: .songs, systemImage: "heart.fill", colors: [.orange, .pink]),
-        .init(page: .artists, systemImage: "music.mic", colors: [.purple, .pink]),
+        .init(page: .songs, systemImage: "heart.fill", colors: [.yellow, .orange]),
+        .init(page: .artists, systemImage: "music.mic", colors: [.purple, .accentColor]),
         .init(page: .history, systemImage: "clock.fill", colors: [.teal, .blue]),
-        .init(page: .playlists, systemImage: "music.note.list", colors: [.pink, .purple]),
+        .init(page: .playlists, systemImage: "music.note.list", colors: [.accentColor, .purple]),
     ]
 }

@@ -12,6 +12,7 @@ final class LibraryStore {
     private var folderTracks = Set<Int>()
 
     func isFolderTrack(_ id: Int) -> Bool { folderTracks.contains(id) }
+    @ObservationIgnored let transfers: TransferHistory
     @ObservationIgnored let localMusic: LocalMusicLibrary
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var reloadGeneration = 0
@@ -35,6 +36,7 @@ final class LibraryStore {
 
     init(localMusic: LocalMusicLibrary = .shared, defaults: UserDefaults = .standard) {
         self.localMusic = localMusic
+        transfers = TransferHistory(defaults: defaults)
         self.defaults = defaults
         contents = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Contents.self, from: $0) } ?? Contents()
     }
@@ -70,7 +72,17 @@ final class LibraryStore {
             return comparison == .orderedSame ? lhs.id < rhs.id : comparison == .orderedAscending
         }
     }
+    // User-created and migrated playlists start at 1. Favorites share the heart state.
+    static let favoritesID = 0
     var ownedPlaylists: [Playlist] {
+        let tracks = favoriteSongs
+        let favorites = Playlist(id: Self.favoritesID, name: L10n.string("ui.navigation.library.liked_songs"),
+            coverURLString: tracks.compactMap { $0.album?.artworkURL?.absoluteString }.first,
+            trackCount: tracks.count, tracks: tracks, trackIDs: tracks.map { TrackReference(id: $0.id) })
+        return [favorites] + userPlaylists
+    }
+
+    var userPlaylists: [Playlist] {
         contents.collections.map { entry in
             let tracks = resolve(entry.trackIDs)
             return Playlist(id: entry.id, name: entry.name, coverURLString: tracks.first(where: { $0.album?.artworkURL != nil })?.album?.artworkURL?.absoluteString,
@@ -151,12 +163,14 @@ final class LibraryStore {
     }
 
     func add(song: Song, to playlist: Playlist) async throws {
+        if playlist.id == Self.favoritesID { return setSongLiked(song, isLiked: true) }
         guard let index = contents.collections.firstIndex(where: { $0.id == playlist.id }) else { throw CocoaError(.fileNoSuchFile) }
         if !contents.collections[index].trackIDs.contains(song.id) { contents.collections[index].trackIDs.append(song.id) }
         persist()
     }
 
     func remove(song: Song, from playlist: Playlist) async throws {
+        if playlist.id == Self.favoritesID { return setSongLiked(song, isLiked: false) }
         guard let index = contents.collections.firstIndex(where: { $0.id == playlist.id }) else { return }
         contents.collections[index].trackIDs.removeAll { $0 == song.id }
         persist()

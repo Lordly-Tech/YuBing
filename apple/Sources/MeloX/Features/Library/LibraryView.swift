@@ -30,10 +30,6 @@ struct LibraryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !availablePages.isEmpty {
-                LocalMusicQuickActions(player: player)
-            }
-
             if fixedPage == nil, !availablePages.isEmpty {
                 pagePicker.pickerStyle(.segmented)
                     .accessibilityIdentifier("library-category-picker")

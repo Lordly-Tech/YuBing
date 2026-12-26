@@ -6,6 +6,10 @@ struct LibrarySongsView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlayerStore.self) private var player
 
+    @Environment(PhoneWatchSyncService.self) private var watchSync
+    @State private var editing: Song?
+    @State private var showingHistory = false
+
     var body: some View {
         List {
             if !displayedSongs.isEmpty {
@@ -29,7 +33,14 @@ struct LibrarySongsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("favorite-track-\(song.name)")
-                .swipeActions {
+                .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                    Button("ui.transfer.watch", systemImage: "applewatch") {
+                        watchSync.syncOffline(trackIDs: [song.id])
+                        showingHistory = true
+                    }.tint(.accentColor)
+                }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    Button("ui.metadata.edit", systemImage: "pencil") { editing = song }.tint(.accentColor)
                     Button(role: .destructive) { library.toggle(song: song) } label: {
                         Label("ui.common.unfavorite", systemImage: "heart.slash")
                     }
@@ -37,6 +48,8 @@ struct LibrarySongsView: View {
             }
         }
         .listStyle(.plain)
+        .sheet(item: $editing) { SongMetadataEditor(song: $0) }
+        .sheet(isPresented: $showingHistory) { TransferHistorySheet() }
         .refreshable {
             await library.refresh()
         }

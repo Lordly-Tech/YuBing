@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PlaylistTrackList: View {
     @Environment(AppSettings.self) private var settings
+    @State private var editing: Song?
     let tracks: [Song]
     let searchQuery: String
     let sourceID: Int
@@ -30,7 +31,8 @@ struct PlaylistTrackList: View {
                         albumArtworkURL: albumArtworkURL,
                         onPlaySong: keywords.isEmpty ? onPlaySong : nil,
                         onRemoveSong: onRemoveSong,
-                        isHighlighted: highlightedSongID == song.id
+                        isHighlighted: highlightedSongID == song.id,
+                        edit: { editing = song }
                     )
                     .id(song.id)
 
@@ -45,6 +47,7 @@ struct PlaylistTrackList: View {
                     }
                 }
             }
+            .sheet(item: $editing) { SongMetadataEditor(song: $0) }
         }
     }
 
@@ -60,6 +63,7 @@ private struct PlaylistTrackRow: View {
     let onPlaySong: ((Song) async -> Void)?
     let onRemoveSong: ((Song) -> Void)?
     let isHighlighted: Bool
+    let edit: () -> Void
 
     @Environment(\.openMusicRoute) private var openMusicRoute
     @Environment(PlayerStore.self) private var player
@@ -74,6 +78,31 @@ private struct PlaylistTrackRow: View {
     }
 
     var body: some View {
+        // The collection already scrolls vertically. Give each row its own horizontal
+        // snap points so a swipe never has to compete with the parent pan gesture.
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                trackContent.containerRelativeFrame(.horizontal)
+                Button(action: edit) {
+                    Image(systemName: "pencil")
+                        .font(.title3.weight(.medium))
+                        .frame(width: 76)
+                        .frame(maxHeight: .infinity)
+                        .foregroundStyle(.white)
+                        .background(Color(red: 0.58, green: 0.38, blue: 0.08))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("ui.metadata.edit")
+                .accessibilityIdentifier("collection-edit")
+            }
+            .scrollTargetLayout()
+        }
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(.viewAligned)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var trackContent: some View {
         HStack(spacing: 4) {
             Button(action: playOrPause) {
                 HStack(spacing: 12) {
@@ -119,6 +148,7 @@ private struct PlaylistTrackRow: View {
             .accessibilityIdentifier("collection-track-\(song.id)")
 
             Menu {
+                Button("ui.metadata.edit", systemImage: "pencil", action: edit)
                 Button {
                     Task { await player.playNext(song) }
                 } label: {

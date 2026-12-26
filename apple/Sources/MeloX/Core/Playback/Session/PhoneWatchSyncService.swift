@@ -9,8 +9,8 @@ import YBAudio
 final class PhoneWatchSyncService: NSObject {
     private let library: LibraryStore
     private let player: PlayerStore
-    private(set) var offlineSyncMessage: String?
-    private var offlineSyncHadError = false
+    private var jobIDs: [Int: UUID] = [:]
+    private var progressByTrack: [Int: [Progress]] = [:]
     private var publishTask: Task<Void, Never>?
     private var lastSnapshot: WatchMusicSnapshot?
     private var offlineSyncTask: Task<Void, Never>?
@@ -37,6 +37,7 @@ final class PhoneWatchSyncService: NSObject {
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled else { return }
                 self?.publish()
+                self?.updateTransferProgress()
             }
         }
     }
@@ -120,25 +121,37 @@ final class PhoneWatchSyncService: NSObject {
         }
     }
 
+    private func updateTransferProgress() {
+        for (id, parts) in progressByTrack {
+            guard let job = jobIDs[id] else { continue }
+            let size = parts.reduce(Int64(0)) { $0 + max($1.totalUnitCount, 0) }
+            guard size > 0 else { continue }
+            let sent = parts.reduce(Int64(0)) { $0 + max($1.completedUnitCount, 0) }
+            library.transfers.update(job, .sending, fraction: min(1, Double(sent) / Double(size)))
+        }
+    }
+
+    private func failPreparation(_ id: Int, _ message: String) {
+        if let job = jobIDs.removeValue(forKey: id) { library.transfers.update(job, .failed, detail: message) }
+        scheduledOfflineTrackIDs.remove(id)
+    }
+
     private func startOfflineTransfer(for requestedTrackIDs: [Int64]) {
-        let session = WCSession.default
-        guard session.activationState == .activated,
-              session.isPaired,
-              session.isWatchAppInstalled else {
-            offlineSyncMessage = "请先配对 Apple Watch 并安装鱼饼手表端。"
+        let newTrackIDs = requestedTrackIDs.compactMap { Int(exactly: $0) }.filter {
+            scheduledOfflineTrackIDs.insert($0).inserted
+        }
+        guard !newTrackIDs.isEmpty else { return }
+        let titles = Dictionary(uniqueKeysWithValues: library.songs.map { ($0.id, $0.name) })
+        let jobs = library.transfers.enqueue(.watch, newTrackIDs.map { titles[$0] ?? String($0) })
+        for (id, job) in zip(newTrackIDs, jobs) { jobIDs[id] = job }
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated,
+              WCSession.default.isPaired, WCSession.default.isWatchAppInstalled else {
+            let reason = L10n.string("ui.transfer.watch_unavailable")
+            for id in newTrackIDs { failPreparation(id, reason) }
             return
         }
-        let trackIDs = requestedTrackIDs.compactMap { Int(exactly: $0) }
-        guard !trackIDs.isEmpty else { return }
-        if offlineSyncTask == nil, remainingTransfers.isEmpty {
-            offlineSyncHadError = false
-        }
-        offlineSyncMessage = "正在准备歌曲并传送到 Apple Watch。"
-        let newTrackIDs = trackIDs.filter {
-            !scheduledOfflineTrackIDs.contains($0)
-        }
+        let session = WCSession.default
         pendingOfflineTrackIDs.append(contentsOf: newTrackIDs)
-        scheduledOfflineTrackIDs.formUnion(newTrackIDs)
         guard offlineSyncTask == nil else { return }
         offlineSyncTask = Task { [weak self] in
             guard let self else { return }
@@ -148,13 +161,13 @@ final class PhoneWatchSyncService: NSObject {
                 }
                 guard !Task.isCancelled else { break }
                 let id = self.pendingOfflineTrackIDs.removeFirst()
+                guard let job = self.jobIDs[id] else { continue }
+                self.library.transfers.update(job, .preparing)
                 var temporaryFiles: [URL] = []
                 do {
                     let source = try await self.library.localMusic.source(for: id)
                     guard source.url.isFileURL else {
-                        self.offlineSyncHadError = true
-                        self.offlineSyncMessage = "无法读取所选歌曲的本地音频文件。"
-                        self.scheduledOfflineTrackIDs.remove(id)
+                        self.failPreparation(id, L10n.string("ui.transfer.unreadable"))
                         continue
                     }
                     let export = FileManager.default.temporaryDirectory
@@ -168,10 +181,8 @@ final class PhoneWatchSyncService: NSObject {
                     let attributes = try? FileManager.default.attributesOfItem(atPath: export.path)
                     guard result >= 0,
                           (attributes?[.size] as? NSNumber)?.int64Value ?? 0 > 0 else {
-                        self.offlineSyncHadError = true
-                        self.offlineSyncMessage = "无法为 Apple Watch 转换这首歌曲。"
+                        self.failPreparation(id, L10n.string("ui.transfer.conversion_failed"))
                         temporaryFiles.forEach { try? FileManager.default.removeItem(at: $0) }
-                        self.scheduledOfflineTrackIDs.remove(id)
                         continue
                     }
                     let song = self.library.songs.first { $0.id == id }
@@ -200,25 +211,19 @@ final class PhoneWatchSyncService: NSObject {
                     try JSONEncoder().encode(offlineTrack).write(to: metadata, options: .atomic)
                     self.transferredExports[id] = temporaryFiles
                     self.remainingTransfers[id] = 2
-                    session.transferFile(export, metadata: ["watchMusicTrackID": String(id)])
-                    session.transferFile(metadata, metadata: [
-                        "watchMusicTrackID": String(id),
+                    let audio = session.transferFile(export, metadata: ["watchMusicTrackID": String(id), "jobID": job.uuidString])
+                    let info = session.transferFile(metadata, metadata: [
+                        "watchMusicTrackID": String(id), "jobID": job.uuidString,
                         "watchMusicMetadata": true
                     ])
+                    self.progressByTrack[id] = [audio.progress, info.progress]
+                    self.library.transfers.update(job, .sending)
                 } catch {
-                    self.offlineSyncHadError = true
-                    self.offlineSyncMessage = "准备手表离线歌曲失败：\(error.localizedDescription)"
+                    self.failPreparation(id, error.localizedDescription)
                     temporaryFiles.forEach { try? FileManager.default.removeItem(at: $0) }
-                    self.scheduledOfflineTrackIDs.remove(id)
-                    continue
                 }
             }
             self.offlineSyncTask = nil
-            if self.pendingOfflineTrackIDs.isEmpty,
-               self.remainingTransfers.isEmpty,
-               !self.offlineSyncHadError {
-                self.offlineSyncMessage = "所选歌曲已传送到 Apple Watch。"
-            }
         }
     }
 }
@@ -256,29 +261,23 @@ extension PhoneWatchSyncService: WCSessionDelegate {
         error: Error?
     ) {
         guard let rawID = fileTransfer.file.metadata?["watchMusicTrackID"] as? String,
-              let id = Int(rawID) else { return }
+              let id = Int(rawID), let transferID = fileTransfer.file.metadata?["jobID"] as? String,
+              let job = UUID(uuidString: transferID) else { return }
         Task { @MainActor [weak self] in
-            guard let self else { return }
-            if let error {
-                self.offlineSyncHadError = true
-                self.offlineSyncMessage = "传送歌曲失败：\(error.localizedDescription)"
+            guard let self, self.jobIDs[id] == job, let remaining = self.remainingTransfers[id] else { return }
+            // A failed part is terminal. A later successful part cannot undo it.
+            if let error { self.library.transfers.update(job, .failed, detail: error.localizedDescription) }
+            if remaining > 1 {
+                self.remainingTransfers[id] = remaining - 1
+                return
             }
-            let remaining = self.remainingTransfers[id, default: 1] - 1
-            if remaining <= 0 {
-                self.remainingTransfers[id] = nil
-                self.scheduledOfflineTrackIDs.remove(id)
-                if let exports = self.transferredExports.removeValue(forKey: id) {
-                    exports.forEach { try? FileManager.default.removeItem(at: $0) }
-                }
-                if self.offlineSyncTask == nil,
-                   self.pendingOfflineTrackIDs.isEmpty,
-                   self.remainingTransfers.isEmpty {
-                    if !self.offlineSyncHadError {
-                        self.offlineSyncMessage = "所选歌曲已传送到 Apple Watch。"
-                    }
-                }
-            } else {
-                self.remainingTransfers[id] = remaining
+            self.library.transfers.update(job, .completed)
+            self.jobIDs[id] = nil
+            self.progressByTrack[id] = nil
+            self.remainingTransfers[id] = nil
+            self.scheduledOfflineTrackIDs.remove(id)
+            if let exports = self.transferredExports.removeValue(forKey: id) {
+                exports.forEach { try? FileManager.default.removeItem(at: $0) }
             }
         }
     }

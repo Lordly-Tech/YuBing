@@ -39,41 +39,11 @@ struct SettingsHomeSectionCard: View {
         for item: SettingsCatalogItem
     ) -> some View {
         NavigationLink(value: item.route) {
-            HStack(spacing: 14) {
-                Image(systemName: item.systemImage)
-                    .font(.title3.weight(.medium))
-                    .foregroundStyle(.tint)
-                    .frame(width: 30)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(item.title)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
-
-                    Text(item.subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(
-                            horizontal: false,
-                            vertical: true
-                        )
-                }
-                .layoutPriority(1)
-
-                Spacer(minLength: 8)
-
-                Image(systemName: "chevron.forward")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 13)
-            .frame(minHeight: 68)
-            .contentShape(.rect)
+            SettingsMenuLabel(title: item.title, subtitle: item.subtitle, systemImage: item.systemImage)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(
-            item.route == .storage ? "settings-local-music" : "settings-\(String(describing: item.route))"
+            item.route == .storage ? "settings-services" : "settings-\(String(describing: item.route))"
         )
     }
 }
@@ -125,5 +95,45 @@ struct SettingsHomeResetCard: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 14)
         }
+    }
+}
+
+struct SettingsMenuLabel: View {
+    let title: String
+    let subtitle: String
+    let systemImage: String
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: systemImage)
+                .font(.title3.weight(.medium))
+                .foregroundStyle(.tint)
+                .frame(width: 30)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
+
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(
+                        horizontal: false,
+                        vertical: true
+                    )
+            }
+            .layoutPriority(1)
+
+            Spacer(minLength: 8)
+
+            Image(systemName: "chevron.forward")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 13)
+        .frame(minHeight: 68)
+        .contentShape(.rect)
     }
 }

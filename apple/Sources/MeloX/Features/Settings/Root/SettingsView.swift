@@ -99,7 +99,7 @@ struct SettingsView: View {
         case .tabLayout:
             TabLayoutSettingsView()
         case .storage:
-            LocalMusicSettingsView()
+            ServicesAndTransferView()
         case .about:
             AboutView()
         }

@@ -206,13 +206,6 @@ final class AppSettings {
         static let rememberNowPlayingPage = "rememberNowPlayingPage"
         static let rememberedNowPlayingPage = "rememberedNowPlayingPage"
         static let previousRestartsCurrentSong = "previousRestartsCurrentSong"
-        static let compactHomeQuickActions = "compactHomeQuickActions"
-    }
-
-    var compactHomeQuickActions: Bool {
-        didSet {
-            defaults.set(compactHomeQuickActions, forKey: Key.compactHomeQuickActions)
-        }
     }
 
     var playerVolumeControlMode: PlayerVolumeControlMode {
@@ -1373,9 +1366,6 @@ final class AppSettings {
         rememberNowPlayingPage = defaults.object(forKey: Key.rememberNowPlayingPage) as? Bool ?? false
         rememberedNowPlayingPage = defaults.string(forKey: Key.rememberedNowPlayingPage) ?? "artwork"
         previousRestartsCurrentSong = defaults.object(forKey: Key.previousRestartsCurrentSong) as? Bool ?? true
-        compactHomeQuickActions = defaults.object(
-            forKey: Key.compactHomeQuickActions
-        ) as? Bool ?? false
         normalizeNavigationSelections()
     }
 

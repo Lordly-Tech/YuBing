@@ -11,6 +11,8 @@ final class LocalMusicTransferServer {
     private(set) var isRunning = false
     private(set) var importedCount = 0
 
+    var showsHistory = false
+    private let history: TransferHistory
     private let library: LocalMusicLibrary
     private let sessionID = UUID().uuidString.lowercased()
     private let uploadDirectory: URL
@@ -20,7 +22,8 @@ final class LocalMusicTransferServer {
     private var isFinishing = false
     private var activeUploads = 0
 
-    init(library: LocalMusicLibrary) {
+    init(library: LocalMusicLibrary, history: TransferHistory) {
+        self.history = history
         self.library = library
         uploadDirectory = FileManager.default.temporaryDirectory
             .appending(path: "YuBing-WiFi-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -192,11 +195,23 @@ final class LocalMusicTransferServer {
             LocalMusicLibrary.audioExtensions.contains($0.pathExtension.lowercased())
         }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
 
-        for file in audioFiles where !importedNames.contains(file.lastPathComponent.lowercased()) {
-            try await library.importFile(file)
-            importedNames.insert(file.lastPathComponent.lowercased())
-            importedCount += 1
+        let pending = audioFiles.filter { !importedNames.contains($0.lastPathComponent.lowercased()) }
+        let jobs = history.enqueue(.wifi, pending.map(\.lastPathComponent))
+        if !jobs.isEmpty { showsHistory = true }
+        var firstError: Error?
+        for (file, job) in zip(pending, jobs) {
+            history.update(job, .preparing)
+            do {
+                try await library.importFile(file)
+                importedNames.insert(file.lastPathComponent.lowercased())
+                importedCount += 1
+                history.update(job, .completed)
+            } catch {
+                history.update(job, .failed, detail: error.localizedDescription)
+                if firstError == nil { firstError = error }
+            }
         }
+        if let firstError { throw firstError }
         status = L10n.format("ui.local_music.wifi.imported", importedCount)
         try await respond(connection, status: 200, body: "OK", contentType: "text/plain")
     }
@@ -296,7 +311,7 @@ final class LocalMusicTransferServer {
     <!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>鱼饼 Wi-Fi 传输</title><style>
     body{font:17px -apple-system,BlinkMacSystemFont,sans-serif;max-width:620px;margin:10vh auto;padding:24px;color:#202124}
-    h1{font-size:28px}button,input{font:inherit}button{padding:12px 18px;border:0;border-radius:12px;background:#e64b45;color:white}
+    h1{font-size:28px}button,input{font:inherit}button{padding:12px 18px;border:0;border-radius:12px;background:#986717;color:white}
     #status{margin-top:20px;color:#666;white-space:pre-wrap}
     </style><h1>传输音乐到鱼饼</h1><p>可同时选择音乐文件和同名歌词文件。传输结束后点“导入到曲库”。请保持鱼饼停留在此页面。</p>
     <input id="files" type="file" multiple><p><button id="send">开始传输</button></p>

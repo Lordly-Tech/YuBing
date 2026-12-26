@@ -6,8 +6,8 @@ struct LocalMusicTransferSheet: View {
     @State private var server: LocalMusicTransferServer
     @State private var didCopyAddress = false
 
-    init(library: LocalMusicLibrary) {
-        _server = State(initialValue: LocalMusicTransferServer(library: library))
+    init(library: LocalMusicLibrary, history: TransferHistory) {
+        _server = State(initialValue: LocalMusicTransferServer(library: library, history: history))
     }
 
     var body: some View {
@@ -70,8 +70,9 @@ struct LocalMusicTransferSheet: View {
                     Button("ui.common.done") { dismiss() }
                 }
             }
-            .task { server.start() }
-            .onDisappear { server.stop() }
+            .navigationDestination(isPresented: $server.showsHistory) { TransferHistoryView() }
         }
+        .task { server.start() }
+        .onDisappear { server.stop() }
     }
 }

@@ -172,7 +172,7 @@ struct MusicCollectionPrimaryActions: View {
     var showsSave = true
 
     private var primaryActionBackground: Color {
-        if detailMetrics.usesAdaptiveHeader { return .red }
+        if detailMetrics.usesAdaptiveHeader { return .accentColor }
         return colorScheme == .dark ? .white : .black
     }
 
