@@ -4,7 +4,7 @@ nonisolated enum LyricInterludeTimingSource: Hashable, Sendable {
     /// YRC supplies an authored line or syllable end time.
     case precise
 
-    /// LRC only supplies line starts, so the vocal tail is estimated.
+    /// Only an initial, unmarked LRC prelude can be inferred.
     case lineSynchronized
 }
 
@@ -68,7 +68,7 @@ enum LyricInterludeTimeline {
         + AppleMusicInterludeMotionProfile.iOS26_6.cueOutLeadTime
 
     /// Build timing candidates once. Presentation policy can then be changed
-    /// without reparsing lyrics or estimating vocal tails on every frame.
+    /// without reparsing lyrics on every frame.
     static func candidates(in lyrics: [LyricLine]) -> [LyricInterlude] {
         guard let firstLyric = lyrics.first else { return [] }
 
@@ -77,7 +77,7 @@ enum LyricInterludeTimeline {
         // with usable content timing is the musical entrance; keep the
         // instrumental row immediately before that following lyric.
         let firstMusicalLyric = lyrics.first {
-            contentEndTime(for: $0) != nil
+            $0.timingKind == .lineSynchronized || contentEndTime(for: $0) != nil
         } ?? firstLyric
         if let prelude = makeInterlude(
             startTime: 0,
@@ -234,20 +234,9 @@ enum LyricInterludeTimeline {
                explicitEndTime > lyric.time {
                 return explicitEndTime
             }
-            let estimatedDuration =
-                LyricVocalDurationEstimator.estimatedDuration(
-                    for: lyric.text
-                )
-            let displayDuration = lyric.duration.flatMap {
-                duration -> TimeInterval? in
-                guard duration.isFinite, duration > 0 else { return nil }
-                return duration
-            }
-            let contentDuration = min(
-                estimatedDuration,
-                displayDuration ?? estimatedDuration
-            )
-            return lyric.time + contentDuration
+            // A line start alone says nothing about a held final note. Keep
+            // the line in focus until the next cue unless the file ends it.
+            return nil
         }
 
         let durationEndTime: TimeInterval? = lyric.duration.flatMap {

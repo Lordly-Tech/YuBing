@@ -1,0 +1,44 @@
+name: iOS 27 Simulator
+on:
+  workflow_dispatch:
+  push:
+    branches: [test]
+
+permissions:
+  contents: read
+jobs:
+  simulator:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios27]') || contains(github.event.head_commit.message, '[build27]')
+    runs-on: xcode-27
+    timeout-minutes: 65
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check iOS simulators
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+      - uses: actions/cache@v4
+        with:
+          path: apple/.build/audio/iphonesimulator
+          key: audio-simulator-27.2-${{ runner.arch }}-${{ hashFiles('scripts/build-audio.sh') }}
+      - run: bash scripts/build-audio.sh iphonesimulator
+      - name: Generate project
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          bash apple/generate-project.sh
+      - name: Compile simulator targets without launching
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[build27]')
+        run: |
+          xcodebuild build-for-testing -project apple/YuBing.xcodeproj -scheme YuBing -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" -quiet
+      - name: Run regression tests
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios27]')
+        run: bash scripts/test-ios27.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Simulator-results
+          path: ${{ runner.temp }}/YuBing-results
+          if-no-files-found: ignore
+          retention-days: 7

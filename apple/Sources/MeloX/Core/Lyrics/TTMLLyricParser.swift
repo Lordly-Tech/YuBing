@@ -73,7 +73,7 @@ enum TTMLLyricParser {
 
         return LyricLine(
             time: start,
-            duration: end - start,
+            duration: max(end, syllables.map(\.endTime).max() ?? end) - start,
             text: text,
             syllables: syllables,
             romanization: normalized(romanization),
@@ -158,12 +158,13 @@ enum TTMLLyricParser {
         in root: TTMLNode
     ) -> [String: LyricAgent] {
         let nodes = root.descendants { $0.localName == "agent" }
+        let used = Set(root.descendants { $0.localName == "p" }.compactMap { $0.attribute("agent") })
         var personIndex = 0
         var result: [String: LyricAgent] = [:]
 
         for node in nodes {
             guard let identifier = node.attribute("id"),
-                  result[identifier] == nil else {
+                  used.contains(identifier), result[identifier] == nil else {
                 continue
             }
             let type = node.attribute("type")?.lowercased()

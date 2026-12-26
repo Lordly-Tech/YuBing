@@ -125,8 +125,8 @@
 "ui.settings.lyrics.interlude.precise" = "Precise Timeline Only";
 "ui.settings.lyrics.interlude.automatic" = "Automatic (Including LRC Estimation)";
 "ui.settings.lyrics.interlude.hidden.detail" = "Does not insert an intro or interlude focus.";
-"ui.settings.lyrics.interlude.precise.detail" = "Detects instrumental gaps using YRC syllable end times only.";
-"ui.settings.lyrics.interlude.automatic.detail" = "Uses precise YRC timing when available and estimates line endings from text length for standard LRC lyrics.";
+"ui.settings.lyrics.interlude.precise.detail" = "Uses timed lyrics and explicit end markers to detect interludes.";
+"ui.settings.lyrics.interlude.automatic.detail" = "Includes preludes. Lines without an end marker stay highlighted until the next line.";
 "ui.settings.search.prompt" = "Search Settings";
 "ui.settings.reset.confirmation.title" = "Restore Default Player Settings?";
 "ui.settings.reset.action" = "Restore Defaults";
@@ -322,7 +322,7 @@
 "ui.settings.lyrics.appearance.font_size" = "Font Size";
 "ui.settings.lyrics.appearance.section.typography" = "Basic Typography";
 "ui.settings.lyrics.appearance.intro_interlude" = "Intro & Interlude";
-"ui.settings.lyrics.appearance.minimum_lrc_gap" = "Minimum Inferred LRC Gap";
+"ui.settings.lyrics.appearance.minimum_lrc_gap" = "Minimum LRC Intro";
 "ui.settings.lyrics.appearance.current_line_scale" = "Current Lyric Scale";
 "ui.settings.lyrics.appearance.line_spacing" = "Lyric Line Spacing";
 "ui.settings.lyrics.appearance.unfocused_scale" = "Unfocused Lyric Scale";

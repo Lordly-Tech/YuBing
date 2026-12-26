@@ -41,12 +41,16 @@ enum LyricDuetParser {
         let sourceLines = parseSourceLines(lrc)
         guard !sourceLines.isEmpty else { return lines }
 
+        var explicitRoles = Set<String>()
         var standaloneEvents: [RoleEvent] = []
         var inlineEvents: [RoleEvent] = []
         var candidateStandaloneMarkerOrders = Set<Int>()
 
         for (index, sourceLine) in sourceLines.enumerated() {
             if let inline = parseInlineRole(sourceLine.text) {
+                if sourceLine.text.hasPrefix("【") {
+                    explicitRoles.insert(inline.role.identifier)
+                }
                 inlineEvents.append(
                     RoleEvent(
                         time: sourceLine.time,
@@ -74,7 +78,14 @@ enum LyricDuetParser {
         }
 
         standaloneEvents = sortedEvents(standaloneEvents)
-        inlineEvents = sortedEvents(inlineEvents)
+        // A list of unrelated “label: value” credits is not a cast list.
+        // Bare names need repeated evidence, unlike explicit singer labels.
+        let occurrences = Dictionary(grouping: inlineEvents, by: { $0.role.identifier })
+        inlineEvents = sortedEvents(inlineEvents.filter { event in
+            let id = event.role.identifier
+            return event.role.kind == .group || explicitRoles.contains(id)
+                || singerLabels.contains(id) || (occurrences[id]?.count ?? 0) > 1
+        })
         let usesStandaloneMarkers = uniquePersonCount(in: standaloneEvents) >= 2
         let events = usesStandaloneMarkers ? standaloneEvents : inlineEvents
         let standaloneMarkerOrders = usesStandaloneMarkers
@@ -240,7 +251,10 @@ enum LyricDuetParser {
 
         let identifier = normalizedRoleIdentifier(displayName)
         guard !identifier.isEmpty,
-              !metadataRoleIdentifiers.contains(identifier) else {
+              !metadataRoleIdentifiers.contains(identifier),
+              !displayName.components(separatedBy: creditSeparators).contains(where: {
+                  metadataRoleIdentifiers.contains(normalizedRoleIdentifier($0))
+              }) else {
             return nil
         }
         return RoleLabel(
@@ -437,9 +451,16 @@ enum LyricDuetParser {
     private static let mappingTolerance: TimeInterval = 0.35
     private static let sourceMatchTolerance: TimeInterval = 1
 
+    private static let singerLabels: Set<String> = [
+        "男", "女", "男声", "女声", "男生", "女生", "男1", "男2", "女1", "女2",
+        "甲", "乙", "丙", "丁", "a", "b", "c", "d", "male", "female", "he", "she"
+    ]
+    private static let creditSeparators = CharacterSet(charactersIn: " /／、&+|（）()·\t")
     private static let metadataRoleIdentifiers: Set<String> = [
         "词", "曲", "作词", "作曲", "编曲", "制作", "制作人", "监制", "出品",
-        "演唱", "歌手", "和声编写", "混音", "录音", "母带", "吉他", "贝斯", "鼓",
+        "演唱", "歌手", "和声编写", "混音", "录音", "母带", "录音师", "混音师", "录音室", "混音室",
+        "词曲", "作詞", "編曲", "錄音師", "混音師", "錄音室", "配唱", "和声编配",
+        "词lyrics", "曲compose", "compose", "arrangement", "engineer", "studio", "吉他", "贝斯", "鼓",
         "键盘", "lyricist", "lyrics", "composer", "arranger", "producer",
         "mixing", "recording", "mastering", "vocal", "vocals", "artist"
     ]

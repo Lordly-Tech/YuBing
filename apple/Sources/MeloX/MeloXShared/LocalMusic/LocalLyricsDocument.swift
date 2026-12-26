@@ -62,7 +62,7 @@ nonisolated struct LocalLyricsDocument: Codable {
             guard !lines.isEmpty else { throw LocalLyricsError.unavailable }
             return LocalResolvedLyrics(lines: lines, plainText: nil)
         }
-        let inlineLyrics = format == nil ? Self.separatingInlineTranslation(content) : nil
+        let inlineLyrics = (format == nil || format == .lrc) ? Self.separatingInlineTranslation(content) : nil
         let source = inlineLyrics?.original ?? content
         let separateTranslation = translation?
             .trimmingCharacters(in: .whitespacesAndNewlines)

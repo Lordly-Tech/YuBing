@@ -519,6 +519,72 @@ final class MusicCoreTests: XCTestCase {
         )
     }
 
+    func testSoloCreditsAndSustainedNotesForEmbeddedAndImportedLRC() throws {
+        // Reproduction timestamps from the two local FLACs, with synthetic text.
+        let sun = """
+        [00:00.00]Title
+        [00:06.18]词 Lyrics：One
+        [00:12.37]曲 Compose：Two
+        [00:18.55]唱
+        [00:24.98]下一句
+        [00:32.14]啊
+        [00:42.62]继续
+        """
+        let tears = """
+        [00:00.00]作词：A
+        [00:00.26]作曲：B
+        [00:00.52]编曲：C
+        [00:00.78]制作人：D
+        [00:01.56]录音室/混音室 : One
+        [00:02.40]录音师/混音师 : Two
+        [00:03.32]
+        [00:49.46]起
+        [00:53.34]承
+        [00:56.79]拉长
+        [01:03.41]
+        [01:05.01]下句
+        """
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".lrc")
+        defer { try? FileManager.default.removeItem(at: url) }
+        for source in [sun, tears] {
+            try source.write(to: url, atomically: true, encoding: .utf8)
+            for document in [LocalLyricsDocument(embedded: source), try LocalLyricsDocument(contentsOf: url)] {
+                let lines = try document.resolve().lines
+                XCTAssertTrue(lines.allSatisfy { $0.agent == nil })
+                let pauses = LyricInterludeTimeline.interludes(in: lines, detectionPolicy: .automatic(minimumInferredGapDuration: 4))
+                let probes = source == sun ? [42.61, 2, 24.97, 32.14, 42.62] : [54, 63.4, 49.46, 56.8]
+                for time in probes {
+                    let current = try XCTUnwrap(lines.last { $0.time <= time })
+                    XCTAssertEqual(LyricPlaybackTimeline.position(at: time, in: lines).highlightedLyricID, current.id)
+                    XCTAssertNil(LyricInterludeTimeline.position(at: time, in: pauses).focusedInterludeID)
+                }
+                if source == sun {
+                    XCTAssertEqual(lines[1].text, "词 Lyrics：One")
+                    XCTAssertTrue(pauses.isEmpty)
+                } else {
+                    XCTAssertEqual(lines[4].text, "录音室/混音室 : One")
+                    XCTAssertNotNil(LyricInterludeTimeline.position(at: 40, in: pauses).focusedInterludeID)
+                }
+            }
+        }
+    }
+
+    func testVocalistEvidenceAndWordEndTimes() throws {
+        let duet = try LocalLyricsDocument(embedded: "[00:01]男：一\n[00:03]女：二\n[00:05]合：三").resolve().lines
+        XCTAssertEqual(duet.map { $0.agent?.alignment }, [.normal, .flipped, .normal])
+        let enhanced = try LocalLyricsDocument(embedded: "[00:01]<00:01>Oh\n[00:10]<00:10>Hey<00:12>\n[00:21]Next").resolve().lines
+        XCTAssertEqual(enhanced.first?.syllables.last?.endTime, 10)
+        XCTAssertEqual(enhanced[1].explicitEndTime, 12)
+        let timed = try LocalLyricsDocument(embedded: "[1000,1000](1000,6000,0)Oh\n[12000,1000](12000,1000,0)Next").resolve().lines
+        XCTAssertEqual(LyricPlaybackTimeline.position(at: 6.9, in: timed).highlightedLyricID, timed.first?.id)
+        let solo = try LocalLyricsDocument(embedded: """
+        <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+        <head><metadata><ttm:agent xml:id="a" type="person"/><ttm:agent xml:id="b" type="person"/></metadata></head>
+        <body><div><p begin="00:00:01.000" end="00:00:05.000" ttm:agent="b">Test</p></div></body></tt>
+        """).resolve().lines
+        XCTAssertEqual(solo.first?.agent?.alignment, .normal)
+    }
+
     func testExplicitLRCBlankMarkersAreRecognizedAsPreciseInterludes() throws {
         let source = """
         [00:10.000]First vocal

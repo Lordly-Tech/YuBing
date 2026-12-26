@@ -44,7 +44,13 @@ nonisolated enum LocalLibraryLRC {
                   let seconds = Double(source.substring(with: match.range(at: 2)).replacingOccurrences(of: ":", with: ".")) else { return nil }
             return (match.range, minutes * 60 + seconds)
         }
-        let end = line.explicitEndTime ?? (line.time + (line.duration ?? 2))
+        let tail = marks.last.flatMap { mark -> TimeInterval? in
+            guard NSMaxRange(mark.range) == source.length, mark.time > line.time,
+                  marks.allSatisfy({ $0.time <= mark.time }) else { return nil }
+            return mark.time
+        }
+        let explicitEnd = tail ?? line.explicitEndTime
+        let end = explicitEnd ?? max(line.time + (line.duration ?? 2), marks.last?.time ?? 0)
         var syllables: [LyricSyllable] = []
         if let first = marks.first, first.range.location > 0 {
             syllables.append(LyricSyllable(text: source.substring(to: first.range.location), startTime: line.time,
@@ -56,12 +62,12 @@ nonisolated enum LocalLibraryLRC {
             let endIndex = next?.range.location ?? source.length
             guard endIndex > startIndex else { continue }
             let startTime = min(max(mark.time, line.time), end)
-            let endTime = min(max(next?.time ?? (startTime + 1.1), startTime), end)
+            let endTime = min(max(next?.time ?? end, startTime), end)
             syllables.append(LyricSyllable(text: source.substring(with: NSRange(location: startIndex, length: endIndex - startIndex)),
                                           startTime: startTime, endTime: endTime))
         }
         let text = wordTimestamp.stringByReplacingMatches(in: line.text, range: range, withTemplate: "")
-        return LyricLine(id: line.id, time: line.time, duration: line.duration, explicitEndTime: line.explicitEndTime,
+        return LyricLine(id: line.id, time: line.time, duration: end - line.time, explicitEndTime: explicitEnd,
                          timingKind: .lineSynchronized, text: text, syllables: syllables, romanization: line.romanization,
                          romanizationSyllables: line.romanizationSyllables, translation: line.translation,
                          agent: line.agent, backgroundVocal: line.backgroundVocal)

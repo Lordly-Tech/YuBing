@@ -125,8 +125,8 @@
 "ui.settings.lyrics.interlude.precise" = "仅精确时间轴";
 "ui.settings.lyrics.interlude.automatic" = "自动（含 LRC 推断）";
 "ui.settings.lyrics.interlude.hidden.detail" = "不插入前奏或间奏焦点。";
-"ui.settings.lyrics.interlude.precise.detail" = "只根据 YRC 的音节结束时间识别演奏空档。";
-"ui.settings.lyrics.interlude.automatic.detail" = "优先使用 YRC 精确时间；普通 LRC 则根据文字长度估算本句演唱结束时间。";
+"ui.settings.lyrics.interlude.precise.detail" = "根据逐字时间或歌词标注的结束时间识别间奏。";
+"ui.settings.lyrics.interlude.automatic.detail" = "识别标注的间奏和前奏。未标注结束时间时，当前行保留到下一句。";
 "ui.settings.search.prompt" = "搜索设置";
 "ui.settings.reset.confirmation.title" = "恢复播放器默认设置？";
 "ui.settings.reset.action" = "恢复默认设置";
@@ -322,7 +322,7 @@
 "ui.settings.lyrics.appearance.font_size" = "字体大小";
 "ui.settings.lyrics.appearance.section.typography" = "基础排版";
 "ui.settings.lyrics.appearance.intro_interlude" = "前奏与间奏";
-"ui.settings.lyrics.appearance.minimum_lrc_gap" = "LRC 最短推断空档";
+"ui.settings.lyrics.appearance.minimum_lrc_gap" = "LRC 最短前奏时长";
 "ui.settings.lyrics.appearance.current_line_scale" = "当前歌词大小";
 "ui.settings.lyrics.appearance.line_spacing" = "歌词行距";
 "ui.settings.lyrics.appearance.unfocused_scale" = "失焦歌词缩放";

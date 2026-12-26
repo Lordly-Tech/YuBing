@@ -228,10 +228,11 @@ enum LyricParser {
             )
         }
 
-        guard !syllables.isEmpty else { return nil }
+        guard let lastEnd = syllables.map(\.endTime).max() else { return nil }
+        let start = seconds(fromMilliseconds: lineStartMS)
         return LyricLine(
-            time: seconds(fromMilliseconds: lineStartMS),
-            duration: seconds(fromMilliseconds: lineDurationMS),
+            time: start,
+            duration: max(seconds(fromMilliseconds: lineDurationMS), lastEnd - start),
             text: syllables.map(\.text).joined(),
             syllables: syllables
         )
