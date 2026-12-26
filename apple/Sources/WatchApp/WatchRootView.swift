@@ -93,7 +93,7 @@ struct WatchRootView: View {
                                     Text(track.title)
                                         .font(.system(.body, design: .rounded).weight(.semibold))
                                         .lineLimit(1)
-                                    Text(track.artist.isEmpty ? L10n.string("ui.metadata.unknown_artist") : track.artist)
+                                    Text(track.artist.isEmpty ? "未知艺术家" : track.artist)
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
