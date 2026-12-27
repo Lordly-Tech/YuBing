@@ -180,6 +180,7 @@
 		9BAB43A382491273E3353194 /* NowPlayingLyricsPagePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9510B4D7AB9E53CFCA4C53DE /* NowPlayingLyricsPagePresentation.swift */; };
 		9BDEEE4FFBDA0F38D8E44415 /* PlaybackBeatDebugSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46E5C153E3C98F66D2E0AA9B /* PlaybackBeatDebugSnapshot.swift */; };
 		9C9A9174C28834AF058ACDB1 /* AudioEqualizerProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 280F414A16BE320942E06C31 /* AudioEqualizerProcessor.swift */; };
+		9D939E69AA665F1B14CD0ADF /* AMSMB2 in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 65EBEDC5A800BE65E3D7A97D /* AMSMB2 */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		9DB4C63299C7D78D9DB4FB77 /* MusicCollectionDetailLayoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F53A5656B70A3F253C88D1 /* MusicCollectionDetailLayoutView.swift */; };
 		9E6C61422FC31B5D08CD74D4 /* SettingsCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4908C5894F117AB9EAC902F7 /* SettingsCatalog.swift */; };
 		9E885D8F86CF795247099839 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED9C073CB8C1305D69547870 /* AboutView.swift */; };
@@ -309,6 +310,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		CA3F321C27FCF46A045DC811 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				9D939E69AA665F1B14CD0ADF /* AMSMB2 in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E6863295E1A2AC9C076B8D92 /* Embed Watch Content */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1468,6 +1480,7 @@
 				870A713DD05956FD749899BB /* Sources */,
 				BD54C0CCADC67B137B00B2C5 /* Resources */,
 				2682163719A150F434E87549 /* Frameworks */,
+				CA3F321C27FCF46A045DC811 /* Embed Frameworks */,
 				E6863295E1A2AC9C076B8D92 /* Embed Watch Content */,
 			);
 			buildRules = (

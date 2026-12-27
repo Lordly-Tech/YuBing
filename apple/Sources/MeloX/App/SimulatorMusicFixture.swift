@@ -32,7 +32,9 @@ struct SimulatorMusicFixture {
             try? fm.removeItem(at: root)
             do {
                 try fm.createDirectory(at: source, withIntermediateDirectories: true)
-                try writeTone(to: source.appending(path: "Amber.flac"), frequency: 220)
+                // The first track must outlast cold player startup on slower CI simulators.
+                let duration = flags.contains("-yubing-ui-long-track") ? 180 : 45
+                try writeTone(to: source.appending(path: "Amber.flac"), frequency: 220, seconds: duration)
                 try writeTone(to: source.appending(path: "Blue.wav"), frequency: 297)
                 let lyrics = """
                 [00:00.00]First line

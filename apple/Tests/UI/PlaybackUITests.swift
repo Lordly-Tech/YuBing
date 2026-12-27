@@ -240,6 +240,7 @@ final class PlaybackUITests: XCTestCase {
         app.launchArguments = [
             "-yubing-ui-fixture",
             "-yubing-ui-fixture-reset",
+            "-yubing-ui-long-track",
             "-AppleLanguages",
             "(en)",
         ]
@@ -324,7 +325,7 @@ final class PlaybackUITests: XCTestCase {
 
         // Open the queue while paused so a slow runner cannot advance past the next track.
         let queuePage = app.buttons["player-page-queue"]
-        if !queuePage.isHittable {
+        if !queuePage.wait(for: \.isHittable, toEqual: true, timeout: 2) {
             secondLine.tap()
         }
         XCTAssertTrue(queuePage.wait(for: \.isHittable, toEqual: true, timeout: 8))
@@ -335,14 +336,15 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Pause", timeout: 8))
         capture(app, name: "Playback queue")
         blue.tap()
-        XCTAssertTrue(miniPlayer.wait(for: \.label, toEqual: "Blue", timeout: 10))
+        // The mini player is behind the full-screen cover until it is dismissed.
+        XCTAssertTrue(app.staticTexts["Blue"].waitForExistence(timeout: 10))
         XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Pause", timeout: 10))
         toggle.tap()
         let collapse = app.buttons["player-close"]
         XCTAssertTrue(collapse.waitForExistence(timeout: 8))
         collapse.tap()
         XCTAssertTrue(miniPlayer.waitForExistence(timeout: 8))
-        XCTAssertTrue(miniPlayer.label.contains("Blue"))
+        XCTAssertTrue(miniPlayer.wait(for: \.label, toEqual: "Blue", timeout: 10))
 
         app.terminate()
         app.launchArguments = ["-yubing-ui-fixture", "-AppleLanguages", "(en)"]
