@@ -81,7 +81,7 @@ struct LibraryPlaylistsView: View {
             .presentationDetents([.medium])
         }
         .refreshable {
-            await library.refresh()
+            await library.refreshSelectedSource()
         }
         .overlay {
             Group {

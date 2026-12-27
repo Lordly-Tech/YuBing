@@ -27,7 +27,7 @@ struct AlbumDetailView: View {
                 blurredBackdropImage: assets?.blurredBackdropImage,
                 searchQuery: searchQuery, isSubscribed: library.contains(album: album),
                 onToggleSubscription: { library.toggle(album: album) },
-                onRefresh: { await library.refresh() },
+                onRefresh: { await library.refreshSelectedSource() },
                 highlightedSongID: trackLocator.highlightedSongID
             )
             .task(id: trackLocator.request) {

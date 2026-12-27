@@ -39,8 +39,13 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>用于通过同一 Wi-Fi 网络从电脑传输音乐文件到鱼饼。</string>
+	<string>用于连接局域网中的音乐服务器、浏览和播放共享音乐，以及通过 Wi-Fi 传输文件。</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.music</string>
 	<key>LSRequiresIPhoneOS</key>

@@ -41,7 +41,7 @@ struct ArtistDetailView: View {
                         .padding(.bottom, 32)
                     }
                     .scrollIndicators(.hidden)
-                    .refreshable { await library.refresh() }
+                    .refreshable { await library.refreshSelectedSource() }
                     .ignoresSafeArea(.container, edges: .top)
                 }
                 .sheet(isPresented: $showsArtistInfo) {

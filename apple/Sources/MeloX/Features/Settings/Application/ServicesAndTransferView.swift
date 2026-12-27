@@ -2,13 +2,13 @@ import SwiftUI
 
 struct ServicesAndTransferView: View {
     var body: some View {
-        SettingsMenuPage(title: "ui.transfer.root") {
-            Button {} label: { TransferMenuCard("ui.transfer.service", "square.grid.2x2") }
-                .disabled(true)
-                .opacity(0.6)
-                .accessibilityIdentifier("services-placeholder")
+        SettingsMenuPage(title: "ui.transfer.root", spacing: 24) {
+            NavigationLink { MusicServicesView() } label: {
+                TransferMenuCard("ui.transfer.service", "square.grid.2x2", expanded: true)
+            }
+            .accessibilityIdentifier("services-music")
             NavigationLink { TransferOptionsView() } label: {
-                TransferMenuCard("ui.transfer.options", "arrow.left.arrow.right")
+                TransferMenuCard("ui.transfer.options", "arrow.left.arrow.right", expanded: true)
             }
             .accessibilityIdentifier("services-transfer")
         }
@@ -62,16 +62,17 @@ private struct TransferOptionsView: View {
     }
 }
 
-private struct SettingsMenuPage<Content: View>: View {
+struct SettingsMenuPage<Content: View>: View {
     let title: LocalizedStringKey
+    var spacing: CGFloat = 14
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14, content: content)
+            VStack(spacing: spacing, content: content)
                 .buttonStyle(.plain)
                 .padding(.horizontal, 16)
-                .padding(.top, 14)
+                .padding(.top, spacing)
                 .padding(.bottom, 88)
         }
         .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
@@ -84,14 +85,18 @@ private struct TransferMenuCard: View {
     let key: String
     let icon: String
 
-    init(_ key: String, _ icon: String) {
+    let expanded: Bool
+
+    init(_ key: String, _ icon: String, expanded: Bool = false) {
+        self.expanded = expanded
         self.key = key
         self.icon = icon
     }
 
     var body: some View {
-        SettingsMenuLabel(title: L10n.string(key), systemImage: icon,
-                          status: key == "ui.transfer.service" ? L10n.string("ui.transfer.service.subtitle") : nil)
+        SettingsMenuLabel(title: L10n.string(key), systemImage: icon)
+            .frame(minHeight: expanded ? 100 : 60)
+            .contentShape(.rect)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 26))
     }
 }

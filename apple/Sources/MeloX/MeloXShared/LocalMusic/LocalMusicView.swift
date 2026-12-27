@@ -17,13 +17,13 @@ struct LocalMusicView: View {
     @State private var showingHistory = false
 
     private var filtered: [Song] {
-        filterMusicCollectionTracks(library.songs, query: normalizedLibrarySearchQuery(query))
+        filterMusicCollectionTracks(library.localSongs, query: normalizedLibrarySearchQuery(query))
     }
 
     var body: some View {
         let songs = filtered
         List {
-            if library.songs.isEmpty && library.phase == .loaded {
+            if library.localSongs.isEmpty && library.phase == .loaded {
                 ContentUnavailableView {
                     Label("ui.local_music.title", systemImage: "music.note")
                 } actions: {
@@ -46,9 +46,9 @@ struct LocalMusicView: View {
         .tint(Color("AccentColor"))
         .disabled(busy)
         .overlay {
-            if busy || (library.songs.isEmpty && library.phase == .loading) {
+            if busy || (library.localSongs.isEmpty && library.phase == .loading) {
                 ProgressView()
-            } else if !library.songs.isEmpty && songs.isEmpty {
+            } else if !library.localSongs.isEmpty && songs.isEmpty {
                 ContentUnavailableView.search(text: query)
             }
         }
@@ -65,7 +65,7 @@ struct LocalMusicView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if selecting { batchActions(songs) }
         }
-        .onChange(of: library.songs.map(\.id)) { _, ids in
+        .onChange(of: library.localSongs.map(\.id)) { _, ids in
             selected.formIntersection(ids)
             if ids.isEmpty { endSelection() }
         }
@@ -156,14 +156,14 @@ struct LocalMusicView: View {
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
             Button("ui.transfer.watch", systemImage: "applewatch") {
-                transfer(library.songs.map(\.id).filter(selected.contains))
+                transfer(library.localSongs.map(\.id).filter(selected.contains))
             }
             .labelStyle(.iconOnly)
             .foregroundStyle(Color("AccentColor"))
             .disabled(selected.isEmpty)
             .accessibilityIdentifier("batch-watch")
             Button("ui.local_music.remove", systemImage: "trash", role: .destructive) {
-                removal = library.songs.filter { selected.contains($0.id) }
+                removal = library.localSongs.filter { selected.contains($0.id) }
             }
             .labelStyle(.iconOnly)
             .disabled(selected.isEmpty)

@@ -194,7 +194,7 @@ private struct SearchDiscoveryView: View {
             }
             .padding(.vertical, 8)
         }
-        .refreshable { await library.refresh() }
+        .refreshable { await library.refreshSelectedSource() }
     }
 
     @ViewBuilder

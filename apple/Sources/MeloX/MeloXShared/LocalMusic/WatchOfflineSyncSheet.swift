@@ -10,8 +10,8 @@ struct WatchOfflineSyncSheet: View {
 
     private var songs: [Song] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return library.songs }
-        return library.songs.filter {
+        guard !trimmed.isEmpty else { return library.localSongs }
+        return library.localSongs.filter {
             $0.name.localizedCaseInsensitiveContains(trimmed)
                 || $0.artistText.localizedCaseInsensitiveContains(trimmed)
         }
@@ -71,7 +71,7 @@ struct WatchOfflineSyncSheet: View {
             .searchable(text: $query, prompt: L10n.string("ui.transfer.search"))
             .safeAreaInset(edge: .bottom) {
                 Button {
-                    watchSync.syncOffline(trackIDs: library.songs
+                    watchSync.syncOffline(trackIDs: library.localSongs
                         .filter { selectedIDs.contains($0.id) }
                         .map(\.id))
                     selectedIDs.removeAll()

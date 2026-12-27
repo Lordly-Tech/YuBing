@@ -23,6 +23,9 @@ settings:
 packages:
   AudioStreaming:
     path: Vendor/AudioStreaming
+  AMSMB2:
+    url: https://github.com/amosavian/AMSMB2
+    revision: 1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0
   SFBAudioEngine:
     url: https://github.com/sbooth/SFBAudioEngine
     revision: 41196de9db8332562be32f9fec216f1760e09407
@@ -62,6 +65,8 @@ targets:
         embed: true
       - package: AudioStreaming
         product: AudioStreaming
+      - package: AMSMB2
+        product: AMSMB2
       - package: SFBAudioEngine
         product: SFBAudioEngine
   YuBingWatch:

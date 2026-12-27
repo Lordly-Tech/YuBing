@@ -22,7 +22,7 @@ struct LibraryArtistsView: View {
             .musicMatchedTransitionSource(for: .artist(artist.id))
         }
         .listStyle(.plain)
-        .refreshable { await library.refresh() }
+        .refreshable { await library.refreshSelectedSource() }
         .overlay {
             if library.phase == .loading, library.artists.isEmpty {
                 ProgressView("ui.library.loading")

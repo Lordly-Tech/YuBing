@@ -15,6 +15,10 @@ struct TrackRowView: View {
 
     @State private var showsPlaylistSheet = false
     @State private var localAudioInfo: LocalAudioInfo?
+    @State private var localFormat: String?
+
+    private var remoteTrack: ServiceTrack? { library.network.track(for: song.id) }
+    private var audioInfo: LocalAudioInfo? { remoteTrack?.info ?? localAudioInfo }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -37,16 +41,8 @@ struct TrackRowView: View {
                 song.markedTitle
                     .font(.body)
                     .lineLimit(1)
-                if let localAudioInfo, localAudioInfo.isHiRes {
-                    HStack(spacing: 5) {
-                        HiResAudioBadge(compact: true)
-                        if !localAudioInfo.specificationText.isEmpty {
-                            Text(localAudioInfo.specificationText)
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
+                if let audioInfo, audioInfo.isHiRes {
+                    AudioFormatTags(format: remoteTrack?.ext ?? localFormat, info: audioInfo, inLibrary: true)
                 }
                 Text(subtitleText)
                     .font(.caption)
@@ -104,12 +100,13 @@ struct TrackRowView: View {
                 .presentationDragIndicator(.visible)
         }
         .task(id: song.id) {
-            guard LocalMusicLibrary.identifiers.contains(song.id) else {
-                localAudioInfo = nil
-                return
-            }
+            localFormat = nil
+            localAudioInfo = nil
+            guard LocalMusicLibrary.identifiers.contains(song.id) else { return }
             let audioInfo = try? await library.localMusic.audioInfo(for: song.id)
+            let format = audioInfo?.isHiRes == true ? (try? await library.localMusic.metadata(for: song.id).fileExtension) : nil
             guard !Task.isCancelled else { return }
+            localFormat = format
             localAudioInfo = audioInfo
         }
         .accessibilityElement(children: .combine)
@@ -156,7 +153,7 @@ struct TrackRowView: View {
                     subtitleText
                 )
         ]
-        if let localAudioInfo {
+        if let localAudioInfo = audioInfo {
             if localAudioInfo.isHiRes { parts.append("Hi-Res") }
             if !localAudioInfo.specificationText.isEmpty {
                 parts.append(localAudioInfo.specificationText)

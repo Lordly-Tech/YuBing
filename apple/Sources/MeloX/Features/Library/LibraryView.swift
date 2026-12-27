@@ -45,13 +45,12 @@ struct LibraryView: View {
                     description: Text("ui.settings.tab_layout.empty_pages_hint")
                 )
             } else {
-                libraryContent
+                libraryContent.id(library.network.selectedID)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .libraryNavigationTitle(
-            fixedPage.map { AppTab(libraryPage: $0).title }
-                ?? L10n.string("ui.navigation.library"),
+            fixedPage.map { categoryTitle($0) } ?? library.network.selected?.name ?? L10n.string("ui.navigation.library"),
             isPresented: showsNavigationTitle,
             usesInlineTitle: false
         )
@@ -61,14 +60,26 @@ struct LibraryView: View {
             isEnabled: canSearchCurrentPage
         )
         .toolbar {
-            if fixedPage == nil, availablePages.count > primaryPages.count {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu("ui.library.category_picker", systemImage: "ellipsis.circle") {
-                        ForEach(availablePages) { page in
-                            Button { section = page } label: { Label(page.title, systemImage: page.systemImage) }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("ui.library.category_picker", systemImage: "line.3.horizontal.decrease.circle") {
+                    Picker("ui.service.source", selection: Binding(
+                        get: { library.network.selectedID }, set: { library.network.select($0) }
+                    )) {
+                        Label("ui.local_music.title", systemImage: "internaldrive").tag(nil as UUID?)
+                        ForEach(library.network.services) { service in
+                            Label(service.name, systemImage: service.kind.icon).tag(Optional(service.id))
                         }
+                    }.pickerStyle(.inline)
+                    if fixedPage == nil, !availablePages.isEmpty {
+                        Divider()
+                        Picker("ui.library.category_picker", selection: $section) {
+                            ForEach(availablePages) { page in
+                                Label(categoryTitle(page), systemImage: page == .localMusic ? "music.note" : page.systemImage).tag(page)
+                            }
+                        }.pickerStyle(.inline)
                     }
                 }
+                .accessibilityIdentifier("library-source-filter")
             }
         }
         .onAppear {
@@ -82,6 +93,7 @@ struct LibraryView: View {
                     : availablePages.first ?? .localMusic
             }
         }
+        .onChange(of: library.network.selectedID) { searchQuery = "" }
         .onChange(of: section) { _, page in
             if fixedPage == nil {
                 settings.lastLibraryPage = page
@@ -121,10 +133,14 @@ struct LibraryView: View {
         }
     }
 
+    private func categoryTitle(_ page: LibraryPage) -> String {
+        page == .localMusic ? L10n.string("ui.library.songs") : page.title
+    }
+
     private var pagePicker: some View {
         Picker("ui.library.category_picker", selection: $section) {
             ForEach(primaryPages) { item in
-                Text(item.title).tag(item)
+                Text(categoryTitle(item)).tag(item)
             }
         }
     }
@@ -141,11 +157,11 @@ struct LibraryView: View {
     private var libraryContent: some View {
         switch section {
         case .localMusic:
-            LocalMusicView(
-                player: player,
-                lyrics: lyrics,
-                query: searchQuery
-            )
+            if library.network.selectedID != nil {
+                LibrarySongsView(searchQuery: searchQuery, favoritesOnly: false)
+            } else {
+                LocalMusicView(player: player, lyrics: lyrics, query: searchQuery)
+            }
         case .songs: LibrarySongsView(searchQuery: searchQuery)
         case .playlists: LibraryPlaylistsView(searchQuery: searchQuery)
         case .artists: LibraryArtistsView(searchQuery: searchQuery)

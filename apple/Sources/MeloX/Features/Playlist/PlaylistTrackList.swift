@@ -80,6 +80,11 @@ private struct PlaylistTrackRow: View {
     var body: some View {
         // The collection already scrolls vertically. Give each row its own horizontal
         // snap points so a swipe never has to compete with the parent pan gesture.
+        if ServiceTrack.isRemote(song.id) { trackContent }
+        else { editableRow }
+    }
+
+    private var editableRow: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 0) {
                 trackContent.containerRelativeFrame(.horizontal)
@@ -148,7 +153,9 @@ private struct PlaylistTrackRow: View {
             .accessibilityIdentifier("collection-track-\(song.id)")
 
             Menu {
-                Button("ui.metadata.edit", systemImage: "pencil", action: edit)
+                if !ServiceTrack.isRemote(song.id) {
+                    Button("ui.metadata.edit", systemImage: "pencil", action: edit)
+                }
                 Button {
                     Task { await player.playNext(song) }
                 } label: {

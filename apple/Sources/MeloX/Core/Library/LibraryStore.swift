@@ -4,7 +4,19 @@ import Observation
 @MainActor
 @Observable
 final class LibraryStore {
-    private(set) var songs: [Song] = []
+    let network = NetworkMusicStore.shared
+    private(set) var localSongs: [Song] = []
+    private var localAlbums: [Album] = []
+    var songs: [Song] { network.selectedID == nil ? localSongs : network.songs }
+    var albums: [Album] { network.selectedID == nil ? localAlbums : network.albums }
+    var allSongs: [Song] { localSongs + network.allSongs }
+
+    func refreshSelectedSource() async {
+        guard let service = network.selected else { return await refresh() }
+        do { try await network.refresh(service) }
+        catch { reportError(error) }
+    }
+
     private(set) var recentlyAdded: [Song] = []
     private(set) var phase: LoadingPhase = .loading
     private(set) var errorMessage: String?
@@ -46,8 +58,7 @@ final class LibraryStore {
 
     var favoriteSongs: [Song] { songs.filter { contents.favorites.contains($0.id) } }
     var recentSongs: [Song] { resolve(contents.recent) }
-    private(set) var albums: [Album] = []
-    private static func makeAlbums(_ songs: [Song]) -> [Album] {
+    nonisolated static func makeAlbums(_ songs: [Song]) -> [Album] {
         let grouped = Dictionary(grouping: songs.compactMap(\.album).filter { !$0.name.isEmpty }, by: \.id)
         let tagged = grouped.values.compactMap { $0.first(where: { $0.artworkURL != nil }) ?? $0.first }
             .sorted {
@@ -75,7 +86,8 @@ final class LibraryStore {
 
     func songs(in album: Album) -> [Song] {
         songs.filter { song in
-            guard let release = song.album, !release.name.isEmpty else { return song.id == album.id }
+            if song.id == album.id { return true }
+            guard let release = song.album, !release.name.isEmpty else { return false }
             return release.id == album.id
         }.sorted { lhs, rhs in
             let lhsDisc = lhs.disc.flatMap(Int.init) ?? 1
@@ -109,7 +121,7 @@ final class LibraryStore {
     func refresh() async {
         reloadGeneration += 1
         let generation = reloadGeneration
-        if songs.isEmpty { phase = .loading }
+        if localSongs.isEmpty { phase = .loading }
         do {
             let (records, aliases) = try await localMusic.librarySnapshot()
             let values = records.map { $0.song(in: localMusic.root) }
@@ -117,8 +129,8 @@ final class LibraryStore {
             self.aliases = aliases
             if !aliases.isEmpty { remapDuplicates() }
             folderTracks = Set(records.filter { $0.location != nil }.map(\.id))
-            songs = values
-            albums = Self.makeAlbums(values)
+            localSongs = values
+            localAlbums = Self.makeAlbums(values)
             recentlyAdded = records.indices.sorted {
                 (records[$0].addedAt ?? .distantPast) > (records[$1].addedAt ?? .distantPast)
             }.map { values[$0] }

@@ -1,2 +1,2 @@
 "CFBundleDisplayName" = "鱼饼";
-"NSLocalNetworkUsageDescription" = "用于通过同一 Wi-Fi 网络从电脑传输音乐文件到鱼饼。";
+"NSLocalNetworkUsageDescription" = "用于连接局域网中的音乐服务器、浏览和播放共享音乐，以及通过 Wi-Fi 传输文件。";

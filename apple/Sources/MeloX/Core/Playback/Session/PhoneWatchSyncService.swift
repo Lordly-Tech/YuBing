@@ -47,7 +47,7 @@ final class PhoneWatchSyncService: NSObject {
     }
 
     private func makeSnapshot() -> WatchMusicSnapshot {
-        let tracks = library.songs.prefix(100).map {
+        let tracks = library.localSongs.prefix(100).map {
             WatchMusicTrack(id: Int64($0.id), title: $0.name, artist: $0.artistText)
         }
         let queue = player.queue.prefix(50).map {
@@ -98,8 +98,8 @@ final class PhoneWatchSyncService: NSObject {
             case .play:
                 guard let id = command.trackID,
                       let localID = Int(exactly: id),
-                      let song = self.library.songs.first(where: { $0.id == localID }) else { return }
-                await self.player.play(song, in: self.library.songs)
+                      let song = self.library.localSongs.first(where: { $0.id == localID }) else { return }
+                await self.player.play(song, in: self.library.localSongs)
             case .playFromQueue:
                 guard let id = command.trackID,
                       let localID = Int(exactly: id),
@@ -138,10 +138,10 @@ final class PhoneWatchSyncService: NSObject {
 
     private func startOfflineTransfer(for requestedTrackIDs: [Int64]) {
         let newTrackIDs = requestedTrackIDs.compactMap { Int(exactly: $0) }.filter {
-            scheduledOfflineTrackIDs.insert($0).inserted
+            !ServiceTrack.isRemote($0) && scheduledOfflineTrackIDs.insert($0).inserted
         }
         guard !newTrackIDs.isEmpty else { return }
-        let titles = Dictionary(uniqueKeysWithValues: library.songs.map { ($0.id, $0.name) })
+        let titles = Dictionary(uniqueKeysWithValues: library.localSongs.map { ($0.id, $0.name) })
         let jobs = library.transfers.enqueue(.watch, newTrackIDs.map { titles[$0] ?? String($0) })
         for (id, job) in zip(newTrackIDs, jobs) { jobIDs[id] = job }
         guard WCSession.isSupported(), WCSession.default.activationState == .activated,
@@ -185,7 +185,7 @@ final class PhoneWatchSyncService: NSObject {
                         temporaryFiles.forEach { try? FileManager.default.removeItem(at: $0) }
                         continue
                     }
-                    let song = self.library.songs.first { $0.id == id }
+                    let song = self.library.localSongs.first { $0.id == id }
                     let resolvedLyrics = try? await self.library.localMusic.localLyrics(
                         for: id, metadataTitle: song?.name
                     )

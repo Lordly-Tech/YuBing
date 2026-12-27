@@ -22,7 +22,7 @@ struct PlaylistDetailView: View {
     var body: some View {
         ScrollViewReader { proxy in
             MusicCollectionDetailLayoutView(palette: palette, blurredBackdropImage: assets?.blurredBackdropImage,
-                                            onRefresh: { await library.refresh() }) {
+                                            onRefresh: { await library.refreshSelectedSource() }) {
                 StandardMusicCollectionDetailHero(
                     artworkURL: displayed.artworkURL, title: displayed.name, subtitle: L10n.string("ui.offline.local_playlist"),
                     metadataText: L10n.format("ui.common.song_count", displayed.trackCount),

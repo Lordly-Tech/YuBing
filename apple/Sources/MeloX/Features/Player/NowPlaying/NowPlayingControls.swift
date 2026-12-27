@@ -129,29 +129,13 @@ private struct NowPlayingAutoMixStatus: View {
 private struct NowPlayingFormatBadge: View {
     @Environment(PlayerStore.self) private var player
 
+    @Environment(LibraryStore.self) private var library
+
     var body: some View {
         if let format = player.currentAudioFormat {
-            HStack(spacing: 5) {
-                Label(format.uppercased(), systemImage: "waveform")
-                if let info = player.currentAudioInfo, info.isHiRes {
-                    HiResAudioBadge(compact: true)
-                    if !info.specificationText.isEmpty {
-                        Text(info.specificationText)
-                            .lineLimit(1)
-                            .foregroundStyle(.white.opacity(0.68))
-                    }
-                }
-            }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 2)
-            .background(.white.opacity(0.10), in: .rect(cornerRadius: 6))
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("ui.offline.audio_format")
-            .accessibilityValue(
-                [format.uppercased(), player.currentAudioInfo?.isHiRes == true ? "Hi-Res" : nil,
-                 player.currentAudioInfo?.specificationText]
-                    .compactMap { $0 }.joined(separator: ", ")
-            )
+            let source = player.currentSong.flatMap { library.network.service(for: $0.id) }
+            AudioFormatTags(format: format, info: player.currentAudioInfo, service: source?.kind.title)
+                .frame(height: 16)
         }
     }
 }

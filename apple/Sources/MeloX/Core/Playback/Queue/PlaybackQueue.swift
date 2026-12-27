@@ -96,6 +96,10 @@ struct PlaybackQueue {
         setShuffleOrder(shuffleOrder)
     }
 
+    mutating func updateMetadata(_ song: Song) {
+        for index in songs.indices where songs[index].id == song.id { songs[index] = song }
+    }
+
     /// Retain queue entries by index so duplicate songs and the shuffle order survive a rescan.
     mutating func reconcile(with available: [Int: Song]) {
         let indices = songs.indices.filter { available[songs[$0].id] != nil }

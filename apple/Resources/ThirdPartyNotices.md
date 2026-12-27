@@ -21,3 +21,9 @@ https://github.com/dimitris-c/AudioStreaming/tree/4d9bb98aed4c4a3962fb31d4f7bb44
 
 YuBing source:
 https://github.com/Lordly-Tech/YuBing
+
+AMSMB2 4.0.3 (Amir Abbas Mousavian and contributors) is dynamically linked
+and includes libsmb2 (Ronnie Sahlberg and contributors). The combined
+library is distributed under LGPL 2.1, bundled in `FFmpeg-LGPL.txt`.
+https://github.com/amosavian/AMSMB2/tree/1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0
+https://github.com/sahlberg/libsmb2/tree/aff9fa6ba9f41cfd3c15d184554601ec3f6d8d03

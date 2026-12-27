@@ -363,6 +363,7 @@ actor LocalMusicLibrary {
     }
 
     func source(for id: Int, doPEnabled: Bool = false) async throws -> PlaybackSource {
+        if ServiceTrack.isRemote(id) { return try await ServiceMedia.source(id, doP: doPEnabled) }
         let directory = folder(id)
         let track = try readTrack(in: directory)
         let ext = track.fileExtension
@@ -393,7 +394,8 @@ actor LocalMusicLibrary {
         )
     }
 
-    func audioInfo(for id: Int) throws -> LocalAudioInfo? {
+    func audioInfo(for id: Int) async throws -> LocalAudioInfo? {
+        if ServiceTrack.isRemote(id) { return await NetworkMusicStore.shared.track(for: id)?.info }
         let directory = folder(id)
         var track = try readTrack(in: directory)
         if let audioInfo = track.audioInfo, audioInfo.isLossless != nil { return audioInfo }

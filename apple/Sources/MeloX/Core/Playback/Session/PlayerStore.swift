@@ -135,7 +135,11 @@ final class PlayerStore {
     private var playbackRecoveryAttempts = 0
 
     private var currentPlaybackSource: PlaybackSource?
-    var currentAudioFormat: String? { currentPlaybackSource?.format }
+    var currentAudioFormat: String? { currentPlaybackSource?.format ?? currentSong.flatMap { library.network.track(for: $0.id)?.ext } }
+    var lyricsSong: Song? {
+        if let id = currentSong?.id, ServiceTrack.isRemote(id), currentPlaybackSource == nil { return nil }
+        return currentSong
+    }
     private(set) var currentAudioInfo: LocalAudioInfo?
 
     @ObservationIgnored
@@ -200,7 +204,7 @@ final class PlayerStore {
         guard !hasRestoredPlayback else { return }
         hasRestoredPlayback = true
         guard let snapshot = persistence.load(), !snapshot.queue.isEmpty else { return }
-        let tracks = Dictionary(uniqueKeysWithValues: library.songs.map { ($0.id, $0) })
+        let tracks = Dictionary(library.allSongs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let ids = snapshot.queue.map { library.canonicalID($0.id) }
         // Keep deliberate queue repeats of one ID, but merge old copies. Prefer
         // the currently playing copy so progress and shuffle position survive.
@@ -309,12 +313,15 @@ final class PlayerStore {
         guard !queue.isEmpty else { return }
         if !playbackQueue.canMove(by: 1, wraps: repeatMode == .all), isAutoplayEnabled {
             let queuedIDs = Set(queue.map(\.id))
-            let songs = library.songs.filter { !queuedIDs.contains($0.id) }
+            let sourceSongs: [Song]
+            if let id = currentSong?.id, ServiceTrack.isRemote(id) { sourceSongs = library.network.songs(for: id) }
+            else { sourceSongs = library.localSongs }
+            let songs = sourceSongs.filter { !queuedIDs.contains($0.id) }
             if !songs.isEmpty {
                 playbackQueue.append(contentsOf: isShuffled ? songs.shuffled() : songs)
-            } else if !library.songs.isEmpty {
-                let alternatives = library.songs.filter { $0.id != currentSong?.id }
-                await playAll(alternatives.isEmpty ? library.songs : alternatives, shuffled: isShuffled)
+            } else if !sourceSongs.isEmpty {
+                let alternatives = sourceSongs.filter { $0.id != currentSong?.id }
+                await playAll(alternatives.isEmpty ? sourceSongs : alternatives, shuffled: isShuffled)
                 return
             }
         }
@@ -350,7 +357,7 @@ final class PlayerStore {
 
     func reconcileLibrary() async {
         guard !queue.isEmpty, library.phase == .loaded else { return }
-        var available = Dictionary(uniqueKeysWithValues: library.songs.map { ($0.id, $0) })
+        var available = Dictionary(library.allSongs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for song in queue where available[song.id] == nil {
             available[song.id] = available[library.canonicalID(song.id)]
         }
@@ -776,6 +783,13 @@ final class PlayerStore {
         updateNowPlayingState()
         persistSnapshot()
 
+        // A restored remote queue stays paused without fetching an entire file on launch.
+        if !autoplay, let track = library.network.track(for: song.id) {
+            currentAudioInfo = track.info
+            isResolvingSource = false
+            isLoading = false
+            return
+        }
         do {
             let source = try await localMusic.source(
                 for: song.id,
@@ -784,6 +798,13 @@ final class PlayerStore {
             guard generation == loadGeneration, currentSong?.id == song.id else { return }
             let audioInfo = try? await localMusic.audioInfo(for: song.id)
             guard generation == loadGeneration, currentSong?.id == song.id else { return }
+            if let updated = library.network.track(for: song.id)?.song {
+                playbackQueue.updateMetadata(updated)
+                currentSong = updated
+                duration = Double(updated.durationMS) / 1_000
+                nowPlayingSession.setSong(updated, duration: duration, queueIndex: currentIndex,
+                                         queueCount: queue.count, lyricsDisplaySettings: nowPlayingLyricsDisplaySettings)
+            }
             currentAudioInfo = audioInfo
             isResolvingSource = false
             let playbackSource = source.withDoPEnabled(settings.doPOutputEnabled)
@@ -1237,7 +1258,9 @@ final class PlayerStore {
 
         loadGeneration += 1
         let generation = loadGeneration
-        currentSong = context.incomingSong
+        let incoming = library.network.track(for: context.incomingSong.id)?.song ?? context.incomingSong
+        if incoming != context.incomingSong { playbackQueue.updateMetadata(incoming) }
+        currentSong = incoming
         currentAudioInfo = nil
         resetBeatAnalysis()
         currentPlaybackSource = context.source
@@ -1257,7 +1280,7 @@ final class PlayerStore {
         autoMixIncomingSongName = nil
 
         nowPlayingSession.setSong(
-            context.incomingSong,
+            incoming,
             duration: duration,
             queueIndex: currentIndex,
             queueCount: queue.count,

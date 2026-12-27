@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LibrarySongsView: View {
     let searchQuery: String
+    var favoritesOnly = true
 
     @Environment(LibraryStore.self) private var library
     @Environment(PlayerStore.self) private var player
@@ -11,6 +12,7 @@ struct LibrarySongsView: View {
     @State private var showingHistory = false
 
     var body: some View {
+        let displayedSongs = filteredSongs
         List {
             if !displayedSongs.isEmpty {
                 Button {
@@ -32,17 +34,25 @@ struct LibrarySongsView: View {
                     TrackRowView(song: song, showsArtwork: true)
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier("favorite-track-\(song.name)")
+                .accessibilityIdentifier("\(favoritesOnly ? "favorite" : "network")-track-\(song.name)")
                 .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                    Button("ui.transfer.watch", systemImage: "applewatch") {
-                        watchSync.syncOffline(trackIDs: [song.id])
-                        showingHistory = true
-                    }.tint(.accentColor)
+                    if !ServiceTrack.isRemote(song.id) {
+                        Button("ui.transfer.watch", systemImage: "applewatch") {
+                            watchSync.syncOffline(trackIDs: [song.id])
+                            showingHistory = true
+                        }.tint(.accentColor)
+                    }
                 }
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button("ui.metadata.edit", systemImage: "pencil") { editing = song }.tint(.accentColor)
-                    Button(role: .destructive) { library.toggle(song: song) } label: {
-                        Label("ui.common.unfavorite", systemImage: "heart.slash")
+                    if !ServiceTrack.isRemote(song.id) {
+                        Button("ui.metadata.edit", systemImage: "pencil") { editing = song }.tint(.accentColor)
+                    }
+                    if library.contains(song: song) {
+                        Button(role: .destructive) { library.toggle(song: song) } label: {
+                            Label("ui.common.unfavorite", systemImage: "heart.slash")
+                        }
+                    } else {
+                        Button("ui.common.favorite", systemImage: "heart") { library.toggle(song: song) }.tint(.accentColor)
                     }
                 }
             }
@@ -51,7 +61,7 @@ struct LibrarySongsView: View {
         .sheet(item: $editing) { SongMetadataEditor(song: $0) }
         .sheet(isPresented: $showingHistory) { TransferHistorySheet() }
         .refreshable {
-            await library.refresh()
+            await library.refreshSelectedSource()
         }
         .overlay {
             if displayedSongs.isEmpty {
@@ -59,6 +69,8 @@ struct LibrarySongsView: View {
                     ContentUnavailableView.search(
                         text: normalizedSearchQuery
                     )
+                } else if !favoritesOnly {
+                    ContentUnavailableView("ui.songs.empty", systemImage: "music.note.list")
                 } else {
                     ContentUnavailableView(
                         "ui.library.no_favorite_songs",
@@ -77,9 +89,9 @@ struct LibrarySongsView: View {
         !normalizedSearchQuery.isEmpty
     }
 
-    private var displayedSongs: [Song] {
+    private var filteredSongs: [Song] {
         filterMusicCollectionTracks(
-            library.favoriteSongs,
+            favoritesOnly ? library.favoriteSongs : library.songs,
             query: normalizedSearchQuery
         )
     }

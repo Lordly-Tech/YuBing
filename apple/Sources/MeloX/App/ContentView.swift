@@ -43,8 +43,8 @@ struct ContentView: View {
                         .navigationTransition(.zoom(sourceID: playerTransitionID, in: playerTransitionNamespace))
                 }
             }
-            .task(id: player.currentSong?.id) {
-                let song = player.currentSong
+            .task(id: player.lyricsSong?.id) {
+                let song = player.lyricsSong
                 await lyrics.load(for: song)
                 guard !Task.isCancelled, player.currentSong?.id == song?.id, lyrics.songID == song?.id else { return }
                 player.setNowPlayingLyrics(lyrics.lyrics, for: song?.id)

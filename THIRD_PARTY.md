@@ -20,7 +20,7 @@ AudioStreaming MIT 许可证全文及 BeatNet 模型声明。
 | `MeloX/Core/Playback/AutoMix/` | 保留节拍分析、BeatNet 模型和 AutoMix；改为分析本地音频。 |
 | `MeloXDesktop/Core/LocalLibrary/Scanning/LocalLibraryFiles.swift` | 参考目录扫描和路径边界处理。iOS 使用文件协调、文件夹授权和应用内副本。 |
 
-鱼饼不包含 MeloX 的在线音乐服务、EVA、全屏天际歌词、TextPV 或在线音源。
+鱼饼不包含 MeloX 的在线音乐服务、EVA、全屏天际歌词 或 TextPV。
 
 ## AudioStreaming
 
@@ -29,6 +29,10 @@ AudioStreaming MIT 许可证全文及 BeatNet 模型声明。
 [`4d9bb98`](https://github.com/dimitris-c/AudioStreaming/tree/4d9bb98aed4c4a3962fb31d4f7bb44c6696610de)。
 其 MIT 许可证位于 `apple/Vendor/AudioStreaming/LICENSE`，改动和合成测试素材见
 `apple/Vendor/AudioStreaming/NOTICE.md`。
+
+## AMSMB2
+
+SMB 共享使用动态链接的 [AMSMB2 4.0.3](https://github.com/amosavian/AMSMB2/tree/1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0)，其中包含 [libsmb2](https://github.com/sahlberg/libsmb2/tree/aff9fa6ba9f41cfd3c15d184554601ec3f6d8d03)。组件按上游 LGPL 2.1 许可分发，许可全文见 `apple/Resources/FFmpeg-LGPL.txt`。
 
 ## FFmpeg
 

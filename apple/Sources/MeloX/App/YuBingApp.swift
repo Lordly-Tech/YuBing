@@ -63,6 +63,9 @@ struct YuBingApp: App {
                     guard phase == .active, started else { return }
                     Task { await updateLibrary() }
                 }
+                .onChange(of: library.network.catalogRevision) {
+                    if started { Task { await player.reconcileLibrary() } }
+                }
                 .onOpenURL(perform: importExternalFile)
         }
     }
@@ -71,6 +74,7 @@ struct YuBingApp: App {
         guard !started else { return }
         await updateLibrary(migrating: true)
         guard !Task.isCancelled else { return }
+        await library.network.restore()
         await player.restore()
         started = !Task.isCancelled
         watchSync.start()
@@ -106,8 +110,8 @@ struct YuBingApp: App {
                 library.transfers.update(job, .completed)
                 await library.refresh()
                 let resolvedID = library.canonicalID(id)
-                if let song = library.songs.first(where: { $0.id == resolvedID }) {
-                    await player.play(song, in: library.songs)
+                if let song = library.localSongs.first(where: { $0.id == resolvedID }) {
+                    await player.play(song, in: library.localSongs)
                 }
             } catch { library.transfers.update(job, .failed, detail: error.localizedDescription) }
         }
