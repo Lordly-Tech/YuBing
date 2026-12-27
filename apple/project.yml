@@ -67,6 +67,7 @@ targets:
         product: AudioStreaming
       - package: AMSMB2
         product: AMSMB2
+        embed: true
       - package: SFBAudioEngine
         product: SFBAudioEngine
   YuBingWatch:

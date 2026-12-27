@@ -26,7 +26,7 @@ final class PlaybackUITests: XCTestCase {
         capture(app, name: "Chinese settings header")
         app.buttons["settings-services"].tap()
         XCTAssertTrue(app.buttons["services-transfer"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["services-placeholder"].isEnabled)
+        XCTAssertTrue(app.buttons["services-music"].isEnabled)
         capture(app, name: "Chinese services")
         app.buttons["services-transfer"].tap()
         for id in ["import", "watch", "wifi", "history"] {
