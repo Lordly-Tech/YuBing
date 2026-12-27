@@ -42,32 +42,26 @@ esac
 bundle="$results/$device.xcresult"
 xcrun simctl bootstatus "$id" -b >"$results/$device-boot.log"
 tests=("-only-testing:$suite")
-if [[ "$device" == launch ]]; then
+if [[ "$device" == launch || "$device" == iPhone ]]; then
+  # Launch outside XCTest so search paths set by Xcode cannot hide missing libraries.
   app="$RUNNER_TEMP/YuBing-iOS27-test/Build/Products/Debug-iphonesimulator/YuBing.app"
   bundle_id=top.lordly.yubing
   test -s "$app/Frameworks/AMSMB2.framework/AMSMB2"
-  # Reproduce the missing runtime in a disposable copy, outside XCTest's library paths.
-  control="$(mktemp -d)/YuBing.app"
-  rsync -a --exclude='/Frameworks/AMSMB2.framework' "$app/" "$control/"
-  xcrun simctl install "$id" "$control"
-  xcrun simctl launch --stderr="$results/launch-control.stderr" "$id" "$bundle_id" || true
-  sleep 6
-  xcrun simctl spawn "$id" log show --last 30s --style compact \
-    --predicate 'process == "YuBing" OR eventMessage CONTAINS "AMSMB2"' >"$results/launch-control.log" || true
-  grep -ihE 'library not loaded|AMSMB2|dyld.*missing' "$results"/launch-control.* | head -20 || true
-  xcrun simctl uninstall "$id" "$bundle_id"
   xcrun simctl install "$id" "$app"
   for attempt in 1 2; do
-    launch=$(xcrun simctl launch --terminate-running-process --stderr="$results/launch-$attempt.stderr" \
+    launch=$(xcrun simctl launch --terminate-running-process --stderr="$results/$device-$attempt.stderr" \
       "$id" "$bundle_id" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN)
     echo "$launch"
     pid="${launch##* }"
+    [[ "$pid" =~ ^[0-9]+$ ]]
     sleep 10
-    xcrun simctl io "$id" screenshot "$results/launch-$attempt.png"
+    xcrun simctl io "$id" screenshot "$results/$device-$attempt.png"
     kill -0 "$pid"
     echo "Standalone launch $attempt survived 10 seconds (PID $pid)"
   done
   xcrun simctl terminate "$id" "$bundle_id"
+fi
+if [[ "$device" == launch ]]; then
   tests=("-only-testing:$suite/testChineseTabOrderAndSettingsHeader" \
          "-only-testing:$suite/testLocalPlaybackLyricsQueueAndRestoration")
 fi

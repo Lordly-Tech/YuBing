@@ -243,6 +243,9 @@ struct NowPlayingView: View {
     ) -> some View {
         ZStack(alignment: .bottom) {
             portraitPlayerControls(for: song)
+                .simultaneousGesture(
+                    TapGesture().onEnded { registerAppleMusicControlsActivity() }
+                )
                 .allowsHitTesting(!hidesLyricsControls)
                 .accessibilityHidden(hidesLyricsControls)
 

@@ -6,6 +6,8 @@ from zipfile import ZipFile
 
 
 APP = PurePosixPath("Payload/YuBing.app")
+# LC_LOAD_DYLIB, LC_REEXPORT_DYLIB, LC_LOAD_UPWARD_DYLIB. Weak links are optional.
+REQUIRED_DYLIB_COMMANDS = {0xC, 0x8000001F, 0x80000023}
 MACHO_MAGIC = {
     bytes.fromhex(magic)
     for magic in ("feedface", "cefaedfe", "feedfacf", "cffaedfe", "cafebabe", "bebafeca", "cafebabf", "bfbafeca")
@@ -59,19 +61,34 @@ def macho_slices(binary):
     _, file_type, num_commands, command_bytes = struct.unpack_from(
         endian + "4I", binary, 8
     )
-    if file_type != 2 or command_bytes > len(binary) - header_size:
+    if file_type not in (2, 6) or command_bytes > len(binary) - header_size:
         raise SystemExit("Expected a valid device Mach-O executable.")
     return [(cpu, binary)]
 
 
+def required_framework(command, endian):
+    if len(command) < 24:
+        raise SystemExit("Truncated Mach-O dylib command.")
+    start = struct.unpack_from(endian + "I", command, 8)[0]
+    end = command.find(b"\0", start)
+    if start < 24 or end < 0:
+        raise SystemExit("Invalid Mach-O dylib name.")
+    name = command[start:end].decode("utf-8")
+    for prefix in ("@rpath/", "@executable_path/Frameworks/"):
+        if name.startswith(prefix) and ".framework/" in name:
+            return name[len(prefix):]
+    return None
+
+
 def verify_device_macho(
     binary, label, platform, minimum, sdk, allowed_cpus,
-    minimum_by_cpu=None, required_cpus=None,
+    minimum_by_cpu=None, required_cpus=None, framework=False,
 ):
     slices = macho_slices(binary)
     if not slices:
         raise SystemExit(f"{label} executable has no architecture slices.")
     found_cpus = set()
+    dependencies = set()
     for cpu, thin in slices:
         found_cpus.add(cpu)
         magic = thin[:4]
@@ -86,7 +103,7 @@ def verify_device_macho(
             endian + "5I", thin, 4
         )
         actual_cpu = struct.unpack_from(endian + "I", thin, 4)[0]
-        if (cpu != actual_cpu or cpu not in allowed_cpus or file_type != 2
+        if (cpu != actual_cpu or cpu not in allowed_cpus or file_type != (6 if framework else 2)
                 or command_bytes > len(thin) - header_size):
             raise SystemExit(f"Unexpected {label} device architecture or executable type.")
         offset = header_size
@@ -97,6 +114,10 @@ def verify_device_macho(
             command, size = struct.unpack_from(endian + "II", thin, offset)
             if size < 8 or offset + size > header_size + command_bytes:
                 raise SystemExit(f"Invalid load command in {label} executable.")
+            if command in REQUIRED_DYLIB_COMMANDS:
+                name = required_framework(thin[offset:offset + size], endian)
+                if name:
+                    dependencies.add((name, cpu))
             if command == 0x32 and size >= 24:
                 actual_platform, actual_minimum, actual_sdk = struct.unpack_from(
                     endian + "3I", thin, offset + 8
@@ -105,8 +126,12 @@ def verify_device_macho(
                     minimum_by_cpu.get(cpu, minimum)
                     if minimum_by_cpu is not None else minimum
                 )
-                if (actual_platform != platform or actual_minimum != expected_minimum
-                        or actual_sdk >> 8 != sdk):
+                # Prebuilt frameworks can use older SDKs and deployment targets.
+                if framework:
+                    compatible = actual_minimum <= expected_minimum
+                else:
+                    compatible = actual_minimum == expected_minimum and actual_sdk >> 8 == sdk
+                if actual_platform != platform or not compatible:
                     raise SystemExit(
                         f"Wrong {label} platform, deployment target or SDK: "
                         f"CPU {cpu:x}, platform {actual_platform}, "
@@ -115,22 +140,24 @@ def verify_device_macho(
                     )
                 found_build_version = True
             offset += size
-        if not found_build_version:
+        if not found_build_version and not framework:
             raise SystemExit(f"{label} Mach-O slice has no build version command.")
     if required_cpus is not None and not required_cpus.issubset(found_cpus):
         missing = ", ".join(f"{cpu:x}" for cpu in sorted(required_cpus - found_cpus))
         raise SystemExit(f"{label} executable is missing required CPU slices: {missing}.")
+    return dependencies, found_cpus
 
 
-def verify_main_macho(binary):
-    verify_device_macho(
-        binary, "iOS", 2, 18 << 16, (27 << 8) | 2, {0x0100000C}
+def verify_main_macho(binary, framework_name=None):
+    return verify_device_macho(
+        binary, framework_name or "iOS", 2, 18 << 16, (27 << 8) | 2, {0x0100000C},
+        framework=framework_name is not None,
     )
 
 
-def verify_watch_macho(binary):
-    verify_device_macho(
-        binary, "watchOS", 4, 11 << 16, (27 << 8) | 2,
+def verify_watch_macho(binary, framework_name=None):
+    return verify_device_macho(
+        binary, framework_name or "watchOS", 4, 11 << 16, (27 << 8) | 2,
         {0x0100000C, 0x0200000C},
         minimum_by_cpu={
             # arm64_32 is used by watches running watchOS 11 through 25.
@@ -138,7 +165,8 @@ def verify_watch_macho(binary):
             # The arm64 watch architecture was introduced with watchOS 26.
             0x0100000C: 26 << 16,
         },
-        required_cpus={0x0200000C},
+        required_cpus=None if framework_name else {0x0200000C},
+        framework=framework_name is not None,
     )
 
 
@@ -172,6 +200,8 @@ def verify_ipa(path, revision=None):
 
         main_binary = str(APP / info["CFBundleExecutable"])
         found_main_binary = False
+        required = set()
+        embedded = set()
         watch_apps = {}
         found_watch_binaries = set()
         for member in ipa.infolist():
@@ -214,12 +244,20 @@ def verify_ipa(path, revision=None):
                 if magic not in MACHO_MAGIC:
                     continue
                 binary = magic + stream.read()
+                dependencies = set()
+                owner = watch_path if app_parts else APP
                 if member.filename == main_binary:
                     found_main_binary = True
-                    verify_main_macho(binary)
-                if app_parts and member.filename == str(watch_path / watch_info["CFBundleExecutable"]):
+                    dependencies, _ = verify_main_macho(binary)
+                elif app_parts and member.filename == str(watch_path / watch_info["CFBundleExecutable"]):
                     found_watch_binaries.add(str(watch_path))
-                    verify_watch_macho(binary)
+                    dependencies, _ = verify_watch_macho(binary)
+                elif (PurePosixPath(member.filename).parent.parent == owner / "Frameworks"
+                      and relative.parent.suffix == ".framework"):
+                    verify_framework = verify_watch_macho if app_parts else verify_main_macho
+                    dependencies, cpus = verify_framework(binary, member.filename)
+                    embedded.update((PurePosixPath(member.filename), cpu) for cpu in cpus)
+                required.update((owner / "Frameworks" / name, cpu) for name, cpu in dependencies)
                 for marker in CAMERA_REFERENCES:
                     if marker in binary:
                         raise SystemExit(
@@ -232,6 +270,10 @@ def verify_ipa(path, revision=None):
             raise SystemExit(f"Expected one embedded Apple Watch app, found {len(watch_apps)}.")
         if set(watch_apps) != found_watch_binaries:
             raise SystemExit("The embedded Apple Watch app executable is missing or invalid.")
+        if required - embedded:
+            missing = ", ".join(f"{name} (CPU {cpu:x})" for name, cpu in sorted(required - embedded))
+            raise SystemExit(f"Missing required dynamic framework binaries: {missing}.")
+        print(f"Verified {len(required)} required dynamic framework slices.")
         version = info["CFBundleShortVersionString"]
         build = info["CFBundleVersion"]
         print(f"Verified YuBing {version} ({build}), {sdk}, minimum iOS {minimum}, background audio, and no known camera references.")

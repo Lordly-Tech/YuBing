@@ -43,10 +43,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Simulator-unit
+          name: ${{ contains(github.event.head_commit.message, '[launch27]') && 'Simulator-launch' || 'Simulator-unit' }}
           path: |
             ${{ runner.temp }}/YuBing-results/unit*
-            ${{ runner.temp }}/YuBing-results/launch*
+            ${{ runner.temp }}/YuBing-results/launch*.png
+            ${{ runner.temp }}/YuBing-results/launch*.stderr
+            ${{ runner.temp }}/YuBing-results/launch*.log
+            ${{ runner.temp }}/YuBing-results/launch*.json
+            ${{ runner.temp }}/YuBing-results/launch-attachments/*.png
+            ${{ runner.temp }}/YuBing-results/launch-attachments/*.txt
+            ${{ runner.temp }}/YuBing-results/launch-attachments/*.json
             ${{ runner.temp }}/YuBing-results/project.pbxproj
             ${{ runner.temp }}/YuBing-results/YuBing.xcscheme
           if-no-files-found: ignore

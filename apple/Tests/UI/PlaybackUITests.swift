@@ -322,13 +322,17 @@ final class PlaybackUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        toggle.tap()
-        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Pause", timeout: 8))
+        // Open the queue while paused so a slow runner cannot advance past the next track.
         let queuePage = app.buttons["player-page-queue"]
-        XCTAssertTrue(queuePage.waitForExistence(timeout: 8))
+        if !queuePage.isHittable {
+            secondLine.tap()
+        }
+        XCTAssertTrue(queuePage.wait(for: \.isHittable, toEqual: true, timeout: 8))
         queuePage.tap()
         let blue = app.buttons["queued-Blue"]
         XCTAssertTrue(blue.waitForExistence(timeout: 10))
+        toggle.tap()
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Pause", timeout: 8))
         capture(app, name: "Playback queue")
         blue.tap()
         XCTAssertTrue(miniPlayer.wait(for: \.label, toEqual: "Blue", timeout: 10))
