@@ -343,7 +343,7 @@ private struct NowPlayingQueueRow: View {
                         .font(.body)
                         .lineLimit(1)
 
-                    Text(entry.song.artistText)
+                    TrackSubtitle(song: entry.song, text: entry.song.artistText, onPlayer: true)
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.58))
                         .lineLimit(1)

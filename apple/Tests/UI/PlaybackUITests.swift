@@ -85,14 +85,21 @@ final class PlaybackUITests: XCTestCase {
         let shelf = app.buttons["home-shelf-0"]
         let progress = app.sliders["home-progress"]
         let volume = app.sliders["home-volume"]
+        let toggle = app.buttons["home-toggle"]
         let home = app.tabBars.buttons["Home"]
         let library = app.tabBars.buttons["Library"]
         XCTAssertTrue(shelf.waitForExistence(timeout: 30))
         XCTAssertFalse(shelf.label.contains("Fixture Album"))
-        XCTAssertFalse(progress.exists || volume.exists)
+        XCTAssertFalse(progress.exists || volume.exists || toggle.exists)
         library.tap()
         let amber = app.buttons["local-track-Amber"]
         XCTAssertTrue(amber.waitForExistence(timeout: 10))
+        capture(app, name: "Library audio quality")
+        for (title, badge) in [("Blue", "WAV, HR"), ("Breeze", "M4A, HQ"), ("Cloud", "WAV, SQ")] {
+            let track = app.buttons["local-track-\(title)"]
+            XCTAssertTrue(track.waitForExistence(timeout: 8))
+            XCTAssertTrue(track.label.contains(badge), track.label)
+        }
         amber.tap()
         let mini = app.buttons["mini-player-open"]
         XCTAssertTrue(mini.waitForExistence(timeout: 12))
@@ -101,7 +108,13 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(volume.isHittable)
         XCTAssertFalse(mini.exists)
         XCTAssertTrue(shelf.label.contains("Fixture Album"))
-        XCTAssertLessThan(progress.frame.midY, volume.frame.midY)
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Pause", timeout: 10))
+        XCTAssertLessThan(progress.frame.midY, toggle.frame.midY)
+        XCTAssertLessThan(toggle.frame.midY, volume.frame.midY)
+        toggle.tap()
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Play", timeout: 8))
+        toggle.tap()
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Pause", timeout: 8))
         progress.adjust(toNormalizedSliderPosition: 0.5)
         let seek = expectation(for: NSPredicate { element, _ in
             guard let slider = element as? XCUIElement else { return false }
@@ -115,6 +128,7 @@ final class PlaybackUITests: XCTestCase {
         capture(app, name: "Home inline controls portrait")
         shelf.swipeLeft()
         XCTAssertTrue(progress.waitForNonExistence(timeout: 8))
+        XCTAssertFalse(toggle.exists)
         XCTAssertFalse(shelf.label.contains("Fixture Album"))
         library.tap()
         home.tap()
@@ -129,6 +143,10 @@ final class PlaybackUITests: XCTestCase {
         wait(for: [landscape], timeout: 10)
         XCTAssertTrue(progress.isHittable && volume.isHittable)
         XCTAssertLessThan(progress.frame.maxX, volume.frame.minX)
+        XCTAssertTrue(toggle.isHittable)
+        XCTAssertGreaterThan(toggle.frame.midY, progress.frame.midY)
+        toggle.tap()
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Play", timeout: 8))
         capture(app, name: "Home inline controls landscape")
     }
 
@@ -309,6 +327,8 @@ final class PlaybackUITests: XCTestCase {
 
         let amber = app.buttons["local-track-Amber"]
         XCTAssertTrue(amber.waitForExistence(timeout: 12))
+        let libraryBadge = amber.label.contains("FLAC, HR") ? "FLAC, HR" : "FLAC, SQ"
+        XCTAssertTrue(amber.label.contains(libraryBadge), amber.label)
         amber.tap()
 
         let miniPlayer = app.buttons["mini-player-open"]
@@ -321,16 +341,13 @@ final class PlaybackUITests: XCTestCase {
             XCTAssertTrue(shelf.label.contains("Fixture Album"))
             XCTAssertTrue(miniPlayer.waitForExistence(timeout: 10))
             XCTAssertFalse(app.sliders["home-progress"].exists || app.sliders["home-volume"].exists)
+            XCTAssertFalse(app.buttons["home-toggle"].exists)
             capture(app, name: "Home native mini player")
         }
         miniPlayer.tap()
 
         let progress = app.sliders["player-progress"]
         XCTAssertTrue(progress.waitForExistence(timeout: 10))
-        let artist = app.staticTexts["player-artwork-artist"]
-        XCTAssertTrue(artist.waitForExistence(timeout: 8))
-        XCTAssertEqual(artist.label, "Fixture Artist")
-        XCTAssertLessThanOrEqual(artist.frame.maxY, progress.frame.minY)
         let playbackStarted = expectation(
             for: NSPredicate { element, _ in
                 guard let element = element as? XCUIElement else { return false }
@@ -340,11 +357,18 @@ final class PlaybackUITests: XCTestCase {
         )
         wait(for: [playbackStarted], timeout: 10)
 
-        capture(app, name: "Portrait artwork")
         let toggle = app.buttons["player-toggle"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 8))
         toggle.tap()
         XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Play", timeout: 8))
+        capture(app, name: "Portrait artwork")
+        let artist = app.staticTexts["player-artwork-artist"]
+        XCTAssertTrue(artist.waitForExistence(timeout: 8))
+        XCTAssertEqual(artist.label, "Fixture Artist")
+        XCTAssertLessThanOrEqual(artist.frame.maxY, progress.frame.minY)
+        let badge = app.descendants(matching: .any).matching(identifier: "player-audio-format").firstMatch
+        XCTAssertTrue(badge.waitForExistence(timeout: 8))
+        XCTAssertTrue((badge.value as? String ?? "").contains(libraryBadge))
 
         // MeloX keeps the portrait favorite action inside the More menu.
         let more = app.buttons["player-more"]

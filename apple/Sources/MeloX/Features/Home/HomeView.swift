@@ -101,7 +101,7 @@ private struct CoverFlowRow: View {
             let horizontal = size.width >= 540 && size.height < 450
             let volume = inlineSong != nil && settings.playerVolumeControlMode != .hidden
             // Reserve the same space throughout a swipe so the artwork never jumps under the finger.
-            let controlsHeight: CGFloat = inlineSong == nil ? 0 : (horizontal || !volume ? 44 : 88)
+            let controlsHeight: CGFloat = inlineSong == nil ? 0 : (horizontal || !volume ? 88 : 132)
             let side = max(1, min(size.width * (albums.count == 1 ? 0.68 : 0.56),
                                   (size.height - 62 - controlsHeight) * 0.82, 500))
             let stride = max(66, side * 0.46)
@@ -174,10 +174,18 @@ private struct CoverFlowRow: View {
     }
 
     private func controls(for song: Song, horizontal: Bool, volume: Bool) -> some View {
-        let layout = horizontal ? AnyLayout(HStackLayout(spacing: 28)) : AnyLayout(VStackLayout(spacing: 0))
-        return layout {
-            NowPlayingProgressControl(song: song, onShelf: true)
-            if volume {
+        VStack(spacing: 0) {
+            HStack(spacing: 28) {
+                NowPlayingProgressControl(song: song, onShelf: true)
+                if volume && horizontal {
+                    NowPlayingVolumeControl(showsRoutePicker: false)
+                        .frame(height: 44)
+                }
+            }
+            PlaybackToggleButton(controlDiameter: 44, iconSize: 26)
+                .foregroundStyle(.white)
+                .accessibilityIdentifier("home-toggle")
+            if volume && !horizontal {
                 NowPlayingVolumeControl(showsRoutePicker: false)
                     .frame(height: 44)
             }

@@ -14,6 +14,8 @@ final class MusicCoreTests: XCTestCase {
             isLossless: true
         )
         XCTAssertFalse(cdQuality.isHiRes)
+        XCTAssertEqual(TrackAudioDetails(format: "flac", info: cdQuality).quality, .sq)
+        XCTAssertEqual(TrackAudioDetails(format: "m4a", info: cdQuality).quality, .sq)
 
         let highResolution = LocalAudioInfo(
             sampleRate: 88_200,
@@ -23,6 +25,7 @@ final class MusicCoreTests: XCTestCase {
             isLossless: true
         )
         XCTAssertTrue(highResolution.isHiRes)
+        XCTAssertEqual(TrackAudioDetails(format: "flac", info: highResolution).quality, .hr)
         XCTAssertEqual(highResolution.specificationText, "24-bit · 88.2 kHz")
 
         let compressedUpsample = LocalAudioInfo(
@@ -33,6 +36,13 @@ final class MusicCoreTests: XCTestCase {
             isLossless: false
         )
         XCTAssertFalse(compressedUpsample.isHiRes)
+        XCTAssertEqual(TrackAudioDetails(format: "m4a", info: compressedUpsample).quality, .hq)
+        XCTAssertEqual(TrackAudioDetails(format: "wav", info: compressedUpsample).quality, .hq)
+        XCTAssertEqual(TrackAudioDetails(format: "MP3", info: nil).quality, .hq)
+        XCTAssertEqual(TrackAudioDetails(format: "FLAC", info: nil).quality, .sq)
+        XCTAssertEqual(TrackAudioDetails(format: "dsf", info: nil).quality, .hr)
+        XCTAssertNil(TrackAudioDetails(format: "m4a", info: nil).quality)
+        XCTAssertNil(TrackAudioDetails(format: "ogg", info: nil).quality)
 
         let legacy = Data(
             #"{"sampleRate":96000,"bitDepth":24,"bitrate":3000000,"isDSD":false}"#.utf8

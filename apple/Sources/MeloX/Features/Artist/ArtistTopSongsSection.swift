@@ -93,12 +93,9 @@ struct ArtistTopSongRow: View {
                             .foregroundStyle(.primary)
                             .lineLimit(1)
 
-                        if let subtitleText {
-                            Text(subtitleText)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
+                        TrackSubtitle(song: song, text: subtitleText ?? "")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }

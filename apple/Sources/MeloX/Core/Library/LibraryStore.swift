@@ -30,11 +30,29 @@ final class LibraryStore {
     private(set) var errorMessage: String?
     private var contents: Contents
     private var folderTracks = Set<Int>()
+    private var localAudio: [Int: TrackAudioDetails] = [:]
     @ObservationIgnored private var aliases: [Int: Int] = [:]
 
     func canonicalID(_ id: Int) -> Int { aliases[id] ?? id }
 
     func isFolderTrack(_ id: Int) -> Bool { folderTracks.contains(id) }
+
+    func audioDetails(for id: Int) -> TrackAudioDetails? {
+        if let remote = network.track(for: id) {
+            return TrackAudioDetails(format: remote.ext, info: remote.info)
+        }
+        return localAudio[canonicalID(id)]
+    }
+
+    // Only older library records need a probe. Never download a remote track for a badge.
+    func fillMissingAudioInfo(for id: Int) async {
+        let key = canonicalID(id)
+        guard let details = localAudio[key], details.info?.isLossless == nil else { return }
+        let generation = reloadGeneration
+        guard !Task.isCancelled, let info = try? await localMusic.audioInfo(for: key),
+              generation == reloadGeneration else { return }
+        localAudio[key] = TrackAudioDetails(format: details.format, info: info)
+    }
     @ObservationIgnored let transfers: TransferHistory
     @ObservationIgnored let localMusic: LocalMusicLibrary
     @ObservationIgnored private let defaults: UserDefaults
@@ -133,6 +151,9 @@ final class LibraryStore {
             self.aliases = aliases
             if !aliases.isEmpty { remapDuplicates() }
             folderTracks = Set(records.filter { $0.location != nil }.map(\.id))
+            localAudio = Dictionary(records.lazy.map {
+                ($0.id, TrackAudioDetails(format: $0.fileExtension, info: $0.audioInfo))
+            }, uniquingKeysWith: { first, _ in first })
             localSongs = values
             localAlbums = Self.makeAlbums(values)
             recentlyAdded = records.indices.sorted {

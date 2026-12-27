@@ -110,3 +110,35 @@ nonisolated struct LocalAudioInfo: Codable, Equatable, Sendable {
         return [depth, rate].compactMap { $0 }.joined(separator: " · ")
     }
 }
+
+nonisolated struct TrackAudioDetails: Equatable, Sendable {
+    enum Quality: String, Sendable {
+        case hq = "HQ"
+        case sq = "SQ"
+        case hr = "HR"
+    }
+
+    let format: String
+    let info: LocalAudioInfo?
+
+    // Servers may report only a container. In particular, M4A can contain AAC or ALAC.
+    static func losslessHint(for format: String) -> Bool? {
+        switch format.lowercased() {
+        case "flac", "alac", "wav", "wave", "aif", "aiff", "ape", "tta", "tak", "wv", "wavpack": true
+        case "aac", "mp3", "opus", "mpc", "mp+", "mpp", "ac3", "eac3": false
+        default: nil
+        }
+    }
+
+    var quality: Quality? {
+        if info?.isHiRes == true { return .hr }
+        if let lossless = info?.isLossless { return lossless ? .sq : .hq }
+        if LocalAudioDecoder.dsdExtensions.contains(format.lowercased()) { return .hr }
+        return Self.losslessHint(for: format).map { $0 ? .sq : .hq }
+    }
+
+    var accessibilityText: String {
+        [format.uppercased(), quality?.rawValue, info?.specificationText]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}

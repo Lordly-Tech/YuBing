@@ -14,11 +14,6 @@ struct TrackRowView: View {
     var onRemove: (() -> Void)?
 
     @State private var showsPlaylistSheet = false
-    @State private var localAudioInfo: LocalAudioInfo?
-    @State private var localFormat: String?
-
-    private var remoteTrack: ServiceTrack? { library.network.track(for: song.id) }
-    private var audioInfo: LocalAudioInfo? { remoteTrack?.info ?? localAudioInfo }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -41,13 +36,9 @@ struct TrackRowView: View {
                 song.markedTitle
                     .font(.body)
                     .lineLimit(1)
-                if let audioInfo, audioInfo.isHiRes {
-                    AudioFormatTags(format: remoteTrack?.ext ?? localFormat, info: audioInfo, inLibrary: true)
-                }
-                Text(subtitleText)
+                TrackSubtitle(song: song, text: subtitleText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
             Spacer(minLength: 8)
             if song.durationMS > 0 {
@@ -99,16 +90,6 @@ struct TrackRowView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .task(id: song.id) {
-            localFormat = nil
-            localAudioInfo = nil
-            guard LocalMusicLibrary.identifiers.contains(song.id) else { return }
-            let audioInfo = try? await library.localMusic.audioInfo(for: song.id)
-            let format = audioInfo?.isHiRes == true ? (try? await library.localMusic.metadata(for: song.id).fileExtension) : nil
-            guard !Task.isCancelled else { return }
-            localFormat = format
-            localAudioInfo = audioInfo
-        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityText)
         .accessibilityAction(named: L10n.string("ui.song.view_information")) {
@@ -130,7 +111,7 @@ struct TrackRowView: View {
     }
 
     private var subtitleText: String {
-        [song.artistText, secondaryMetadata]
+        [song.artistText, secondaryMetadata ?? song.album?.name]
             .compactMap { value in
                 guard let value else { return nil }
                 let normalized = value.trimmingCharacters(
@@ -138,9 +119,7 @@ struct TrackRowView: View {
                 )
                 return normalized.isEmpty ? nil : normalized
             }
-            .joined(
-                separator: L10n.string("ui.common.metadata_separator")
-            )
+            .joined(separator: " - ")
     }
 
     private var accessibilityText: String {
@@ -153,11 +132,8 @@ struct TrackRowView: View {
                     subtitleText
                 )
         ]
-        if let localAudioInfo = audioInfo {
-            if localAudioInfo.isHiRes { parts.append("Hi-Res") }
-            if !localAudioInfo.specificationText.isEmpty {
-                parts.append(localAudioInfo.specificationText)
-            }
+        if let details = library.audioDetails(for: song.id) {
+            parts.append(details.accessibilityText)
         }
         return parts.joined(separator: ", ")
     }

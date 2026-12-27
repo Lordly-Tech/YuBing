@@ -134,7 +134,7 @@ actor MusicServerAPI {
                 if rate != nil || depth != nil {
                     track.info = LocalAudioInfo(sampleRate: rate, bitDepth: depth, bitrate: nil,
                         isDSD: LocalAudioDecoder.dsdExtensions.contains(ext),
-                        isLossless: ["flac", "wav", "alac", "aiff", "ape", "wv"].contains(ext))
+                        isLossless: TrackAudioDetails.losslessHint(for: ext))
                 }
                 tracks.append(track)
             }

@@ -156,9 +156,62 @@ private struct NowPlayingFormatBadge: View {
     var body: some View {
         if let format = player.currentAudioFormat {
             let source = player.currentSong.flatMap { library.network.service(for: $0.id) }
-            AudioFormatTags(format: format, info: player.currentAudioInfo, service: source?.kind.title)
+            let details = TrackAudioDetails(format: format, info: player.currentAudioInfo)
+            AudioFormatTags(details: details, onPlayer: true, service: source?.kind.title)
                 .frame(height: 16)
+                .accessibilityIdentifier("player-audio-format")
         }
+    }
+}
+
+struct PlaybackToggleButton: View {
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @Environment(PlayerStore.self) private var player
+    let controlDiameter: CGFloat
+    let iconSize: CGFloat
+
+    var body: some View {
+        Button {
+            player.togglePlayback()
+        } label: {
+            Group {
+                if player.isLoading {
+                    ProgressView()
+                        .controlSize(iconSize < 30 ? .regular : .large)
+                        .tint(.white)
+                } else {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: iconSize, weight: .medium))
+                        .contentTransition(
+                            accessibilityReduceMotion
+                                ? .identity
+                                : .symbolEffect(
+                                    .replace.downUp.wholeSymbol,
+                                    options: .speed(1.6)
+                                )
+                        )
+                        .animation(
+                            accessibilityReduceMotion
+                                ? nil
+                                : .snappy(duration: 0.2, extraBounce: 0),
+                            value: player.isPlaying
+                        )
+                }
+            }
+            .frame(width: controlDiameter, height: controlDiameter)
+            .contentShape(.circle)
+        }
+        .buttonStyle(
+            NowPlayingTransportButtonStyle(
+                reducesMotion: accessibilityReduceMotion,
+                diameter: controlDiameter
+            )
+        )
+        .accessibilityLabel(
+            player.isPlaying
+                ? L10n.string("ui.player.pause")
+                : L10n.string("ui.common.play")
+        )
     }
 }
 
@@ -215,48 +268,8 @@ struct NowPlayingTransportControls: View {
 
             Spacer(minLength: isTablet ? 0 : nil)
 
-            Button {
-                player.togglePlayback()
-            } label: {
-                Group {
-                    if player.isLoading {
-                        ProgressView()
-                            .controlSize(.large)
-                            .tint(.white)
-                    } else {
-                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: isTablet ? 30 : 48, weight: .medium))
-                            .contentTransition(
-                                accessibilityReduceMotion
-                                    ? .identity
-                                    : .symbolEffect(
-                                        .replace.downUp.wholeSymbol,
-                                        options: .speed(1.6)
-                                    )
-                            )
-                            .animation(
-                                accessibilityReduceMotion
-                                    ? nil
-                                    : .snappy(duration: 0.2, extraBounce: 0),
-                                value: player.isPlaying
-                            )
-                    }
-                }
-                .frame(width: controlDiameter, height: controlDiameter)
-                .contentShape(.circle)
-            }
-            .buttonStyle(
-                NowPlayingTransportButtonStyle(
-                    reducesMotion: accessibilityReduceMotion,
-                    diameter: controlDiameter
-                )
-            )
-            .accessibilityLabel(
-                player.isPlaying
-                    ? L10n.string("ui.player.pause")
-                    : L10n.string("ui.common.play")
-            )
-            .accessibilityIdentifier("player-toggle")
+            PlaybackToggleButton(controlDiameter: controlDiameter, iconSize: isTablet ? 30 : 48)
+                .accessibilityIdentifier("player-toggle")
 
             Spacer(minLength: isTablet ? 0 : nil)
 

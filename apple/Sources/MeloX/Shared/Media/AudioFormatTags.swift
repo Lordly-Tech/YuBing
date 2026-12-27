@@ -1,42 +1,76 @@
 import SwiftUI
 
 struct AudioFormatTags: View {
-    let format: String?
-    let info: LocalAudioInfo?
+    @Environment(\.colorScheme) private var scheme
+    let details: TrackAudioDetails
+    var onPlayer = false
     var service: String?
-    var inLibrary = false
 
-    private var tags: [String] {
-        let rate = info?.sampleRate.map { value in
-            let unit = value >= 1_000_000 ? "MHz" : "kHz"
-            let divisor = value >= 1_000_000 ? 1_000_000 : 1_000
-            return "\(Decimal(value) / Decimal(divisor))\(unit)"
+    private var dark: Bool { onPlayer || scheme == .dark }
+    private var outline: Color { dark ? .white.opacity(0.76) : .black.opacity(0.56) }
+    private var fill: Color {
+        if details.quality == .hr {
+            return dark ? Color(red: 1, green: 0.82, blue: 0.39) : Color(red: 0.69, green: 0.48, blue: 0.07)
         }
-        let depth = info?.bitDepth.map { "\($0)bit" }
-        return [format?.uppercased(), rate, depth, service].compactMap { $0 }.filter { !$0.isEmpty }
-    }
-
-    private var tint: Color {
-        if inLibrary { return Color("AccentColor") }
-        return info?.isHiRes == true ? Color(red: 1, green: 0.82, blue: 0.39) : .white.opacity(0.69)
+        return Color(white: dark ? 0.81 : 0.43)
     }
 
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(Array(tags.enumerated()), id: \.offset) { _, text in
-                Text(verbatim: text)
+        HStack(spacing: 3) {
+            if !details.format.isEmpty {
+                Text(verbatim: details.format.uppercased())
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(outline)
                     .padding(.horizontal, 3)
-                    .padding(.vertical, 1)
-                    .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(tint, lineWidth: 0.75) }
+                    .frame(height: 14)
+                    .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(outline.opacity(0.8), lineWidth: 0.65) }
             }
-            if service != nil { Image(systemName: "cloud") }
+            if let quality = details.quality {
+                Text(verbatim: quality.rawValue)
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(dark ? Color.black : Color.white)
+                    .padding(.horizontal, 3)
+                    .frame(height: 13)
+                    .background(fill, in: .rect(cornerRadius: 2))
+            }
+            if let service {
+                Label { Text(verbatim: service) } icon: { Image(systemName: "cloud") }
+                    .labelStyle(.titleAndIcon)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(outline)
+                    .padding(.leading, 3)
+            }
         }
-        .font(.system(size: 10, weight: .semibold))
         .lineLimit(1)
-        .minimumScaleFactor(0.72)
-        .foregroundStyle(tint)
+        .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("ui.offline.audio_format")
-        .accessibilityValue(((info?.isHiRes == true ? ["Hi-Res"] : []) + tags).joined(separator: ", "))
+        .accessibilityValue([details.accessibilityText, service].compactMap { $0 }.joined(separator: ", "))
+    }
+}
+
+struct TrackSubtitle: View {
+    @Environment(LibraryStore.self) private var library
+    let song: Song
+    let text: String
+    var onPlayer = false
+
+    var body: some View {
+        let details = library.audioDetails(for: song.id)
+        HStack(spacing: 5) {
+            if !text.isEmpty {
+                Text(verbatim: text)
+                    .lineLimit(1)
+            }
+            if let details {
+                AudioFormatTags(details: details, onPlayer: onPlayer)
+                    .layoutPriority(1)
+            }
+        }
+        .task(id: song.id) {
+            if details?.info?.isLossless == nil && LocalMusicLibrary.identifiers.contains(song.id) {
+                await library.fillMissingAudioInfo(for: song.id)
+            }
+        }
     }
 }

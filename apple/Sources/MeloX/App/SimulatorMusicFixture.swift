@@ -39,6 +39,10 @@ struct SimulatorMusicFixture {
                 let duration = flags.contains("-yubing-ui-long-track") ? 180 : 45
                 try writeTone(to: source.appending(path: "Amber.flac"), frequency: 220, seconds: duration)
                 try writeTone(to: source.appending(path: "Blue.wav"), frequency: 297)
+                if flags.contains("-yubing-ui-inline-controls") {
+                    try writeTone(to: source.appending(path: "Breeze.m4a"), frequency: 312, seconds: 8)
+                    try writeTone(to: source.appending(path: "Cloud.wav"), frequency: 330, seconds: 8, pcm16: true)
+                }
                 let lyrics = """
                 [00:00.00]First line
                 [00:08.00]
@@ -138,15 +142,21 @@ struct SimulatorMusicFixture {
         try bytes.write(to: url, options: .atomic)
     }
 
-    private static func writeTone(to url: URL, frequency: Double, seconds: Int = 45) throws {
+    private static func writeTone(to url: URL, frequency: Double, seconds: Int = 45, pcm16: Bool = false) throws {
         let rate: Double = 44_100
         let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2)!
-        let settings: [String: Any] = url.pathExtension == "flac" ? [
-            AVFormatIDKey: kAudioFormatFLAC,
-            AVSampleRateKey: rate,
-            AVNumberOfChannelsKey: 2,
-            AVEncoderBitDepthHintKey: 16,
-        ] : format.settings
+        let settings: [String: Any]
+        switch url.pathExtension {
+        case "flac":
+            settings = [AVFormatIDKey: kAudioFormatFLAC, AVSampleRateKey: rate,
+                        AVNumberOfChannelsKey: 2, AVEncoderBitDepthHintKey: 16]
+        case "m4a":
+            settings = [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: rate,
+                        AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 192_000]
+        default:
+            settings = pcm16 ? AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: rate,
+                                             channels: 2, interleaved: true)!.settings : format.settings
+        }
         let file = try AVAudioFile(forWriting: url, settings: settings)
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_410)!
         buffer.frameLength = buffer.frameCapacity

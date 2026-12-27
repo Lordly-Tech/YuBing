@@ -128,7 +128,7 @@ private struct PlaylistTrackRow: View {
                             .lineLimit(1)
 
                         if !usesWideTrackColumns {
-                            Text(song.artistText)
+                            TrackSubtitle(song: song, text: song.artistText)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
@@ -137,7 +137,7 @@ private struct PlaylistTrackRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     if usesWideTrackColumns {
-                        Text(song.artistText)
+                        TrackSubtitle(song: song, text: song.artistText)
                             .font(.body)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -267,7 +267,8 @@ private struct PlaylistTrackRow: View {
     }
 
     private var primaryActionAccessibilityValue: String {
-        isCurrentSong ? L10n.string("ui.player.now_playing") : ""
+        [isCurrentSong ? L10n.string("ui.player.now_playing") : nil, library.audioDetails(for: song.id)?.accessibilityText]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 
     private func playOrPause() {
