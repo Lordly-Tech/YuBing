@@ -569,7 +569,6 @@
 "ui.metadata.title" = "歌名";
 "ui.metadata.artist" = "歌手";
 "ui.metadata.album" = "专辑";
-"ui.metadata.album_artist" = "专辑歌手";
 "ui.metadata.track" = "音轨号";
 "ui.metadata.disc" = "碟号";
 "ui.metadata.edit" = "编辑歌曲信息";

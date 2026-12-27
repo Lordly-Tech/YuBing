@@ -569,7 +569,6 @@
 "ui.metadata.title" = "Title";
 "ui.metadata.artist" = "Artist";
 "ui.metadata.album" = "Album";
-"ui.metadata.album_artist" = "Album Artist";
 "ui.metadata.track" = "Track Number";
 "ui.metadata.disc" = "Disc Number";
 "ui.metadata.edit" = "Edit Song Info";

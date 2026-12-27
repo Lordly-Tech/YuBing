@@ -11,7 +11,6 @@ struct SongMetadataEditor: View {
     @State private var title = ""
     @State private var artist = ""
     @State private var album = ""
-    @State private var albumArtist = ""
     @State private var track = ""
     @State private var disc = ""
     @State private var artworkSelection: PhotosPickerItem?
@@ -67,7 +66,6 @@ struct SongMetadataEditor: View {
                     field("ui.metadata.title", $title).accessibilityIdentifier("metadata-title")
                     field("ui.metadata.artist", $artist)
                     field("ui.metadata.album", $album)
-                    field("ui.metadata.album_artist", $albumArtist)
                 }
                 Section {
                     field("ui.metadata.track", $track).keyboardType(.numberPad)
@@ -109,7 +107,6 @@ struct SongMetadataEditor: View {
                     title = value.title
                     artist = value.artist ?? ""
                     album = value.album ?? ""
-                    albumArtist = value.albumArtist ?? ""
                     track = value.trackNumber.map(String.init) ?? ""
                     disc = value.discNumber.map(String.init) ?? ""
                     record = value
@@ -134,7 +131,6 @@ struct SongMetadataEditor: View {
         value.title = name
         value.artist = clean(artist)
         value.album = clean(album)
-        value.albumArtist = clean(albumArtist)
         value.trackNumber = Int(track)
         value.discNumber = Int(disc)
         do {
