@@ -32,7 +32,7 @@ case "$device" in
   unit|iPhone|launch)
     id=$(create_simulator "$device" iPhone-15-Pro-Max iPhone-16-Pro-Max iPhone-17-Pro)
     if [[ "$device" == unit ]]; then suite=YuBingTests; minimum=33
-    elif [[ "$device" == launch ]]; then suite=YuBingUITests/PlaybackUITests; minimum=2
+    elif [[ "$device" == launch ]]; then suite=YuBingUITests/PlaybackUITests; minimum=5
     else suite=YuBingUITests/PlaybackUITests; minimum=6; fi ;;
   iPad)
     id=$(create_simulator iPad iPad-Pro-13-inch-M4 iPad-Pro-13-inch-M5 iPad-Air-11-inch-M3)
@@ -62,7 +62,10 @@ if [[ "$device" == launch || "$device" == iPhone ]]; then
   xcrun simctl terminate "$id" "$bundle_id"
 fi
 if [[ "$device" == launch ]]; then
-  tests=("-only-testing:$suite/testChineseTabOrderAndSettingsHeader" \
+  tests=("-only-testing:YuBingTests/MusicCoreTests/testCoverFlowRowsPreserveEveryAlbumInBothOrientations" \
+         "-only-testing:YuBingTests/MusicCoreTests/testPlayingTracksResolveToTheirShelfEvenWithoutAlbumTags" \
+         "-only-testing:$suite/testChineseTabOrderAndSettingsHeader" \
+         "-only-testing:$suite/testHomeFollowsPlayingAlbumAndAdjustsPlayback" \
          "-only-testing:$suite/testLocalPlaybackLyricsQueueAndRestoration")
 fi
 status=0

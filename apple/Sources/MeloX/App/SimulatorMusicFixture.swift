@@ -28,6 +28,9 @@ struct SimulatorMusicFixture {
             if flags.contains("-yubing-ui-dark") {
                 defaults.set(AppAppearance.dark.rawValue, forKey: "appAppearance")
             }
+            if flags.contains("-yubing-ui-inline-controls") {
+                defaults.set(PlayerVolumeControlMode.independent.rawValue, forKey: "playerVolumeControlMode")
+            }
             defaults.set(15.0, forKey: "appleMusicLyricsInterfaceAutoHideDelay")
             try? fm.removeItem(at: root)
             do {

@@ -7,25 +7,47 @@ struct NowPlayingProgressControl: View {
     @Environment(PlayerStore.self) private var player
 
     let song: Song
+    var onShelf = false
 
     var body: some View {
+        if onShelf {
+            HStack(spacing: 10) {
+                Text(formatTime(scrub.position(for: player)))
+                progressSlider
+                Text("−\(formatTime(max(progressMaximum - scrub.position(for: player), 0)))")
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.white.opacity(0.72))
+            .lineLimit(1)
+            .frame(height: 44)
+        } else {
+            playbackProgress
+        }
+    }
+
+    private var progressSlider: some View {
+        Slider(
+            value: scrub.binding(for: player, maximum: progressMaximum),
+            in: 0...progressMaximum,
+            onEditingChanged: { scrub.editing($0, player: player) }
+        )
+        .musicSliderHidesThumb()
+        .tint(onShelf ? Color.accentColor : .white)
+        .accessibilityLabel("ui.player.progress")
+        .accessibilityValue(
+            L10n.format(
+                "ui.player.progress_accessibility",
+                formatTime(scrub.position(for: player)),
+                formatTime(progressMaximum)
+            )
+        )
+        .accessibilityIdentifier(onShelf ? "home-progress" : "player-progress")
+        .onDisappear { scrub.cancel() }
+    }
+
+    private var playbackProgress: some View {
         VStack(spacing: 0) {
-            Slider(
-                value: scrub.binding(for: player, maximum: progressMaximum),
-                in: 0...progressMaximum,
-                onEditingChanged: { scrub.editing($0, player: player) }
-            )
-            .musicSliderHidesThumb()
-            .tint(.white)
-            .accessibilityLabel("ui.player.progress")
-            .accessibilityValue(
-                L10n.format(
-                    "ui.player.progress_accessibility",
-                    formatTime(scrub.position(for: player)),
-                    formatTime(progressMaximum)
-                )
-            )
-            .accessibilityIdentifier("player-progress")
+            progressSlider
 
             HStack {
                 Text(formatTime(scrub.position(for: player)))
@@ -280,18 +302,20 @@ struct NowPlayingTransportControls: View {
 struct NowPlayingVolumeControl: View {
     @Environment(PlayerStore.self) private var player
     @Environment(AppSettings.self) private var settings
+    var showsRoutePicker = true
 
     var body: some View {
         HStack(spacing: 10) {
             if settings.playerVolumeControlMode != .hidden {
                 Image(systemName: "speaker.fill").font(.caption2)
                 volumeSlider
+                    .accessibilityIdentifier(showsRoutePicker ? "player-volume" : "home-volume")
                     .frame(maxWidth: .infinity)
                     .frame(height: 32)
                     .layoutPriority(1)
                 Image(systemName: "speaker.wave.3.fill").font(.caption)
             }
-            if !settings.floatingLyrics.usesAirPlaySlot {
+            if showsRoutePicker && !settings.floatingLyrics.usesAirPlaySlot {
                 AudioRoutePicker().frame(width: 44, height: 44)
             }
         }

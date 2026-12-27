@@ -166,6 +166,20 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertTrue(HomeView.shelves([], tablet: true).isEmpty)
     }
 
+    @MainActor
+    func testPlayingTracksResolveToTheirShelfEvenWithoutAlbumTags() {
+        let songs = [
+            Song(id: 11, name: "A", artists: [], album: Album(id: 101, name: "Live")),
+            Song(id: 12, name: "B", artists: [], album: Album(id: 102, name: "Live")),
+            Song(id: 13, name: "C", artists: [], album: Album(id: 103, name: "")),
+            Song(id: 14, name: "D", artists: [])
+        ]
+        let albums = LibraryStore.makeAlbums(songs)
+        XCTAssertEqual(songs.map(\.shelfAlbumID), [101, 102, 13, 14])
+        let rows = HomeView.shelves(albums, tablet: true)
+        XCTAssertEqual(rows.map { $0.map(\.id) }, [[101, 102], [13, 14]])
+    }
+
     func testManagedImportCopiesAndLoadsMatchingLyricSidecar() async throws {
         let root = FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString)

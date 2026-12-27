@@ -1,6 +1,14 @@
 import Foundation
 import Observation
 
+extension Song {
+    // Untagged singles have their own shelf entry, keyed by the track itself.
+    nonisolated var shelfAlbumID: Int {
+        guard let album, !album.name.isEmpty else { return id }
+        return album.id
+    }
+}
+
 @MainActor
 @Observable
 final class LibraryStore {
@@ -68,7 +76,7 @@ final class LibraryStore {
         // Show untagged singles without inventing an album tag in the song's metadata.
         let singles = songs.compactMap { song -> Album? in
             guard song.album?.name.isEmpty != false else { return nil }
-            return Album(id: song.id, name: song.name, picURL: song.album?.picURL, artists: song.artists)
+            return Album(id: song.shelfAlbumID, name: song.name, picURL: song.album?.picURL, artists: song.artists)
         }
         return tagged + singles
     }
@@ -85,11 +93,7 @@ final class LibraryStore {
     }
 
     func songs(in album: Album) -> [Song] {
-        songs.filter { song in
-            if song.id == album.id { return true }
-            guard let release = song.album, !release.name.isEmpty else { return false }
-            return release.id == album.id
-        }.sorted { lhs, rhs in
+        songs.filter { $0.shelfAlbumID == album.id }.sorted { lhs, rhs in
             let lhsDisc = lhs.disc.flatMap(Int.init) ?? 1
             let rhsDisc = rhs.disc.flatMap(Int.init) ?? 1
             if lhsDisc != rhsDisc { return lhsDisc < rhsDisc }

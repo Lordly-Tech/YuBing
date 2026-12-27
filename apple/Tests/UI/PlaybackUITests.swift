@@ -76,6 +76,63 @@ final class PlaybackUITests: XCTestCase {
     }
 
     @MainActor
+    func testHomeFollowsPlayingAlbumAndAdjustsPlayback() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-yubing-ui-covers",
+                               "-yubing-ui-long-track", "-yubing-ui-inline-controls", "-AppleLanguages", "(en)"]
+        app.launch()
+        let shelf = app.buttons["home-shelf-0"]
+        let progress = app.sliders["home-progress"]
+        let volume = app.sliders["home-volume"]
+        let home = app.tabBars.buttons["Home"]
+        let library = app.tabBars.buttons["Library"]
+        XCTAssertTrue(shelf.waitForExistence(timeout: 30))
+        XCTAssertFalse(shelf.label.contains("Fixture Album"))
+        XCTAssertFalse(progress.exists || volume.exists)
+        library.tap()
+        let amber = app.buttons["local-track-Amber"]
+        XCTAssertTrue(amber.waitForExistence(timeout: 10))
+        amber.tap()
+        let mini = app.buttons["mini-player-open"]
+        XCTAssertTrue(mini.waitForExistence(timeout: 12))
+        home.tap()
+        XCTAssertTrue(progress.wait(for: \.isHittable, toEqual: true, timeout: 15))
+        XCTAssertTrue(volume.isHittable)
+        XCTAssertFalse(mini.exists)
+        XCTAssertTrue(shelf.label.contains("Fixture Album"))
+        XCTAssertLessThan(progress.frame.midY, volume.frame.midY)
+        progress.adjust(toNormalizedSliderPosition: 0.5)
+        let seek = expectation(for: NSPredicate { element, _ in
+            guard let slider = element as? XCUIElement else { return false }
+            return (70...120).contains(Self.playedSeconds(from: slider.value as? String ?? ""))
+        }, evaluatedWith: progress)
+        wait(for: [seek], timeout: 10)
+        let previousVolume = volume.normalizedSliderPosition
+        volume.adjust(toNormalizedSliderPosition: 0.35)
+        XCTAssertLessThan(volume.normalizedSliderPosition, previousVolume)
+        XCTAssertTrue(shelf.label.contains("Fixture Album"))
+        capture(app, name: "Home inline controls portrait")
+        shelf.swipeLeft()
+        XCTAssertTrue(progress.waitForNonExistence(timeout: 8))
+        XCTAssertFalse(shelf.label.contains("Fixture Album"))
+        library.tap()
+        home.tap()
+        XCTAssertTrue(progress.waitForExistence(timeout: 10))
+        XCTAssertTrue(shelf.label.contains("Fixture Album"))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let landscape = expectation(for: NSPredicate { element, _ in
+            guard let window = element as? XCUIElement else { return false }
+            return window.frame.width > window.frame.height
+        }, evaluatedWith: app)
+        wait(for: [landscape], timeout: 10)
+        XCTAssertTrue(progress.isHittable && volume.isHittable)
+        XCTAssertLessThan(progress.frame.maxX, volume.frame.minX)
+        capture(app, name: "Home inline controls landscape")
+    }
+
+    @MainActor
     func testCoverFlowSwipeBackRestoresTabsDuringPlayback() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -257,6 +314,15 @@ final class PlaybackUITests: XCTestCase {
         let miniPlayer = app.buttons["mini-player-open"]
         XCTAssertTrue(miniPlayer.waitForExistence(timeout: 12))
         XCTAssertTrue(miniPlayer.label.contains("Amber"))
+        if #available(iOS 26, *) {
+            app.tabBars.buttons["Home"].tap()
+            let shelf = app.buttons["home-shelf-0"]
+            XCTAssertTrue(shelf.waitForExistence(timeout: 10))
+            XCTAssertTrue(shelf.label.contains("Fixture Album"))
+            XCTAssertTrue(miniPlayer.waitForExistence(timeout: 10))
+            XCTAssertFalse(app.sliders["home-progress"].exists || app.sliders["home-volume"].exists)
+            capture(app, name: "Home native mini player")
+        }
         miniPlayer.tap()
 
         let progress = app.sliders["player-progress"]

@@ -5,6 +5,16 @@ struct HomeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.openMusicRoute) private var openRoute
     @Environment(LibraryStore.self) private var library
+    @Environment(PlayerStore.self) private var player
+    let isActive: Bool
+
+    static var usesInlineControls: Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-yubing-ui-inline-controls") { return true }
+        #endif
+        if #available(iOS 26, *) { return false }
+        return true
+    }
 
     static func shelves(_ albums: [Album], tablet: Bool) -> [[Album]] {
         guard !albums.isEmpty else { return [] }
@@ -30,7 +40,16 @@ struct HomeView: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(rows.indices, id: \.self) { index in
-                        CoverFlowRow(albums: rows[index], row: index)
+                        let albums = rows[index]
+                        let song = player.currentSong.flatMap { track in
+                            albums.contains { $0.id == track.shelfAlbumID } ? track : nil
+                        }
+                        CoverFlowRow(
+                            albums: albums,
+                            row: index,
+                            focusID: isActive && player.isPlaying ? song?.shelfAlbumID : nil,
+                            inlineSong: Self.usesInlineControls ? song : nil
+                        )
                     }
                 }
                 .background(Color.black.ignoresSafeArea())
@@ -62,6 +81,9 @@ private struct HomeTabBackground: ViewModifier {
 private struct CoverFlowRow: View {
     let albums: [Album]
     let row: Int
+    let focusID: Int?
+    let inlineSong: Song?
+    @Environment(AppSettings.self) private var settings
     @Environment(\.openMusicRoute) private var openRoute
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedID: Int?
@@ -69,13 +91,19 @@ private struct CoverFlowRow: View {
 
     private var selected: Int {
         if let selectedID, let index = albums.firstIndex(where: { $0.id == selectedID }) { return index }
+        if let focusID, let index = albums.firstIndex(where: { $0.id == focusID }) { return index }
         return (albums.count - 1) / 2
     }
 
     var body: some View {
         GeometryReader { geometry in
             let size = geometry.size
-            let side = max(1, min(size.width * (albums.count == 1 ? 0.68 : 0.56), (size.height - 62) * 0.82, 500))
+            let horizontal = size.width >= 540 && size.height < 450
+            let volume = inlineSong != nil && settings.playerVolumeControlMode != .hidden
+            // Reserve the same space throughout a swipe so the artwork never jumps under the finger.
+            let controlsHeight: CGFloat = inlineSong == nil ? 0 : (horizontal || !volume ? 44 : 88)
+            let side = max(1, min(size.width * (albums.count == 1 ? 0.68 : 0.56),
+                                  (size.height - 62 - controlsHeight) * 0.82, 500))
             let stride = max(66, side * 0.46)
             let focus = selected
             let position = clamped(CGFloat(focus) - drag / stride)
@@ -106,7 +134,7 @@ private struct CoverFlowRow: View {
                 .allowsHitTesting(false)
                 .zIndex(1)
             }
-            .offset(y: -32)
+            .offset(y: -32 - controlsHeight / 2)
             .frame(width: size.width, height: size.height)
             .clipped()
             .contentShape(.rect)
@@ -130,8 +158,38 @@ private struct CoverFlowRow: View {
             .accessibilityAdjustableAction { direction in
                 select(focus + (direction == .increment ? 1 : -1))
             }
-            .onAppear { if selectedID == nil { selectedID = albums[focus].id } }
+            .onAppear {
+                if selectedID == nil { selectedID = albums[focus].id }
+                focusPlayingAlbum()
+            }
+            .onChange(of: focusID) { focusPlayingAlbum() }
+            // Sibling controls keep horizontal slider drags out of the shelf gesture.
+            .overlay {
+                if let song = inlineSong, album.id == song.shelfAlbumID, drag == 0 {
+                    controls(for: song, horizontal: horizontal, volume: volume)
+                        .offset(y: side / 2 + 36)
+                }
+            }
         }
+    }
+
+    private func controls(for song: Song, horizontal: Bool, volume: Bool) -> some View {
+        let layout = horizontal ? AnyLayout(HStackLayout(spacing: 28)) : AnyLayout(VStackLayout(spacing: 0))
+        return layout {
+            NowPlayingProgressControl(song: song, onShelf: true)
+            if volume {
+                NowPlayingVolumeControl(showsRoutePicker: false)
+                    .frame(height: 44)
+            }
+        }
+        .id(song.id)
+        .frame(maxWidth: horizontal && volume ? 560 : 340)
+        .padding(.horizontal, 28)
+    }
+
+    private func focusPlayingAlbum() {
+        guard let focusID, focusID != selectedID, let index = albums.firstIndex(where: { $0.id == focusID }) else { return }
+        select(index)
     }
 
     private func clamped(_ position: CGFloat) -> CGFloat {

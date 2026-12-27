@@ -146,6 +146,7 @@ struct ContentView: View {
 
     private var shouldHideMiniPlayer: Bool {
         selectedTab == .settings
+            || (selectedTab == .home && navigationPaths[.home, default: []].isEmpty && HomeView.usesInlineControls)
             || (selectedTab == .search && isSearchKeyboardAccessorySuppressed)
             || navigationPaths[selectedTab]?.last?.isImmersiveCollection == true
     }
@@ -245,7 +246,7 @@ struct ContentView: View {
             // cancelled gesture leaves it intact, independent of appearance callbacks.
             .toolbar(immersive ? .hidden : .visible, for: .tabBar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if #unavailable(iOS 26), tab == selectedTab, !(tab == .home && path.isEmpty),
+                if #unavailable(iOS 26), tab == selectedTab,
                    player.currentSong != nil, !shouldHideMiniPlayer {
                     miniPlayer
                         .background(.ultraThinMaterial, in: .capsule)
@@ -268,7 +269,9 @@ struct ContentView: View {
     @ViewBuilder
     private func tabRoot(for tab: AppTab) -> some View {
         switch tab {
-        case .home: HomeView()
+        case .home:
+            HomeView(isActive: selectedTab == .home && navigationPaths[.home, default: []].isEmpty
+                     && playerPresentation == nil)
         case .library: LibraryView()
         case .search: SearchView(focusRequest: searchFocusRequest)
         default:
