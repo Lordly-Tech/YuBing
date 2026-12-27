@@ -157,7 +157,7 @@ private struct NowPlayingFormatBadge: View {
         if let format = player.currentAudioFormat {
             let source = player.currentSong.flatMap { library.network.service(for: $0.id) }
             let details = TrackAudioDetails(format: format, info: player.currentAudioInfo)
-            AudioFormatTags(details: details, onPlayer: true, service: source?.kind.title)
+            AudioFormatTags(details: details, onPlayer: true, showsSpecifications: true, service: source?.kind.title)
                 .frame(height: 16)
                 .accessibilityIdentifier("player-audio-format")
         }

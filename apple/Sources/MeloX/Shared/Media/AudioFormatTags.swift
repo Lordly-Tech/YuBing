@@ -4,6 +4,7 @@ struct AudioFormatTags: View {
     @Environment(\.colorScheme) private var scheme
     let details: TrackAudioDetails
     var onPlayer = false
+    var showsSpecifications = false
     var service: String?
 
     private var dark: Bool { onPlayer || scheme == .dark }
@@ -15,15 +16,19 @@ struct AudioFormatTags: View {
         return Color(white: dark ? 0.81 : 0.43)
     }
 
+    private func outlinedTag(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(.system(size: 9, weight: .medium))
+            .foregroundStyle(outline)
+            .padding(.horizontal, 3)
+            .frame(height: 14)
+            .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(outline.opacity(0.8), lineWidth: 0.65) }
+    }
+
     var body: some View {
         HStack(spacing: 3) {
             if !details.format.isEmpty {
-                Text(verbatim: details.format.uppercased())
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(outline)
-                    .padding(.horizontal, 3)
-                    .frame(height: 14)
-                    .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(outline.opacity(0.8), lineWidth: 0.65) }
+                outlinedTag(details.format.uppercased())
             }
             if let quality = details.quality {
                 Text(verbatim: quality.rawValue)
@@ -33,16 +38,27 @@ struct AudioFormatTags: View {
                     .frame(height: 13)
                     .background(fill, in: .rect(cornerRadius: 2))
             }
+            if showsSpecifications, let info = details.info {
+                if let depth = info.bitDepth, depth > 0 {
+                    outlinedTag("\(depth)bit")
+                }
+                if let rate = info.sampleRate, rate > 0 {
+                    let divisor = rate >= 1_000_000 ? 1_000_000 : 1_000
+                    let unit = rate >= 1_000_000 ? "MHz" : "kHz"
+                    outlinedTag("\(Decimal(rate) / Decimal(divisor))\(unit)")
+                }
+            }
             if let service {
                 Label { Text(verbatim: service) } icon: { Image(systemName: "cloud") }
                     .labelStyle(.titleAndIcon)
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(outline)
                     .padding(.leading, 3)
+                    .layoutPriority(-1)
             }
         }
         .lineLimit(1)
-        .fixedSize()
+        .fixedSize(horizontal: !showsSpecifications, vertical: true)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("ui.offline.audio_format")
         .accessibilityValue([details.accessibilityText, service].compactMap { $0 }.joined(separator: ", "))
