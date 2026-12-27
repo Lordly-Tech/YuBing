@@ -157,11 +157,7 @@ struct LibraryView: View {
     private var libraryContent: some View {
         switch section {
         case .localMusic:
-            if library.network.selectedID != nil {
-                LibrarySongsView(searchQuery: searchQuery, favoritesOnly: false)
-            } else {
-                LocalMusicView(player: player, lyrics: lyrics, query: searchQuery)
-            }
+            LocalMusicView(player: player, lyrics: lyrics, query: searchQuery)
         case .songs: LibrarySongsView(searchQuery: searchQuery)
         case .playlists: LibraryPlaylistsView(searchQuery: searchQuery)
         case .artists: LibraryArtistsView(searchQuery: searchQuery)

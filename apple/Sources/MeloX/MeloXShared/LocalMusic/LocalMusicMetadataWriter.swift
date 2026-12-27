@@ -87,7 +87,7 @@ extension LocalMusicLibrary {
         try save(updated, in: directory)
     }
 
-    private nonisolated static func replaceTags(at url: URL, expected: LocalMusicLocation?,
+    nonisolated static func replaceTags(at url: URL, expected: LocalMusicLocation?,
                                                 changes: [String: String], jpeg: Data?) throws -> URL {
         let manager = FileManager.default
         let ext = url.pathExtension.lowercased()
@@ -159,7 +159,7 @@ extension LocalMusicLibrary {
     }
 }
 
-private extension LocalMusicTrack {
+extension LocalMusicTrack {
     func tagChanges(to edited: LocalMusicTrack) -> [String: String] {
         var changes: [String: String] = [:]
         func field(_ key: String, _ old: String?, _ new: String?) {
@@ -175,7 +175,7 @@ private extension LocalMusicTrack {
     }
 }
 
-private enum TagWriteError: LocalizedError {
+enum TagWriteError: LocalizedError {
     case invalid, changed, failed, unsupported(String), partial(Int)
 
     var errorDescription: String? {

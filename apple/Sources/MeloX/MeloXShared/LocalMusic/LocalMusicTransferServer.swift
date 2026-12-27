@@ -15,15 +15,11 @@ final class LocalMusicTransferServer {
     private let history: TransferHistory
     private let library: LocalMusicLibrary
     private var sessionID = UUID().uuidString.lowercased()
-    private(set) var pairingCode = ""
     private(set) var failed = false
-    var directLink: String? { address.map { "\($0)/\(sessionID)" } }
-    private var attempts = 0
-    private var retryAfter = Date.distantPast
+    private var connections: [ObjectIdentifier: NWConnection] = [:]
     private let uploadDirectory: URL
     private var listener: NWListener?
-    private var receivedNames = Set<String>()
-    private var importedNames = Set<String>()
+    private var inFlight = Set<URL>()
     private var isFinishing = false
     private var activeUploads = 0
 
@@ -36,19 +32,14 @@ final class LocalMusicTransferServer {
 
     func start() {
         guard listener == nil else { return }
-        guard activeUploads == 0 else {
+        guard activeUploads == 0, !isFinishing else {
             status = TransferError.uploadsStillRunning.localizedDescription
             return
         }
         do {
             sessionID = UUID().uuidString.lowercased()
-            pairingCode = String(Int.random(in: 100000...999999))
-            attempts = 0
-            retryAfter = .distantPast
             failed = false
             status = L10n.string("ui.local_music.wifi.waiting")
-            receivedNames.removeAll()
-            importedNames.removeAll()
             importedCount = 0
             isFinishing = false
             try FileManager.default.createDirectory(at: uploadDirectory, withIntermediateDirectories: true)
@@ -97,84 +88,66 @@ final class LocalMusicTransferServer {
         sessionID = UUID().uuidString.lowercased()
         listener?.cancel()
         listener = nil
+        for connection in connections.values { connection.cancel() }
+        connections.removeAll()
         address = nil
         isRunning = false
-        try? FileManager.default.removeItem(at: uploadDirectory)
+        if !isFinishing { try? FileManager.default.removeItem(at: uploadDirectory) }
     }
 
     private func handle(_ connection: NWConnection) async {
+        guard isRunning, connections.count < 32 else { connection.cancel(); return }
+        let id = ObjectIdentifier(connection)
+        connections[id] = connection
+        let generation = sessionID
         connection.start(queue: .main)
-        defer { connection.cancel() }
+        defer { connections[id] = nil; connection.cancel() }
         do {
             let request = try await readRequest(connection)
-            guard let address, "http://\(request.host)" == address else {
+            guard generation == sessionID, let address, "http://\(request.host)" == address,
+                  request.origin == nil || request.origin == address else {
                 try await respond(connection, status: 400, body: "Invalid address", contentType: "text/plain")
                 return
             }
             if request.method == "GET", request.path == "/" {
-                try await respond(connection, status: 200, body: Self.pairingPage, contentType: "text/html; charset=utf-8")
+                guard let url = Bundle.main.url(forResource: "WiFiTransfer", withExtension: "html") else {
+                    throw CocoaError(.fileNoSuchFile)
+                }
+                let page = try String(contentsOf: url, encoding: .utf8)
+                    .replacingOccurrences(of: "__SESSION__", with: sessionID)
+                    .replacingOccurrences(of: "__BATCH__", with: UUID().uuidString)
+                    .replacingOccurrences(of: "__FORMATS__", with: LocalMusicLibrary.audioExtensions.sorted().joined(separator: ","))
+                try await respond(connection, status: 200, body: page, contentType: "text/html; charset=utf-8")
                 return
             }
-            if request.method == "POST", request.path == "/pair" {
-                try await pair(connection, code: request.code)
-                return
+            // A fresh page gets its own staging area. Cross-origin forms cannot set the session header.
+            if request.method == "POST", request.session == sessionID, let batch = request.batch {
+                let directory = uploadDirectory.appending(path: batch.uuidString, directoryHint: .isDirectory)
+                if request.path == "/upload" {
+                    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                    try await receiveUpload(connection, request: request, directory: directory)
+                    return
+                }
+                if request.path == "/finish" {
+                    try await finishUploads(connection, directory: directory)
+                    return
+                }
             }
-            guard request.path == "/\(sessionID)" || request.path.hasPrefix("/\(sessionID)/") else {
-                try await respond(connection, status: 404, body: "Not found", contentType: "text/plain; charset=utf-8")
-                return
-            }
-
-            if request.method == "GET", request.path == "/\(sessionID)" {
-                try await respond(connection, status: 200, body: Self.uploadPage, contentType: "text/html; charset=utf-8")
-                return
-            }
-
-            if request.method == "POST", request.path == "/\(sessionID)/upload" {
-                try await receiveUpload(connection, request: request)
-                return
-            }
-
-            if request.method == "POST", request.path == "/\(sessionID)/finish" {
-                try await finishUploads(connection)
-                return
-            }
-
             try await respond(connection, status: 404, body: "Not found", contentType: "text/plain; charset=utf-8")
         } catch is CancellationError {
             return
         } catch {
+            guard generation == sessionID else { return }
             failed = true
             status = error.localizedDescription
             try? await respond(connection, status: 400, body: error.localizedDescription, contentType: "text/plain; charset=utf-8")
         }
     }
 
-    // Only the short address is public. Uploads still require the per-session URL.
-    private func pair(_ connection: NWConnection, code: String?) async throws {
-        let message: String
-        if retryAfter > Date() {
-            message = "请稍后再试。"
-        } else if code == pairingCode {
-            attempts = 0
-            try await respond(connection, status: 200, body: "/\(sessionID)", contentType: "text/plain")
-            return
-        } else {
-            attempts += 1
-            if attempts >= 5 {
-                attempts = 0
-                retryAfter = Date().addingTimeInterval(30)
-                message = "连接码错误，请在 30 秒后重试。"
-            } else {
-                message = "连接码错误，请查看鱼饼上的六位数字。"
-            }
-        }
-        try await respond(connection, status: 400, body: message, contentType: "text/plain; charset=utf-8")
-    }
-
-    private func receiveUpload(_ connection: NWConnection, request: TransferRequest) async throws {
+    private func receiveUpload(_ connection: NWConnection, request: TransferRequest, directory: URL) async throws {
         guard !isFinishing else { throw TransferError.importAlreadyRunning }
         guard let name = request.query["name"],
-              !name.isEmpty,
+              !name.isEmpty, !name.hasPrefix("."), !name.contains("\0"),
               name == URL(fileURLWithPath: name).lastPathComponent,
               !name.contains("/"), !name.contains("\\") else {
             throw TransferError.invalidFilename
@@ -183,10 +156,6 @@ final class LocalMusicTransferServer {
         guard LocalMusicLibrary.audioExtensions.contains(ext)
                 || ["lrc", "yrc", "ttml", "txt"].contains(ext) else {
             throw TransferError.unsupportedFile
-        }
-        let normalizedName = name.lowercased()
-        guard !receivedNames.contains(normalizedName) else {
-            throw TransferError.duplicateFile(name)
         }
         guard request.contentLength > 0, request.contentLength <= 20_000_000_000 else {
             throw TransferError.invalidLength
@@ -197,21 +166,16 @@ final class LocalMusicTransferServer {
             throw TransferError.insufficientSpace
         }
 
-        let destination = uploadDirectory.appending(path: name)
-        guard !FileManager.default.fileExists(atPath: destination.path) else {
-            throw TransferError.duplicateFile(name)
-        }
-        receivedNames.insert(normalizedName)
+        let destination = directory.appending(component: name)
+        guard inFlight.insert(destination).inserted else { throw TransferError.duplicateFile(name) }
+        let temporary = directory.appending(path: ".upload-\(UUID().uuidString)")
         activeUploads += 1
-        var completed = false
         defer {
             activeUploads -= 1
-            if !completed {
-                receivedNames.remove(normalizedName)
-                try? FileManager.default.removeItem(at: destination)
-            }
+            inFlight.remove(destination)
+            try? FileManager.default.removeItem(at: temporary)
         }
-        let output = try TransferFileWriter(url: destination)
+        let output = try TransferFileWriter(url: temporary)
         do {
             var remaining = request.contentLength
             if !request.initialBody.isEmpty {
@@ -231,19 +195,29 @@ final class LocalMusicTransferServer {
             try? await output.finish()
             throw error
         }
-        completed = true
+        guard request.session == sessionID else { throw CancellationError() }
+        // A retry replaces only this browser's staged copy, never an imported song.
+        if FileManager.default.fileExists(atPath: destination.path) {
+            _ = try FileManager.default.replaceItemAt(destination, withItemAt: temporary)
+        } else { try FileManager.default.moveItem(at: temporary, to: destination) }
         failed = false
         status = L10n.format("ui.local_music.wifi.received", name)
         try await respond(connection, status: 200, body: "OK", contentType: "text/plain")
     }
 
-    private func finishUploads(_ connection: NWConnection) async throws {
+    private func finishUploads(_ connection: NWConnection, directory: URL) async throws {
+        let generation = sessionID
         guard !isFinishing else { throw TransferError.importAlreadyRunning }
-        guard activeUploads == 0 else { throw TransferError.uploadsStillRunning }
+        guard !inFlight.contains(where: { $0.deletingLastPathComponent().path == directory.path }) else {
+            throw TransferError.uploadsStillRunning
+        }
         isFinishing = true
-        defer { isFinishing = false }
+        defer {
+            isFinishing = false
+            if generation != sessionID { try? FileManager.default.removeItem(at: uploadDirectory) }
+        }
         let files = try FileManager.default.contentsOfDirectory(
-            at: uploadDirectory,
+            at: directory,
             includingPropertiesForKeys: [.isRegularFileKey],
             options: [.skipsHiddenFiles]
         )
@@ -251,7 +225,7 @@ final class LocalMusicTransferServer {
             LocalMusicLibrary.audioExtensions.contains($0.pathExtension.lowercased())
         }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
 
-        let pending = audioFiles.filter { !importedNames.contains($0.lastPathComponent.lowercased()) }
+        let pending = audioFiles
         let jobs = history.enqueue(.wifi, pending.map(\.lastPathComponent))
         if !jobs.isEmpty { showsHistory = true }
         var firstError: Error?
@@ -259,7 +233,7 @@ final class LocalMusicTransferServer {
             history.update(job, .preparing)
             do {
                 try await library.importFile(file)
-                importedNames.insert(file.lastPathComponent.lowercased())
+                try? FileManager.default.removeItem(at: file)
                 importedCount += 1
                 history.update(job, .completed)
             } catch {
@@ -267,7 +241,9 @@ final class LocalMusicTransferServer {
                 if firstError == nil { firstError = error }
             }
         }
+        guard generation == sessionID else { throw CancellationError() }
         if let firstError { throw firstError }
+        try? FileManager.default.removeItem(at: directory)
         failed = false
         status = L10n.format("ui.local_music.wifi.imported", importedCount)
         try await respond(connection, status: 200, body: "OK", contentType: "text/plain")
@@ -304,7 +280,9 @@ final class LocalMusicTransferServer {
         let length = Int(fields["content-length"] ?? "0") ?? 0
         return TransferRequest(
             host: fields["host"] ?? "",
-            code: fields["x-yubing-code"],
+            origin: fields["origin"],
+            session: fields["x-yubing-session"],
+            batch: fields["x-yubing-batch"].flatMap { UUID(uuidString: $0) },
             method: method,
             path: components.path,
             query: Dictionary(components.queryItems?.map { ($0.name, $0.value ?? "") } ?? [], uniquingKeysWith: { _, last in last }),
@@ -332,7 +310,7 @@ final class LocalMusicTransferServer {
     private func respond(_ connection: NWConnection, status: Int, body: String, contentType: String) async throws {
         let payload = Data(body.utf8)
         let reason = status == 200 ? "OK" : status == 400 ? "Bad Request" : "Not Found"
-        var response = Data("HTTP/1.1 \(status) \(reason)\r\nContent-Type: \(contentType)\r\nContent-Length: \(payload.count)\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n".utf8)
+        var response = Data("HTTP/1.1 \(status) \(reason)\r\nContent-Type: \(contentType)\r\nContent-Length: \(payload.count)\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; connect-src 'self'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'\r\nConnection: close\r\n\r\n".utf8)
         response.append(payload)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             connection.send(content: response, completion: .contentProcessed { error in
@@ -368,56 +346,13 @@ final class LocalMusicTransferServer {
         return nil
     }
 
-    private static let pairingPage = """
-    <!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>鱼饼 Wi-Fi 传输</title><style>
-    body{font:17px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;margin:15vh auto;padding:20px;color:#202124}
-    h1{font-size:26px}input,button{font:inherit;padding:12px 16px;border-radius:12px}
-    input{width:8em;text-align:center;letter-spacing:.25em;border:1px solid #bbb}button{background:#986717;color:white;border:none}
-    #error{color:#bf2820}</style><h1>鱼饼 Wi-Fi 传输</h1><form><p><label for="code">六位连接码</label></p>
-    <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus autocomplete="one-time-code">
-    <button>连接</button><p id="error" role="alert"></p></form>
-    <script>
-    document.querySelector('form').onsubmit=async e=>{
-      e.preventDefault();const error=document.querySelector('#error');error.textContent='';
-      try{const r=await fetch('/pair',{method:'POST',headers:{'X-YuBing-Code':document.querySelector('#code').value}});
-        const text=await r.text();if(r.ok){location.replace(text);}else{error.textContent=text;}
-      }catch{error.textContent='连接失败，请检查 Wi-Fi 并重新打开传输页面。';}
-    };
-    </script></html>
-    """
-
-    private static let uploadPage = """
-    <!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>鱼饼 Wi-Fi 传输</title><style>
-    body{font:17px -apple-system,BlinkMacSystemFont,sans-serif;max-width:620px;margin:10vh auto;padding:24px;color:#202124}
-    h1{font-size:28px}button,input{font:inherit}button{padding:12px 18px;border:0;border-radius:12px;background:#986717;color:white}
-    #status{margin-top:20px;color:#666;white-space:pre-wrap}
-    </style><h1>传输音乐到鱼饼</h1><p>音乐和同名歌词可一起上传。请保持鱼饼传输页打开。</p>
-    <input id="files" type="file" multiple><p><button id="send">开始传输</button></p>
-    <p><button id="finish" disabled>导入到曲库</button></p><div id="status"></div>
-    <script>
-    const base=location.pathname, input=document.querySelector('#files'), status=document.querySelector('#status');
-    function report(text,failed=false){status.style.color=failed?'#bf2820':'#666';status.textContent=text;}
-    document.querySelector('#send').onclick=async()=>{const files=[...input.files];if(!files.length)return;
-      const button=document.querySelector('#send');button.disabled=true;
-      try{for(const [i,file] of files.entries()){report('正在传输 '+file.name+'（'+(i+1)+'/'+files.length+'）…');
-        const r=await fetch(base+'/upload?name='+encodeURIComponent(file.name),{method:'POST',body:file});
-        if(!r.ok)throw new Error(await r.text()||r.statusText);}
-        report('传输完成，共 '+files.length+' 个文件。');document.querySelector('#finish').disabled=false;
-      }catch(error){report('传输失败：'+error.message,true);}
-      finally{button.disabled=false;}};
-    document.querySelector('#finish').onclick=async()=>{const button=document.querySelector('#finish');button.disabled=true;
-      report('正在导入曲库…');try{const r=await fetch(base+'/finish',{method:'POST'});
-        if(!r.ok)throw new Error(await r.text()||r.statusText);report('导入完成，请返回鱼饼。');
-      }catch(error){report('导入失败：'+error.message,true);button.disabled=false;}};
-    </script></html>
-    """
 }
 
 private struct TransferRequest {
     let host: String
-    let code: String?
+    let origin: String?
+    let session: String?
+    let batch: UUID?
     let method: String
     let path: String
     let query: [String: String]

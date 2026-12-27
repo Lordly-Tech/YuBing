@@ -16,14 +16,18 @@ struct LocalMusicView: View {
     @State private var selected = Set<Int>()
     @State private var showingHistory = false
 
+    private var remote: Bool { library.network.selectedID != nil }
+
     private var filtered: [Song] {
-        filterMusicCollectionTracks(library.localSongs, query: normalizedLibrarySearchQuery(query))
+        filterMusicCollectionTracks(library.songs, query: normalizedLibrarySearchQuery(query))
     }
 
     var body: some View {
         let songs = filtered
         List {
-            if library.localSongs.isEmpty && library.phase == .loaded {
+            if remote && library.songs.isEmpty {
+                ContentUnavailableView("ui.songs.empty", systemImage: "music.note.list")
+            } else if library.songs.isEmpty && library.phase == .loaded {
                 ContentUnavailableView {
                     Label("ui.local_music.title", systemImage: "music.note")
                 } actions: {
@@ -46,9 +50,9 @@ struct LocalMusicView: View {
         .tint(Color("AccentColor"))
         .disabled(busy)
         .overlay {
-            if busy || (library.localSongs.isEmpty && library.phase == .loading) {
+            if busy || (!remote && library.songs.isEmpty && library.phase == .loading) {
                 ProgressView()
-            } else if !library.localSongs.isEmpty && songs.isEmpty {
+            } else if !library.songs.isEmpty && songs.isEmpty {
                 ContentUnavailableView.search(text: query)
             }
         }
@@ -65,13 +69,14 @@ struct LocalMusicView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if selecting { batchActions(songs) }
         }
-        .onChange(of: library.localSongs.map(\.id)) { _, ids in
+        .onChange(of: library.songs.map(\.id)) { _, ids in
             selected.formIntersection(ids)
             if ids.isEmpty { endSelection() }
         }
         .modifier(MusicImporter(selection: $selection, importing: $importing, showingHistory: $showingHistory))
         .sheet(item: $editing) { SongMetadataEditor(song: $0) }
         .refreshable {
+            if remote { return await library.refreshSelectedSource() }
             do { try await library.localMusic.rescanFolders() }
             catch is CancellationError { return }
             catch { errorMessage = error.localizedDescription }
@@ -115,7 +120,7 @@ struct LocalMusicView: View {
                 }
                 TrackRowView(song: song, showsArtwork: true, onImportLyrics: {
                     select(.lyrics(song.id))
-                }, onRemove: { removal = [song] })
+                }, onRemove: remote ? nil : { removal = [song] })
                     .allowsHitTesting(!selecting)
             }
             .contentShape(.rect)
@@ -156,18 +161,20 @@ struct LocalMusicView: View {
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
             Button("ui.transfer.watch", systemImage: "applewatch") {
-                transfer(library.localSongs.map(\.id).filter(selected.contains))
+                transfer(library.songs.map(\.id).filter(selected.contains))
             }
             .labelStyle(.iconOnly)
             .foregroundStyle(Color("AccentColor"))
             .disabled(selected.isEmpty)
             .accessibilityIdentifier("batch-watch")
-            Button("ui.local_music.remove", systemImage: "trash", role: .destructive) {
-                removal = library.localSongs.filter { selected.contains($0.id) }
+            if !remote {
+                Button("ui.local_music.remove", systemImage: "trash", role: .destructive) {
+                    removal = library.songs.filter { selected.contains($0.id) }
+                }
+                .labelStyle(.iconOnly)
+                .disabled(selected.isEmpty)
+                .accessibilityIdentifier("batch-remove")
             }
-            .labelStyle(.iconOnly)
-            .disabled(selected.isEmpty)
-            .accessibilityIdentifier("batch-remove")
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
@@ -192,6 +199,7 @@ struct LocalMusicView: View {
     }
 
     private func remove(_ songs: [Song]) async {
+        guard !remote, songs.allSatisfy({ !ServiceTrack.isRemote($0.id) }) else { return }
         busy = true
         defer { busy = false }
         endSelection()

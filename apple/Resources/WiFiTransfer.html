@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>鱼饼 · Wi-Fi 传输</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#342815;--muted:#796b56;--gold:#915508;--border:#9261212b;--card:#fffdf6e8;--tile:#fff9ed;--tint:#edac391c;--base:#f7f2e8;--red:#bc332a;--glow:#ffca6661;--green:#30794d}
+@media(prefers-color-scheme:dark){:root{--ink:#fff7e9;--muted:#c8baa5;--gold:#ffc562;--border:#ffd99a30;--card:#252320ea;--tile:#2f2a23;--tint:#ffbb4221;--base:#141311;--red:#ff847c;--glow:#ac6b174d;--green:#8cdaad}}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--base);font:15px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;display:grid;place-items:center;isolation:isolate}
+body:before,body:after{position:fixed;inset:0;content:"";z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 18% 8%,var(--glow),transparent 56%),radial-gradient(ellipse at 95% 86%,var(--glow),transparent 50%)}
+body:after{background:repeating-radial-gradient(ellipse 59% 57% at 2% 112%,transparent 0 15px,var(--border) 16px,transparent 17px 25px);opacity:.56;mask-image:linear-gradient(12deg,#000,transparent 86%)}
+main{width:min(660px,92vw);padding:clamp(20px,6vh,84px) 0}header,.row,.actions,.brand,.network,.summary{display:flex;align-items:center;gap:12px}header,.actions,.summary{justify-content:space-between}header{margin:0 6px 22px}.brand{font-weight:750;font-size:22px;letter-spacing:.05em}.brand svg{width:42px;border-radius:13px;box-shadow:0 4px 12px #c8862026}.network{color:var(--muted);font-size:13px;gap:7px}.network svg{color:var(--gold);width:18px}
+article{border:1px solid var(--border);border-radius:30px;background:var(--card);box-shadow:0 28px 80px #60431516,inset 0 1px #ffffff26;padding:clamp(18px,5vw,36px);backdrop-filter:blur(16px)}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,32px);letter-spacing:.02em}h2{font-size:16px}p,small{color:var(--muted)}p{margin-top:4px;font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;transition:background .18s,transform .18s}button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}button:disabled{cursor:default;opacity:.56}button:active:not(:disabled){transform:scale(.985)}
+#drop{width:100%;margin-top:25px;display:grid;justify-items:center;gap:8px;padding:32px 10px;border-radius:21px;border:1.5px dashed var(--gold);background:radial-gradient(ellipse at 50% 45%,var(--tint),transparent 85%),var(--tile)}
+#drop:hover:not(:disabled),#drop.over{background:var(--tint)}#drop b{font-size:18px;margin-top:8px}#drop span{color:var(--gold)}
+.disc{position:relative;display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:repeating-radial-gradient(circle,#fff1 0 1px,transparent 1px 3px),conic-gradient(from 25deg,#24211f,#645d52,#151310 26%,#26221c 48%,#706658 63%,#151310 80%,#24211f);box-shadow:0 8px 16px #2d221230;border:2px solid #302a23}
+.disc:before{content:"";width:38px;height:38px;border-radius:50%;background:radial-gradient(#654119 0 3px,#ffda7b 4px,#f4a72c 98%)}.disc svg{position:absolute;width:35px;right:-8px;bottom:0;background:#ffbf46;color:#422806;border-radius:50%;padding:7px;box-shadow:0 2px 5px #39280430}
+#list{list-style:none;max-height:33vh;overflow:auto;margin:0;padding:0}.summary{margin:24px 0 10px}.row{border-top:1px solid var(--border);padding:12px 0;gap:10px}.type{display:grid;place-items:center;background:var(--tint);color:var(--gold);font-size:11px;min-width:46px;height:38px;border-radius:10px;font-weight:700}.name{flex:1;min-width:0}.name b{font-weight:550;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.name small{display:block;overflow-wrap:anywhere}.remove{font-size:21px;color:var(--muted);width:32px;height:32px}.done small{color:var(--green)}.error small,#status.error{color:var(--red)}
+progress{display:block;width:100%;height:5px;accent-color:#d88e1b;margin:6px 0 2px}#status{overflow-wrap:anywhere;color:var(--muted);font-size:14px}#status:empty{display:none}.actions{margin-top:20px;flex-wrap:wrap}.actions span{flex:1;min-width:104px}.primary{padding:12px 22px;border-radius:14px;color:#412500;background:linear-gradient(145deg,#ffce65,#f7ae33);font-weight:650;box-shadow:0 5px 14px #b478141c}.primary:hover:not(:disabled){filter:brightness(1.05)}#clear{font-size:14px;color:var(--gold)}footer{color:var(--muted);font-size:13px;text-align:center;margin-top:20px}main.busy .remove{display:none}main.filled #drop{padding:16px;gap:0}main.filled #drop b,main.filled #drop .disc{display:none}[hidden]{display:none!important}
+@media(max-width:480px){article{border-radius:22px}.actions{align-items:stretch;flex-direction:column}.actions span{flex:auto}.brand{font-size:20px}.network{font-size:12px}#drop{padding:27px 10px}}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><svg aria-hidden="true" viewBox="0 0 48 48"><rect width="48" height="48" fill="#ffba43"/><path d="M17 23Q24 12 34 17Q42 21 33 29Q28 34 20 32Q12 39 13 30Q6 20 17 23Z" fill="#ffdb8c" stroke="#85400c" stroke-width="2.4" stroke-linejoin="round"/><circle cx="31" cy="22" r="1.5" fill="#85400c"/></svg>鱼饼</div>
+<div class="network"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 8Q12 0 22 8M5.5 12Q12 6.8 18.5 12M9 16Q12 13.6 15 16M12 20h.01"/></svg>Wi-Fi 传输</div></header>
+<article>
+<h1>添加音乐到鱼饼</h1><p>音乐和同名歌词可以一起上传。</p>
+<input id="files" type="file" multiple hidden>
+<button id="drop" type="button"><i class="disc" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></i><b>拖放文件到这里</b><span id="choose">选择文件</span></button>
+<div class="summary" hidden><h2 id="count"></h2><button id="clear">清空</button></div>
+<ul id="list"></ul>
+<div class="actions" hidden><span id="status" role="status" aria-live="polite"></span><button id="send" class="primary">开始传输</button></div>
+</article>
+<footer>传输期间，请保持鱼饼的 Wi-Fi 传输页打开。</footer>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), files=$('#files'), drop=$('#drop'),send=$('#send'),list=$('#list'),clear=$('#clear');
+const formats=new Set('__FORMATS__'.split(',')), lyrics=['ttml','lrc','yrc','txt'];
+files.accept=[...formats,...lyrics].map(e=>'.'+e).join(',');
+let queue=[],busy=false,finished=false,uploaded=false;
+const size=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
+const key=name=>name.normalize('NFC').toLowerCase();
+function message(text,error=false){$('#status').textContent=text;$('#status').classList.toggle('error',error);$('.actions').hidden=!queue.length&&!text;}
+function refresh(){
+  $('main').classList.toggle('filled',!!queue.length);$('main').classList.toggle('busy',busy);
+  $('.summary').hidden=!queue.length;$('#count').textContent=queue.length+' 个文件 · '+size(queue.reduce((sum,x)=>sum+x.file.size,0));
+  $('#choose').textContent=queue.length?'＋ 继续添加文件':'选择文件';
+  clear.disabled=busy;drop.disabled=busy;send.hidden=!queue.length;send.disabled=busy;
+  if(!busy)send.textContent=finished?'继续传输':uploaded?'重试导入':'开始传输';
+}
+function reset(){if(busy)return;if(uploaded||finished||queue.some(x=>x.sent)){location.reload();return}queue=[];list.replaceChildren();message('');refresh()}
+function state(item,text,style=''){item.row.className='row '+style;item.note.textContent=size(item.file.size)+' · '+text;item.bar.hidden=style!=='sending'}
+function add(files){
+  if(busy)return;
+  if(finished){queue=[];list.replaceChildren();finished=false;uploaded=false}
+  const names=new Set(queue.map(x=>key(x.file.name)));let skipped=0;
+  for(const file of files){
+    const ext=file.name.split('.').pop().toLowerCase(),name=key(file.name);
+    if(!file.size||file.name.startsWith('.')||names.has(name)||(!formats.has(ext)&&!lyrics.includes(ext))){skipped++;continue}
+    names.add(name);const row=document.createElement('li');
+    row.innerHTML='<span class="type"></span><div class="name"><b></b><small></small><progress hidden max="100"></progress></div><button class="remove">×</button>';
+    row.querySelector('.type').textContent=ext.toUpperCase();row.querySelector('b').textContent=file.name;row.title=file.name;
+    const item={file,ext,row,bar:row.querySelector('progress'),note:row.querySelector('small'),sent:false};
+    const remove=row.querySelector('button');remove.setAttribute('aria-label','移除 '+file.name);
+    remove.onclick=()=>{if(busy||item.sent)return;queue=queue.filter(x=>x!==item);row.remove();message('');refresh()};
+    state(item,'等待传输');queue.push(item);list.append(row);
+  }
+  message(skipped?'已跳过 '+skipped+' 个同名、空白或不支持的文件。':'',!!skipped);refresh();
+}
+drop.onclick=()=>files.click();files.onchange=()=>{add(files.files);files.value=''};clear.onclick=reset;
+for(const event of ['dragover','dragleave','drop'])document.addEventListener(event,e=>{
+  e.preventDefault();if(busy)return;drop.classList.toggle('over',event==='dragover');if(event==='drop')add(e.dataTransfer.files);
+});
+function post(url,item){return new Promise((resolve,reject)=>{
+  const req=new XMLHttpRequest();req.open('POST',url);
+  req.setRequestHeader('X-YuBing-Session','__SESSION__');req.setRequestHeader('X-YuBing-Batch','__BATCH__');
+  req.onload=()=>req.status===200?resolve():reject(new Error(req.status===404?'页面已失效，请重新打开地址。':req.responseText||'请求失败'));
+  req.onerror=()=>reject(new Error('连接中断，请检查 Wi-Fi 和鱼饼传输页。'));
+  if(item)req.upload.onprogress=e=>{if(e.lengthComputable){const pct=Math.floor(100*e.loaded/e.total);item.bar.value=pct;state(item,pct===100?'正在保存':pct+'%','sending')}};
+  req.send(item?item.file:null);
+})}
+send.onclick=async()=>{
+  if(busy||!queue.length)return;if(finished){reset();return}
+  const songs=queue.filter(x=>formats.has(x.ext));
+  const stems=new Set(songs.map(x=>key(x.file.name).replace(/\.[^.]+$/,'')));
+  const unmatched=queue.find(x=>{if(!lyrics.includes(x.ext))return false;const stem=key(x.file.name).replace(/\.[^.]+$/,'');return !stems.has(stem)&&!stems.has(stem.replace(/\.(translation|trans|translated|tr|romanization|roma|romaji)$/,''))});
+  if(unmatched){message('请添加与「'+unmatched.file.name+'」同名的歌曲，或移除此歌词。',true);return}
+  busy=true;refresh();let current=null;
+  try{
+    for(const [i,x] of queue.entries()){
+      if(x.sent)continue;current=x;send.textContent='传输中';message('正在传输 '+(i+1)+' / '+queue.length);state(x,'0%','sending');
+      await post('/upload?name='+encodeURIComponent(x.file.name),x);
+      x.sent=true;x.row.querySelector('button').hidden=true;state(x,'已传输','done');current=null;
+    }
+    uploaded=true;message('正在导入曲库…');send.textContent='导入中';await post('/finish');
+    finished=true;queue.forEach(x=>state(x,formats.has(x.ext)?'已导入':'已传输','done'));message('已导入 '+songs.length+' 首歌曲。');
+  }catch(error){if(current)state(current,error.message,'error');message((current?'传输失败，':'导入失败，')+error.message,true)}
+  finally{busy=false;refresh();if(!finished)send.textContent=uploaded?'重试导入':'继续传输'}
+};
+</script>
+</body></html>

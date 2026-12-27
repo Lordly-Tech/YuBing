@@ -480,9 +480,8 @@
 "ui.local_music.title" = "本地音乐";
 "ui.local_music.add" = "添加音乐";
 "ui.local_music.wifi.title" = "Wi-Fi 传输";
-"ui.local_music.wifi.instructions" = "连接同一 Wi-Fi，在浏览器打开地址并输入连接码。";
+"ui.local_music.wifi.instructions" = "同一 Wi-Fi 下，打开地址即可上传。请仅在可信网络中使用。";
 "ui.local_music.wifi.waiting" = "正在连接…";
-"ui.local_music.wifi.code" = "连接码";
 "ui.local_music.wifi.qr" = "扫码直连";
 "ui.local_music.wifi.retry" = "重试";
 "ui.local_music.wifi.unavailable" = "请连接 Wi-Fi 后重试。";
@@ -658,3 +657,8 @@
 "ui.service.incomplete" = "曲库读取未完成，请重试。";
 "ui.service.disconnected" = "音源已断开，请重新连接。";
 "ui.service.http" = "服务器返回 HTTP %ld。";
+"ui.metadata.write_server" = "写回服务器原文件";
+"ui.metadata.remote_note" = "仅修改服务器上的这首歌。";
+"ui.metadata.library_note" = "仅保存在鱼饼中，移除连接后清除。";
+"ui.service.unsafe_write" = "服务器不支持版本校验。请关闭「写回服务器原文件」后保存。";
+"ui.service.recovery" = "替换中断，请检查原目录中的备份 %@。";

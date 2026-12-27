@@ -5,6 +5,7 @@ nonisolated struct ShareEntry: Sendable {
     let name: String
     let directory: Bool
     var revision: String = ""
+    var entityTag: String?
 }
 
 // A scan uses one authenticated SMB tree at a time. A new file transfer
@@ -89,6 +90,61 @@ final class MusicShare {
         }
     }
 
+    // Always compare the exact file revision, separately from sidecar and cover changes.
+    func replace(_ track: ServiceTrack, with file: URL) async throws -> String {
+        let path = track.key.split(separator: "/").map(String.init)
+        guard track.serviceID == service.id, path.starts(with: service.folder), path.count > service.folder.count,
+              let name = path.last, let expected = track.fileRevision, !expected.isEmpty else { throw TagWriteError.changed }
+        let parent = Array(path.dropLast())
+        func current() async throws -> ShareEntry {
+            guard let item = try await entries(parent).first(where: { !$0.directory && $0.name == name }) else {
+                throw TagWriteError.changed
+            }
+            return item
+        }
+        let before = try await current()
+        guard before.revision == expected else { throw TagWriteError.changed }
+        try Task.checkCancellation()
+        if let http {
+            guard let tag = before.entityTag, tag.hasPrefix("\"") else {
+                throw ServiceError.unsafeWrite
+            }
+            try await http.replace(url(for: path, directory: false), with: file, entityTag: tag)
+        } else if let smb {
+            let version = expected.split(separator: ":")
+            guard version.count == 2, (Int64(version[0]) ?? 0) > 0, (Double(version[1]) ?? 0) > 0 else {
+                throw ServiceError.unsafeWrite
+            }
+            let original = try await connect(smb, path: path)
+            let prefix = ".yubing-\(UUID().uuidString)"
+            let staged = try await connect(smb, path: parent + [prefix + ".tmp"])
+            let backup = try await connect(smb, path: parent + [prefix + ".bak"])
+            do {
+                try await smb.uploadItem(at: file, toPath: staged, progress: nil)
+                let attributes = try await smb.attributesOfItem(atPath: staged)
+                let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize
+                guard let size, size > 0, (attributes[.fileSizeKey] as? NSNumber)?.intValue == size else {
+                    throw TagWriteError.failed
+                }
+                guard try await current().revision == expected else { throw TagWriteError.changed }
+                try Task.checkCancellation()
+                // SMB rename is non-overwriting. Keep the original until the new name is in place.
+                try await smb.moveItem(atPath: original, toPath: backup)
+                do { try await smb.moveItem(atPath: staged, toPath: original) }
+                catch {
+                    do { try await smb.moveItem(atPath: backup, toPath: original) }
+                    catch { throw ServiceError.recovery(prefix + ".bak") }
+                    throw error
+                }
+                try? await smb.removeItem(atPath: backup)
+            } catch {
+                try? await smb.removeItem(atPath: staged)
+                throw error
+            }
+        } else { throw ServiceError.disconnected }
+        return try await current().revision
+    }
+
     func catalog() async throws -> [ServiceTrack] {
         if service.kind == .smb && service.folder.isEmpty { throw ServiceError.folder }
         var pending = [service.folder]
@@ -111,11 +167,13 @@ final class MusicShare {
                 let artist = names.count > 1 ? names.first : (path.count > service.folder.count + 1 ? path.dropLast().last : nil)
                 let sidecar = ["ttml", "yrc", "lrc", "txt"].compactMap { files[stem.lowercased() + "." + $0] }.first
                 let cover = ["cover.jpg", "folder.jpg", "cover.png", "folder.png"].compactMap { files[$0] }.first
-                tracks.append(ServiceTrack(service: service, key: location.joined(separator: "/"), ext: ext,
+                var track = ServiceTrack(service: service, key: location.joined(separator: "/"), ext: ext,
                     revision: [item.revision, sidecar?.revision ?? "", cover?.revision ?? ""].joined(separator: ":"),
                     title: title, artist: artist, album: path.count > service.folder.count ? path.last : nil,
                     cover: cover.map { (path + [$0.name]).joined(separator: "/") },
-                    sidecar: sidecar.map { (path + [$0.name]).joined(separator: "/") }))
+                    sidecar: sidecar.map { (path + [$0.name]).joined(separator: "/") })
+                track.fileRevision = item.revision
+                tracks.append(track)
             }
         }
         return tracks.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
@@ -126,6 +184,7 @@ private final class WebDAVListing: NSObject, XMLParserDelegate {
     let folder: URL
     private var items: [ShareEntry] = []
     private var text = "", href = "", revision = ""
+    private var entityTag: String?
     private var directory = false, multistatus = false, sawResponse = false
     init(folder: URL) { self.folder = folder }
 
@@ -143,7 +202,7 @@ private final class WebDAVListing: NSObject, XMLParserDelegate {
         text = ""
         switch name {
         case "multistatus": multistatus = true
-        case "response": href = ""; revision = ""; directory = false
+        case "response": href = ""; revision = ""; directory = false; entityTag = nil
         case "collection": directory = true
         default: break
         }
@@ -153,7 +212,10 @@ private final class WebDAVListing: NSObject, XMLParserDelegate {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         switch name {
         case "href": href = value
-        case "getetag", "getcontentlength", "getlastmodified": revision += ":" + value
+        case "getetag":
+            if !value.isEmpty { entityTag = value }
+            revision += ":" + value
+        case "getcontentlength", "getlastmodified": revision += ":" + value
         case "response":
             guard !href.isEmpty, let child = URL(string: href, relativeTo: folder)?.absoluteURL,
                   !child.path(percentEncoded: true).lowercased().contains("%2f") else { return }
@@ -164,7 +226,7 @@ private final class WebDAVListing: NSObject, XMLParserDelegate {
             sawResponse = true
             guard components.count == base.count + 1, let last = components.last,
                   MusicService.validName(String(last)) else { return }
-            items.append(ShareEntry(name: String(last), directory: directory || child.hasDirectoryPath, revision: revision))
+            items.append(ShareEntry(name: String(last), directory: directory || child.hasDirectoryPath, revision: revision, entityTag: entityTag))
         default: break
         }
     }

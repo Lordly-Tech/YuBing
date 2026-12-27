@@ -47,7 +47,7 @@ final class PhoneWatchSyncService: NSObject {
     }
 
     private func makeSnapshot() -> WatchMusicSnapshot {
-        let tracks = library.localSongs.prefix(100).map {
+        let tracks = library.songs.prefix(100).map {
             WatchMusicTrack(id: Int64($0.id), title: $0.name, artist: $0.artistText)
         }
         let queue = player.queue.prefix(50).map {
@@ -97,9 +97,10 @@ final class PhoneWatchSyncService: NSObject {
             switch command.action {
             case .play:
                 guard let id = command.trackID,
-                      let localID = Int(exactly: id),
-                      let song = self.library.localSongs.first(where: { $0.id == localID }) else { return }
-                await self.player.play(song, in: self.library.localSongs)
+                      let trackID = Int(exactly: id) else { return }
+                let source = ServiceTrack.isRemote(trackID) ? self.library.network.songs(for: trackID) : self.library.localSongs
+                guard let song = source.first(where: { $0.id == trackID }) else { return }
+                await self.player.play(song, in: source)
             case .playFromQueue:
                 guard let id = command.trackID,
                       let localID = Int(exactly: id),
@@ -138,10 +139,12 @@ final class PhoneWatchSyncService: NSObject {
 
     private func startOfflineTransfer(for requestedTrackIDs: [Int64]) {
         let newTrackIDs = requestedTrackIDs.compactMap { Int(exactly: $0) }.filter {
-            !ServiceTrack.isRemote($0) && scheduledOfflineTrackIDs.insert($0).inserted
+            scheduledOfflineTrackIDs.insert($0).inserted
         }
         guard !newTrackIDs.isEmpty else { return }
-        let titles = Dictionary(uniqueKeysWithValues: library.localSongs.map { ($0.id, $0.name) })
+        let ids = Set(newTrackIDs)
+        let titles = Dictionary(library.allSongs.lazy.filter { ids.contains($0.id) }.map { ($0.id, $0.name) },
+                                uniquingKeysWith: { first, _ in first })
         let jobs = library.transfers.enqueue(.watch, newTrackIDs.map { titles[$0] ?? String($0) })
         for (id, job) in zip(newTrackIDs, jobs) { jobIDs[id] = job }
         guard WCSession.isSupported(), WCSession.default.activationState == .activated,
@@ -185,14 +188,16 @@ final class PhoneWatchSyncService: NSObject {
                         temporaryFiles.forEach { try? FileManager.default.removeItem(at: $0) }
                         continue
                     }
-                    let song = self.library.localSongs.first { $0.id == id }
+                    let song = ServiceTrack.isRemote(id) ? self.library.network.track(for: id)?.song
+                        : self.library.localSongs.first { $0.id == id }
+                    guard let song else { throw ServiceError.disconnected }
                     let resolvedLyrics = try? await self.library.localMusic.localLyrics(
-                        for: id, metadataTitle: song?.name
+                        for: id, metadataTitle: song.name
                     )
                     let track = WatchMusicTrack(
                         id: Int64(id),
-                        title: song?.name ?? source.url.deletingPathExtension().lastPathComponent,
-                        artist: song?.artistText ?? ""
+                        title: song.name,
+                        artist: song.artistText
                     )
                     let offlineTrack = WatchOfflineTrack(
                         track: track,

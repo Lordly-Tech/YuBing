@@ -8,10 +8,14 @@ struct WatchOfflineSyncSheet: View {
     @State private var showingHistory = false
     @State private var query = ""
 
+    @State private var sourceID: UUID?
+    @State private var initialized = false
+
     private var songs: [Song] {
+        let choices = sourceID.map { library.network.songs(in: $0) } ?? library.localSongs
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return library.localSongs }
-        return library.localSongs.filter {
+        guard !trimmed.isEmpty else { return choices }
+        return choices.filter {
             $0.name.localizedCaseInsensitiveContains(trimmed)
                 || $0.artistText.localizedCaseInsensitiveContains(trimmed)
         }
@@ -20,6 +24,14 @@ struct WatchOfflineSyncSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                if !library.network.services.isEmpty {
+                    Picker("ui.service.source", selection: $sourceID) {
+                        Text("ui.local_music.title").tag(nil as UUID?)
+                        ForEach(library.network.services) { service in
+                            Text(service.name).tag(Optional(service.id))
+                        }
+                    }
+                }
                 Section {
                     ForEach(songs) { song in
                         Button {
@@ -65,13 +77,17 @@ struct WatchOfflineSyncSheet: View {
                     }
                 }
             }
+            .onAppear {
+                if !initialized { sourceID = library.network.selectedID; initialized = true }
+            }
+            .onChange(of: sourceID) { query = "" }
             .navigationDestination(isPresented: $showingHistory) { TransferHistoryView() }
             .navigationTitle(L10n.string("ui.transfer.watch"))
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: L10n.string("ui.transfer.search"))
             .safeAreaInset(edge: .bottom) {
                 Button {
-                    watchSync.syncOffline(trackIDs: library.localSongs
+                    watchSync.syncOffline(trackIDs: library.allSongs
                         .filter { selectedIDs.contains($0.id) }
                         .map(\.id))
                     selectedIDs.removeAll()

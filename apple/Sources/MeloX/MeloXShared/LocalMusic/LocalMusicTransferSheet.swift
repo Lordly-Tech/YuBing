@@ -40,14 +40,6 @@ struct LocalMusicTransferSheet: View {
                                 .padding(14)
                                 .background(.quaternary, in: .rect(cornerRadius: 12))
 
-                            HStack(spacing: 12) {
-                                Text("ui.local_music.wifi.code").foregroundStyle(.secondary)
-                                Text(verbatim: server.pairingCode)
-                                    .font(.title2.monospacedDigit().bold())
-                                    .tracking(3)
-                                    .foregroundStyle(.tint)
-                                    .textSelection(.enabled)
-                            }
                             Button {
                                 UIPasteboard.general.string = address
                                 didCopyAddress = true
@@ -58,7 +50,7 @@ struct LocalMusicTransferSheet: View {
                                 )
                             }
                             .buttonStyle(.bordered)
-                            if let link = server.directLink, let qr = qrImage(for: link) {
+                            if let qr = qrImage(for: address) {
                                 qr.interpolation(.none).resizable().scaledToFit()
                                     .frame(width: 164, height: 164)
                                     .padding(20)

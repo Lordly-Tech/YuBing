@@ -480,9 +480,8 @@
 "ui.local_music.title" = "Local Music";
 "ui.local_music.add" = "Add Music";
 "ui.local_music.wifi.title" = "Wi-Fi Transfer";
-"ui.local_music.wifi.instructions" = "On the same Wi-Fi network, open the address in a browser and enter the code.";
+"ui.local_music.wifi.instructions" = "Anyone on this Wi-Fi network with the address can upload. Use a trusted network.";
 "ui.local_music.wifi.waiting" = "Connecting…";
-"ui.local_music.wifi.code" = "Pairing code";
 "ui.local_music.wifi.qr" = "Scan to connect";
 "ui.local_music.wifi.retry" = "Retry";
 "ui.local_music.wifi.unavailable" = "Connect to Wi-Fi and try again.";
@@ -658,3 +657,8 @@
 "ui.service.incomplete" = "Couldn’t finish reading the library. Try again.";
 "ui.service.disconnected" = "The source is disconnected. Reconnect and try again.";
 "ui.service.http" = "The server returned HTTP %ld.";
+"ui.metadata.write_server" = "Write to original server file";
+"ui.metadata.remote_note" = "Only this song on the server will be updated.";
+"ui.metadata.library_note" = "Saved in YuBing until you remove this connection.";
+"ui.service.unsafe_write" = "This server cannot verify file versions. Turn off writing to the server to save in YuBing.";
+"ui.service.recovery" = "Replacement interrupted. Check the original folder for the backup %@.";

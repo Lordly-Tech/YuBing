@@ -3,6 +3,8 @@ import SwiftUI
 struct PlaylistTrackList: View {
     @Environment(AppSettings.self) private var settings
     @State private var editing: Song?
+    @Environment(PhoneWatchSyncService.self) private var watchSync
+    @State private var showingHistory = false
     let tracks: [Song]
     let searchQuery: String
     let sourceID: Int
@@ -32,7 +34,11 @@ struct PlaylistTrackList: View {
                         onPlaySong: keywords.isEmpty ? onPlaySong : nil,
                         onRemoveSong: onRemoveSong,
                         isHighlighted: highlightedSongID == song.id,
-                        edit: { editing = song }
+                        edit: { editing = song },
+                        sendToWatch: {
+                            watchSync.syncOffline(trackIDs: [song.id])
+                            showingHistory = true
+                        }
                     )
                     .id(song.id)
 
@@ -47,6 +53,7 @@ struct PlaylistTrackList: View {
                     }
                 }
             }
+            .sheet(isPresented: $showingHistory) { TransferHistorySheet() }
             .sheet(item: $editing) { SongMetadataEditor(song: $0) }
         }
     }
@@ -64,6 +71,7 @@ private struct PlaylistTrackRow: View {
     let onRemoveSong: ((Song) -> Void)?
     let isHighlighted: Bool
     let edit: () -> Void
+    let sendToWatch: () -> Void
 
     @Environment(\.openMusicRoute) private var openMusicRoute
     @Environment(PlayerStore.self) private var player
@@ -80,11 +88,6 @@ private struct PlaylistTrackRow: View {
     var body: some View {
         // The collection already scrolls vertically. Give each row its own horizontal
         // snap points so a swipe never has to compete with the parent pan gesture.
-        if ServiceTrack.isRemote(song.id) { trackContent }
-        else { editableRow }
-    }
-
-    private var editableRow: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 0) {
                 trackContent.containerRelativeFrame(.horizontal)
@@ -153,9 +156,8 @@ private struct PlaylistTrackRow: View {
             .accessibilityIdentifier("collection-track-\(song.id)")
 
             Menu {
-                if !ServiceTrack.isRemote(song.id) {
-                    Button("ui.metadata.edit", systemImage: "pencil", action: edit)
-                }
+                Button("ui.metadata.edit", systemImage: "pencil", action: edit)
+                Button("ui.transfer.watch", systemImage: "applewatch", action: sendToWatch)
                 Button {
                     Task { await player.playNext(song) }
                 } label: {

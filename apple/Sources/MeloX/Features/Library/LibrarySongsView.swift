@@ -2,7 +2,6 @@ import SwiftUI
 
 struct LibrarySongsView: View {
     let searchQuery: String
-    var favoritesOnly = true
 
     @Environment(LibraryStore.self) private var library
     @Environment(PlayerStore.self) private var player
@@ -34,19 +33,15 @@ struct LibrarySongsView: View {
                     TrackRowView(song: song, showsArtwork: true)
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier("\(favoritesOnly ? "favorite" : "network")-track-\(song.name)")
+                .accessibilityIdentifier("favorite-track-\(song.name)")
                 .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                    if !ServiceTrack.isRemote(song.id) {
-                        Button("ui.transfer.watch", systemImage: "applewatch") {
-                            watchSync.syncOffline(trackIDs: [song.id])
-                            showingHistory = true
-                        }.tint(.accentColor)
-                    }
+                    Button("ui.transfer.watch", systemImage: "applewatch") {
+                        watchSync.syncOffline(trackIDs: [song.id])
+                        showingHistory = true
+                    }.tint(.accentColor)
                 }
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    if !ServiceTrack.isRemote(song.id) {
-                        Button("ui.metadata.edit", systemImage: "pencil") { editing = song }.tint(.accentColor)
-                    }
+                    Button("ui.metadata.edit", systemImage: "pencil") { editing = song }.tint(.accentColor)
                     if library.contains(song: song) {
                         Button(role: .destructive) { library.toggle(song: song) } label: {
                             Label("ui.common.unfavorite", systemImage: "heart.slash")
@@ -69,8 +64,6 @@ struct LibrarySongsView: View {
                     ContentUnavailableView.search(
                         text: normalizedSearchQuery
                     )
-                } else if !favoritesOnly {
-                    ContentUnavailableView("ui.songs.empty", systemImage: "music.note.list")
                 } else {
                     ContentUnavailableView(
                         "ui.library.no_favorite_songs",
@@ -91,7 +84,7 @@ struct LibrarySongsView: View {
 
     private var filteredSongs: [Song] {
         filterMusicCollectionTracks(
-            favoritesOnly ? library.favoriteSongs : library.songs,
+            library.favoriteSongs,
             query: normalizedSearchQuery
         )
     }

@@ -8,6 +8,10 @@ struct SongMetadataEditor: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlayerStore.self) private var player
     @State private var record: LocalMusicTrack?
+    @State private var online: ServiceTrack?
+    @State private var writeFile = false
+    private var isOnline: Bool { ServiceTrack.isRemote(song.id) }
+    private var fileServer: Bool { library.network.service(for: song.id)?.kind.isFileServer == true }
     @State private var title = ""
     @State private var artist = ""
     @State private var album = ""
@@ -27,6 +31,7 @@ struct SongMetadataEditor: View {
     private var note: String {
         guard let record else { return "" }
         if !valid { return L10n.string("ui.metadata.invalid") }
+        if isOnline { return L10n.string(writeFile ? "ui.metadata.remote_note" : "ui.metadata.library_note") }
         return L10n.string(record.location == nil ? "ui.metadata.note" : "ui.metadata.original_note")
     }
 
@@ -46,7 +51,7 @@ struct SongMetadataEditor: View {
                                 .frame(width: 72, height: 72)
                                 .clipShape(.rect(cornerRadius: 10))
                         } else {
-                            ArtworkImage(url: song.album?.artworkURL, cornerRadius: 10)
+                            ArtworkImage(url: online?.artworkURL ?? song.album?.artworkURL, cornerRadius: 10)
                                 .frame(width: 72, height: 72)
                         }
                         VStack(alignment: .leading, spacing: 5) {
@@ -54,9 +59,11 @@ struct SongMetadataEditor: View {
                                 Label("ui.metadata.choose_artwork", systemImage: "photo")
                                     .font(.body.weight(.semibold))
                             }
-                            Text("ui.metadata.artwork_note")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                            if !isOnline {
+                                Text("ui.metadata.artwork_note")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                     .padding(.vertical, 3)
@@ -70,6 +77,7 @@ struct SongMetadataEditor: View {
                 Section {
                     field("ui.metadata.track", $track).keyboardType(.numberPad)
                     field("ui.metadata.disc", $disc).keyboardType(.numberPad)
+                    if fileServer { Toggle("ui.metadata.write_server", isOn: $writeFile) }
                 } footer: {
                     Text(note)
                 }
@@ -103,7 +111,13 @@ struct SongMetadataEditor: View {
             .task {
                 guard record == nil else { return }
                 do {
-                    let value = try await library.localMusic.metadata(for: song.id)
+                    let value: LocalMusicTrack
+                    if isOnline {
+                        let item = try await library.network.editingTrack(song.id)
+                        online = item
+                        writeFile = fileServer && item.fileRevision != nil && item.writtenToFile != false
+                        value = item.editableMetadata
+                    } else { value = try await library.localMusic.metadata(for: song.id) }
                     title = value.title
                     artist = value.artist ?? ""
                     album = value.album ?? ""
@@ -134,13 +148,17 @@ struct SongMetadataEditor: View {
         value.trackNumber = Int(track)
         value.discNumber = Int(disc)
         do {
-            try await library.localMusic.updateMetadata(value, artwork: selectedArtwork)
+            if let online {
+                try await library.network.updateMetadata(value, original: online, artwork: selectedArtwork, writeFile: writeFile)
+            } else {
+                try await library.localMusic.updateMetadata(value, artwork: selectedArtwork)
+            }
         } catch {
             // A later track in an album can be read-only even after this song was saved.
             errorMessage = error.localizedDescription
-            if let current = try? await library.localMusic.metadata(for: value.id) { record = current }
+            if !isOnline, let current = try? await library.localMusic.metadata(for: value.id) { record = current }
         }
-        await library.refresh()
+        if !isOnline { await library.refresh() }
         await player.reconcileLibrary()
         if errorMessage == nil { dismiss() }
     }

@@ -15,7 +15,7 @@ private final class ServiceSessionDelegate: NSObject, URLSessionTaskDelegate, @u
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         guard let url = request.url, url.host == origin.host, url.scheme == origin.scheme, url.port == origin.port,
-              url.user == nil, url.password == nil, request.httpMethod == "GET" else { return completionHandler(nil) }
+              url.user == nil, url.password == nil, request.httpMethod == "GET", task.originalRequest?.httpMethod == "GET" else { return completionHandler(nil) }
         completionHandler(request)
     }
 
@@ -71,6 +71,22 @@ final class ServiceHTTP: @unchecked Sendable {
         try validate(response)
         guard (try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) <= limit else { throw ServiceError.tooLarge }
         return try Data(contentsOf: url)
+    }
+
+    func replace(_ url: URL, with file: URL, entityTag: String) async throws {
+        guard entityTag.hasPrefix("\""), entityTag.hasSuffix("\""), entityTag.count >= 2,
+              !entityTag.dropFirst().dropLast().contains("\""),
+              !entityTag.contains("\r"), !entityTag.contains("\n") else { throw TagWriteError.changed }
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.setValue(entityTag, forHTTPHeaderField: "If-Match")
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        let (_, response) = try await session.upload(for: request, fromFile: file)
+        let status = (response as? HTTPURLResponse)?.statusCode
+        if status == 412 { throw TagWriteError.changed }
+        if status == 403 || status == 405 { throw CocoaError(.fileWriteNoPermission) }
+        try validate(response)
+        guard status == 200 || status == 204 else { throw TagWriteError.failed }
     }
 
     func download(_ request: URLRequest, to destination: URL) async throws {

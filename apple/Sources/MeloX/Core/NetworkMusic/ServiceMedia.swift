@@ -63,6 +63,48 @@ nonisolated enum ServiceMedia {
         return metadata
     }
 
+    static func edit(_ track: ServiceTrack, value: LocalMusicTrack, artwork: Data?,
+                     service: MusicService, writePassword: String?) async throws -> ServiceTrack {
+        var result = track
+        let manager = FileManager.default
+        let folder = ServiceFiles.edits(service.id)
+        var coverName = track.editedCover
+        var jpeg: Data?
+        if let artwork {
+            guard let data = ArtworkThumbnailEncoder.jpegData(from: artwork, maximumPixelSize: 1024,
+                    compressionQuality: 0.9, maximumByteCount: 8 * 1024 * 1024) else { throw TagWriteError.invalid }
+            jpeg = data
+            coverName = UUID().uuidString + ".jpg"
+        } else if writePassword != nil, track.writtenToFile != true, let coverName {
+            jpeg = try Data(contentsOf: folder.appending(component: coverName))
+        }
+        if let writePassword {
+            // Edit an independent copy, never the active decoder's audio file.
+            var previous = track.editableMetadata
+            if track.edited == true && track.writtenToFile != true { previous.hasEditedMetadata = true }
+            var changes = previous.tagChanges(to: value)
+            changes["ALBUMARTIST"] = nil
+            if !changes.isEmpty || jpeg != nil {
+                let staged = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).\(track.ext)")
+                defer { try? manager.removeItem(at: staged) }
+                try manager.copyItem(at: track.cacheDirectory.appending(path: "audio.\(track.ext)"), to: staged)
+                let written = try LocalMusicLibrary.replaceTags(at: staged, expected: nil, changes: changes, jpeg: jpeg)
+                let share = try MusicShare(service, password: writePassword)
+                let revision = try await share.replace(track, with: written)
+                let oldLength = track.fileRevision?.count ?? 0
+                result.revision = revision + String(track.revision.dropFirst(oldLength))
+                result.fileRevision = revision
+                result.artFile = nil
+            }
+        }
+        if artwork != nil, let jpeg, let coverName {
+            try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+            try jpeg.write(to: folder.appending(component: coverName), options: .atomic)
+        }
+        result.setTags(value, coverName: coverName, written: writePassword != nil)
+        return result
+    }
+
     static func source(_ id: Int, doP: Bool) async throws -> PlaybackSource {
         let metadata = try await NetworkMusicStore.shared.prepare(id)
         guard let track = await NetworkMusicStore.shared.track(for: id) else { throw ServiceError.disconnected }

@@ -74,7 +74,7 @@ nonisolated struct MusicService: Codable, Identifiable, Equatable, Sendable {
 
 nonisolated enum ServiceError: LocalizedError {
     case address, authentication, reenter, response, keychain, folder, tooLarge, incomplete, disconnected
-    case http(Int)
+    case http(Int), unsafeWrite, recovery(String)
     var errorDescription: String? {
         switch self {
         case .address: L10n.string("ui.service.invalid_address")
@@ -86,6 +86,8 @@ nonisolated enum ServiceError: LocalizedError {
         case .tooLarge: L10n.string("ui.service.large")
         case .incomplete: L10n.string("ui.service.incomplete")
         case .disconnected: L10n.string("ui.service.disconnected")
+        case .unsafeWrite: L10n.string("ui.service.unsafe_write")
+        case .recovery(let name): L10n.format("ui.service.recovery", name)
         case .http(let code): L10n.format("ui.service.http", code)
         }
     }
@@ -129,7 +131,14 @@ nonisolated struct ServiceTrack: Codable, Identifiable, Sendable {
     let serviceID: UUID
     let key: String
     let ext: String
-    let revision: String
+    var revision: String
+    var fileRevision: String?
+    var discNumber: Int?
+    // Persist user edits outside the disposable playback cache. Server writes
+    // expire on an external file change. Library-only edits survive rescans.
+    var edited: Bool?
+    var writtenToFile: Bool?
+    var editedCover: String?
     var title: String
     var artist: String?
     var album: String?
@@ -146,13 +155,30 @@ nonisolated struct ServiceTrack: Codable, Identifiable, Sendable {
         info = metadata.audioInfo ?? info
         if metadata.durationMS > 0 { durationMS = metadata.durationMS }
         artFile = metadata.artworkName
-        if fileServer {
+        if fileServer && edited != true {
             title = metadata.title
             artist = metadata.artist ?? artist
             album = metadata.album ?? album
             albumArtist = metadata.albumArtist
             trackNumber = metadata.trackNumber
+            discNumber = metadata.discNumber
         }
+    }
+
+    mutating func setTags(_ value: LocalMusicTrack, coverName: String?, written: Bool) {
+        title = value.title
+        artist = value.artist
+        album = value.album
+        trackNumber = value.trackNumber
+        discNumber = value.discNumber
+        editedCover = coverName
+        edited = true
+        writtenToFile = written
+    }
+
+    var editableMetadata: LocalMusicTrack {
+        LocalMusicTrack(id: id, title: title, artist: artist, album: album, durationMS: durationMS,
+                        fileExtension: ext, albumArtist: albumArtist, trackNumber: trackNumber, discNumber: discNumber)
     }
 
     // The local importer allocates IDs in [Int.min/2, Int.min/4). Network
@@ -189,6 +215,7 @@ nonisolated struct ServiceTrack: Codable, Identifiable, Sendable {
     }
 
     var artworkURL: URL? {
+        if let editedCover { return ServiceFiles.edits(serviceID).appending(component: editedCover) }
         if let cover, !cover.isEmpty {
             let key = Self.identifier("\(serviceID):\(cover)")
             return ServiceFiles.cache(serviceID).appending(path: "Art/\(key).jpg")
@@ -207,13 +234,14 @@ nonisolated struct ServiceTrack: Codable, Identifiable, Sendable {
         let albumID = Self.identifier("\(scope):album:\(group)")
         let release = Album(id: album == nil ? id : albumID, name: album ?? "", picURL: art,
                             artists: albumArtist.map { [performer($0)] } ?? artists)
-        return Song(id: id, name: title, artists: artists, album: release, durationMS: durationMS, trackNumber: trackNumber)
+        return Song(id: id, name: title, artists: artists, album: release, durationMS: durationMS, trackNumber: trackNumber, disc: discNumber.map(String.init))
     }
 }
 
 nonisolated enum ServiceFiles {
     static let root = URL.applicationSupportDirectory.appending(path: "MusicServices", directoryHint: .isDirectory)
     static let cacheRoot = URL.cachesDirectory.appending(path: "MusicServices", directoryHint: .isDirectory)
+    static func edits(_ id: UUID) -> URL { root.appending(path: id.uuidString, directoryHint: .isDirectory) }
     static func catalog(_ id: UUID) -> URL { root.appending(path: "\(id.uuidString).json") }
     static func cache(_ id: UUID) -> URL { cacheRoot.appending(path: id.uuidString, directoryHint: .isDirectory) }
 }

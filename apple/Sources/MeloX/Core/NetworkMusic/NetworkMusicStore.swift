@@ -13,7 +13,7 @@ private nonisolated struct ServiceCatalog: Sendable {
         self.service = service
         for track in records where track.serviceID == service.id && indices[track.id] == nil {
             indices[track.id] = tracks.count
-            if track.cover != nil, let url = track.artworkURL { covers[url] = track.id }
+            if track.editedCover == nil, track.cover != nil, let url = track.artworkURL { covers[url] = track.id }
             tracks.append(track)
             songs.append(track.song)
         }
@@ -51,9 +51,13 @@ private nonisolated struct ServiceCatalog: Sendable {
                 guard let old = previous.indices[records[index].id] else { continue }
                 let cached = previous.tracks[old]
                 if records[index].revision == cached.revision, records[index].ext == cached.ext {
-                    if service.kind.isFileServer { records[index] = cached }
+                    if service.kind.isFileServer && cached.fileRevision != nil { records[index] = cached }
                     records[index].artFile = cached.artFile
                     records[index].info = cached.info ?? records[index].info
+                }
+                if cached.edited == true, cached.writtenToFile != true || cached.fileRevision == records[index].fileRevision {
+                    records[index].setTags(cached.editableMetadata, coverName: cached.editedCover,
+                                           written: cached.writtenToFile == true)
                 }
             }
         }
@@ -94,6 +98,7 @@ final class NetworkMusicStore {
     var songs: [Song] { selectedID.flatMap { catalogs[$0]?.songs } ?? [] }
     var albums: [Album] { selectedID.flatMap { catalogs[$0]?.albums } ?? [] }
     var allSongs: [Song] { services.flatMap { catalogs[$0.id]?.songs ?? [] } }
+    func songs(in serviceID: UUID) -> [Song] { catalogs[serviceID]?.songs ?? [] }
     func count(_ id: UUID) -> Int { catalogs[id]?.songs.count ?? 0 }
     func service(for id: Int) -> MusicService? {
         guard ServiceTrack.isRemote(id) else { return nil }
@@ -168,6 +173,7 @@ final class NetworkMusicStore {
         for (key, task) in transfers where catalogs[id]?.indices[key] != nil { task.cancel() }
         for (key, task) in images where catalogs[id]?.covers[key] != nil { task.cancel() }
         try? FileManager.default.removeItem(at: ServiceFiles.cache(id))
+        try? FileManager.default.removeItem(at: ServiceFiles.edits(id))
     }
 
     private func client(_ service: MusicService, password: String) -> MusicServerAPI? {
@@ -191,24 +197,68 @@ final class NetworkMusicStore {
         catch ServiceError.authentication { clients[service.id] = nil; throw ServiceError.authentication }
     }
 
+    func editingTrack(_ id: Int) async throws -> ServiceTrack {
+        guard let service = service(for: id) else { throw ServiceError.disconnected }
+        if service.kind.isFileServer, track(for: id)?.edited != true {
+            _ = try await prepare(id)
+        }
+        guard let track = track(for: id) else { throw ServiceError.disconnected }
+        return track
+    }
+
+    func updateMetadata(_ value: LocalMusicTrack, original: ServiceTrack, artwork: Data?, writeFile: Bool) async throws {
+        let id = value.id
+        guard let service = service(for: id), let current = track(for: id), current.id == original.id,
+              current.revision == original.revision, current.song == original.song else { throw TagWriteError.changed }
+        guard busy.insert(service.id).inserted else { throw ServiceError.incomplete }
+        defer { busy.remove(service.id) }
+        let password: String?
+        if writeFile {
+            guard service.kind.isFileServer else { throw CocoaError(.fileWriteNoPermission) }
+            _ = try await prepare(id)
+            password = try MusicCredentials.password(service.id)
+        } else { password = nil }
+        let result = try await ServiceMedia.edit(current, value: value, artwork: artwork,
+                                                 service: service, writePassword: password)
+        guard var snapshot = catalogs[service.id], let index = snapshot.indices[id] else { throw ServiceError.disconnected }
+        snapshot.tracks[index] = result
+        try await snapshot.save()
+        // Other tracks can finish loading while the catalog is being saved.
+        catalogs[service.id]?.tracks[index] = result
+        catalogs[service.id]?.songs[index] = result.song
+        if let songs = catalogs[service.id]?.songs {
+            let albums = await Task.detached(priority: .utility) { LibraryStore.makeAlbums(songs) }.value
+            if catalogs[service.id]?.songs == songs { catalogs[service.id]?.albums = albums }
+        }
+        catalogRevision += 1
+    }
+
     // The player, lyrics and AutoMix can request the same original concurrently.
     func prepare(_ id: Int) async throws -> LocalMusicTrack {
         if let existing = transfers[id] { return try await existing.value }
         guard let track = track(for: id), let service = service(for: id) else { throw ServiceError.disconnected }
         let password = try MusicCredentials.password(service.id)
         let api = client(service, password: password)
-        let task = Task { try await ServiceMedia.fetch(track, service: service, password: password, api: api) }
+        let task = Task {
+            let metadata = try await ServiceMedia.fetch(track, service: service, password: password, api: api)
+            try Task.checkCancellation()
+            try await self.apply(metadata, to: track, service: service)
+            return metadata
+        }
         transfers[id] = task
         defer { transfers[id] = nil }
-        let metadata: LocalMusicTrack
-        do { metadata = try await task.value }
+        do { return try await task.value }
         catch ServiceError.authentication { clients[service.id] = nil; throw ServiceError.authentication }
+    }
+
+    private func apply(_ metadata: LocalMusicTrack, to track: ServiceTrack, service: MusicService) async throws {
+        let id = track.id
         guard let index = catalogs[service.id]?.indices[id], var updated = self.track(for: id),
               updated.cacheDirectory == track.cacheDirectory else { throw ServiceError.disconnected }
         updated.apply(metadata, fileServer: service.kind.isFileServer)
         let song = updated.song
         let changed = catalogs[service.id]?.songs[index] != song
-        if changed || updated.info != track.info {
+        if changed || updated.info != track.info || updated.artFile != track.artFile {
             catalogs[service.id]?.tracks[index] = updated
             catalogs[service.id]?.songs[index] = song
         }
@@ -216,6 +266,5 @@ final class NetworkMusicStore {
             let albums = await Task.detached(priority: .utility) { LibraryStore.makeAlbums(songs) }.value
             if catalogs[service.id]?.songs == songs { catalogs[service.id]?.albums = albums }
         }
-        return metadata
     }
 }
