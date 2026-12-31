@@ -20,7 +20,7 @@ def sign_jwt(key_id, issuer_id):
     key = Path.home() / ".appstoreconnect" / "private_keys" / f"AuthKey_{key_id}.p8"
     now = int(time.time())
     header = base64url(json.dumps({"alg": "ES256", "kid": key_id, "typ": "JWT"}).encode())
-    claims = base64url(json.dumps({"iss": issuer_id, "iat": now, "exp": now + 300, "aud": "appstoreconnect-v1"}).encode())
+    claims = base64url(json.dumps({"iss": issuer_id, "iat": now - 30, "exp": now + 300, "aud": "appstoreconnect-v1"}).encode())
     payload = f"{header}.{claims}"
     der = subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(key)], input=payload.encode(), capture_output=True, check=True).stdout
     # ES256 JWTs use a 64-byte r || s signature. The OpenSSL result is a DER sequence of two integers.
@@ -47,6 +47,7 @@ def request(path, params=None):
 
 def wait(app, marketing, build):
     limit = time.monotonic() + int(os.environ.get("ASC_PROCESSING_TIMEOUT_SECONDS", "1800"))
+    auth_retries = 2
     while time.monotonic() < limit:
         try:
             response = request("builds", {"filter[app]": app, "filter[version]": build,
@@ -71,10 +72,15 @@ def wait(app, marketing, build):
                         print("TestFlight groups assigned to this build:", len(groups), flush=True)
                     except (HTTPError, URLError, TimeoutError, KeyError) as error:
                         print(f"::warning::Apple accepted the build but its beta group details could not be queried ({error}).")
-                    return
+                    return True
             else:
                 print(f"Waiting for the Apple processing record for {marketing} ({build}).", flush=True)
         except HTTPError as error:
+            if error.code == 401 and auth_retries:
+                auth_retries -= 1
+                print("Retrying App Store Connect with a fresh token.", flush=True)
+                time.sleep(10)
+                continue
             if error.code in {401, 403, 404}:
                 print(f"::warning::Upload succeeded but this API key could not confirm build processing (HTTP {error.code}).", flush=True)
                 return
@@ -89,4 +95,5 @@ def wait(app, marketing, build):
 
 
 if __name__ == "__main__":
-    wait(*sys.argv[1:])
+    if not wait(*sys.argv[1:4]) and "--require-valid" in sys.argv[4:]:
+        raise SystemExit("Could not confirm a valid build in App Store Connect.")
