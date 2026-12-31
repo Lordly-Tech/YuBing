@@ -166,35 +166,42 @@ private struct SearchDiscoveryView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlayerStore.self) private var player
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12),
-    ]
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private func columns(for width: CGFloat) -> [GridItem] {
+        let count = isPad && width >= 1_060 ? 6 : isPad && width >= 560 ? 3 : 2
+        return Array(repeating: GridItem(.flexible(), spacing: 12), count: count)
+    }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 28) {
-                recommendationSection
-
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("ui.search.browse_categories")
-                        .font(.title2.bold())
-
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(SearchMusicCategory.all) { category in
-                            NavigationLink(value: MusicRoute.library(category.page)) {
-                                SearchCategoryCard(category: category)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("search-category-\(category.id)")
-                        }
-                    }
+        GeometryReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 28) {
+                    recommendationSection
+                    categories(width: proxy.size.width)
                 }
-                .padding(.horizontal)
+                .padding(.vertical, 8)
             }
-            .padding(.vertical, 8)
+            .refreshable { await library.refreshSelectedSource() }
         }
-        .refreshable { await library.refreshSelectedSource() }
+    }
+
+    private func categories(width: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("ui.search.browse_categories")
+                .font(.title2.bold())
+
+            LazyVGrid(columns: columns(for: width), spacing: 12) {
+                ForEach(SearchMusicCategory.all) { category in
+                    NavigationLink(value: MusicRoute.library(category.page)) {
+                        SearchCategoryCard(category: category, isPad: isPad)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("search-category-\(category.id)")
+                }
+            }
+        }
+        .padding(.horizontal, 16)
     }
 
     @ViewBuilder
@@ -230,8 +237,21 @@ private struct SearchDiscoveryView: View {
 
 private struct SearchCategoryCard: View {
     let category: SearchMusicCategory
+    let isPad: Bool
 
     var body: some View {
+        Group {
+            if isPad {
+                card.frame(height: 108)
+            } else {
+                card.aspectRatio(1.55, contentMode: .fit)
+            }
+        }
+        .clipShape(.rect(cornerRadius: 14))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var card: some View {
         ZStack(alignment: .bottomLeading) {
             LinearGradient(
                 colors: category.colors,
@@ -240,22 +260,19 @@ private struct SearchCategoryCard: View {
             )
 
             Image(systemName: category.systemImage)
-                .font(.system(size: 60, weight: .bold))
+                .font(.system(size: isPad ? 48 : 60, weight: .bold))
                 .foregroundStyle(.white.opacity(0.22))
                 .rotationEffect(.degrees(-8))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .padding(14)
 
             Text(category.localizedName)
-                .font(.title3.bold())
+                .font(isPad ? .headline : .title3.bold())
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 .padding(14)
         }
-        .aspectRatio(1.55, contentMode: .fit)
-        .clipShape(.rect(cornerRadius: 14))
-        .accessibilityElement(children: .combine)
     }
 }
 

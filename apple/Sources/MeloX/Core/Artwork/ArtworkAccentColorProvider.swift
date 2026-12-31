@@ -112,11 +112,13 @@ actor ArtworkAccentColorProvider {
         for artworkURL: URL?,
         fallbackPrefersDarkAppearance: Bool = false
     ) async -> ArtworkDetailAssets {
-        guard let artworkURL else {
-            return .fallback(
-                prefersDarkAppearance: fallbackPrefersDarkAppearance
-            )
-        }
+        await artworkAssets(for: artworkURL)
+            ?? .fallback(prefersDarkAppearance: fallbackPrefersDarkAppearance)
+    }
+
+    // Only the artwork is stable across changes in system appearance.
+    func artworkAssets(for artworkURL: URL?) async -> ArtworkDetailAssets? {
+        guard let artworkURL else { return nil }
         if let cachedAssets = Self.assetsCache.assets(for: artworkURL) {
             return cachedAssets
         }
@@ -128,16 +130,15 @@ actor ArtworkAccentColorProvider {
                 data: data,
                 options: [.applyOrientationProperty: true]
             ) else {
-                return .fallback(
-                    prefersDarkAppearance: fallbackPrefersDarkAppearance
-                )
+                return nil
             }
 
             let preparedImage = downsampled(image)
+            guard let source = averageColor(of: preparedImage, extent: preparedImage.extent) else {
+                return nil
+            }
             let assets = ArtworkDetailAssets(
-                palette: makeDetailPalette(
-                    from: averageColor(of: preparedImage)
-                ),
+                palette: makeDetailPalette(from: source),
                 flowingLightPalette:
                     makeFlowingLightPalette(
                         from: preparedImage
@@ -149,12 +150,9 @@ actor ArtworkAccentColorProvider {
             Self.assetsCache.insert(assets, for: artworkURL)
             return assets
         } catch {
-            return .fallback(
-                prefersDarkAppearance: fallbackPrefersDarkAppearance
-            )
+            return nil
         }
     }
-
 
     private func downsampled(_ image: CIImage) -> CIImage {
         let maximumDimension = max(image.extent.width, image.extent.height)
@@ -187,21 +185,15 @@ actor ArtworkAccentColorProvider {
         )
     }
 
-    private func averageColor(of image: CIImage) -> SIMD3<Double> {
-        averageColor(
-            of: image,
-            extent: image.extent
-        )
-    }
-
     private func averageColor(
         of image: CIImage,
         extent: CGRect
-    ) -> SIMD3<Double> {
+    ) -> SIMD3<Double>? {
+        guard !extent.isEmpty, !extent.isInfinite else { return nil }
         let filter = CIFilter.areaAverage()
         filter.inputImage = image
         filter.extent = extent
-        guard let outputImage = filter.outputImage else { return Self.fallback }
+        guard let outputImage = filter.outputImage else { return nil }
 
         var pixel = [UInt8](repeating: 0, count: 4)
         context.render(
@@ -212,6 +204,7 @@ actor ArtworkAccentColorProvider {
             format: .RGBA8,
             colorSpace: colorSpace
         )
+        guard pixel[3] > 0 else { return nil }
 
         return SIMD3<Double>(
             Double(pixel[0]) / 255,
@@ -243,10 +236,7 @@ actor ArtworkAccentColorProvider {
                     width: cellWidth,
                     height: cellHeight
                 )
-                return averageColor(
-                    of: image,
-                    extent: cell
-                )
+                return averageColor(of: image, extent: cell) ?? Self.fallback
             }
         }
         return ArtworkFlowingLightPalette(

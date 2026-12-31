@@ -178,6 +178,9 @@
 "ui.about.app_info.section" = "App Information";
 "ui.about.version" = "Version";
 "ui.about.build" = "Build";
+"ui.about.developer" = "Developer";
+"ui.about.feedback" = "Report an issue";
+"ui.about.repository" = "YuBing on GitHub";
 "ui.settings.playback.title" = "Playback & Audio";
 "ui.settings.playback.section.playback" = "Playback";
 "ui.settings.playback.volume_control" = "Volume Control";

@@ -178,6 +178,9 @@
 "ui.about.app_info.section" = "应用信息";
 "ui.about.version" = "版本";
 "ui.about.build" = "构建版本";
+"ui.about.developer" = "开发者";
+"ui.about.feedback" = "问题反馈";
+"ui.about.repository" = "鱼饼 GitHub 仓库";
 "ui.settings.playback.title" = "播放与音频";
 "ui.settings.playback.section.playback" = "播放";
 "ui.settings.playback.volume_control" = "音量控制";

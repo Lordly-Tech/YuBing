@@ -169,9 +169,8 @@ struct ContentView: View {
     @ViewBuilder
     private var tabs: some View {
         if #available(iOS 26, *) {
-            // Let iPad start with its compact tab bar. An expanded sidebar
-            // overlays the focused cover in portrait. It remains user-selectable.
             baseTabs
+                .defaultAdaptableTabBarPlacement(.tabBar)
                 .tabBarMinimizeBehavior(usesTabletNavigation || selectedTab == .home ? .never : .onScrollDown)
         } else {
             baseTabs

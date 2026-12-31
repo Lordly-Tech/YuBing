@@ -3,6 +3,7 @@ import SwiftUI
 struct NowPlayingTabletView: View {
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(AppSettings.self) private var settings
+    @State private var controlsHeight = NowPlayingTabletLayout.initialControlsHeight
 
     @Binding var page: NowPlayingPage
     let pageTransition: NowPlayingTransitionCoordinator
@@ -41,7 +42,7 @@ struct NowPlayingTabletView: View {
 
     private var standardPlayerSurface: some View {
         GeometryReader { proxy in
-            let layout = NowPlayingTabletLayout(viewport: proxy.size)
+            let layout = NowPlayingTabletLayout(viewport: proxy.size, controlsHeight: controlsHeight)
 
             standardPlayer(layout: layout)
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
@@ -53,12 +54,11 @@ struct NowPlayingTabletView: View {
     private func standardPlayer(layout: NowPlayingTabletLayout) -> some View {
         ZStack(alignment: .topLeading) {
             ScrollView {
-                NowPlayingTabletPlayerColumn(song: song, layout: layout)
+                NowPlayingTabletPlayerColumn(song: song, layout: layout, controlsHeight: $controlsHeight)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
-            .scrollClipDisabled()
-            .frame(width: layout.playerWidth, height: layout.contentHeight)
+            .frame(width: layout.playerWidth, height: layout.playerViewportHeight)
             .offset(
                 x: page == .artwork ? layout.centeredPlayerLeading : layout.playerLeading,
                 y: NowPlayingTabletLayout.chromeHeight

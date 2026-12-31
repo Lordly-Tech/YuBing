@@ -31,33 +31,29 @@ struct MusicCollectionDetailLayoutView<Header: View, Tracks: View>: View {
                 usesAccessibilityText: dynamicTypeSize.isAccessibilitySize
             )
 
-            ZStack {
-                backdrop(metrics: metrics)
-
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        header()
-                            .padding(.horizontal, metrics.usesAdaptiveHeader ? MusicCollectionDetailMetrics.horizontalPadding : 0)
-                        tracks()
-                            .padding(.horizontal, metrics.usesAdaptiveHeader ? 12 : 0)
-                    }
-                    .padding(.bottom, 32)
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    header()
+                        .padding(.horizontal, metrics.usesAdaptiveHeader ? MusicCollectionDetailMetrics.horizontalPadding : 0)
+                    tracks()
+                        .padding(.horizontal, metrics.usesAdaptiveHeader ? 12 : 0)
                 }
-                .scrollIndicators(.hidden)
-                .refreshable { await onRefresh() }
-                .ignoresSafeArea(
-                    .container,
-                    edges: extendsPhoneHeaderUnderToolbar && !metrics.usesAdaptiveHeader ? .top : []
-                )
+                .padding(.bottom, 32)
             }
+            .scrollContentBackground(.hidden)
+            .scrollIndicators(.hidden)
+            .refreshable { await onRefresh() }
+            .ignoresSafeArea(
+                .container,
+                edges: extendsPhoneHeaderUnderToolbar && !metrics.usesAdaptiveHeader ? .top : []
+            )
             .environment(\.musicCollectionDetailMetrics, metrics)
         }
+        .background {
+            MusicCollectionArtworkBackdrop(blurredArtworkImage: blurredBackdropImage, palette: palette)
+        }
         .foregroundStyle(.primary)
-    }
-
-    @ViewBuilder
-    private func backdrop(metrics: MusicCollectionDetailMetrics) -> some View {
-        MusicCollectionArtworkBackdrop(blurredArtworkImage: blurredBackdropImage, palette: palette)
+        .environment(\.colorScheme, palette.colorScheme)
     }
 }
 

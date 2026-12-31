@@ -5,15 +5,22 @@ import CoreGraphics
 struct NowPlayingTabletLayout {
     let viewport: CGSize
     var fillsRegion = false
+    var controlsHeight: CGFloat = NowPlayingTabletLayout.initialControlsHeight
 
     static let chromeHeight: CGFloat = 56
     static let lyricsTopPadding: CGFloat = 32
     static let bottomBarHeight: CGFloat = 72
+    static let initialControlsHeight: CGFloat = 280
+    static let volumeBottomInset: CGFloat = 24
 
     var elementScale: CGFloat { 1 }
 
     var contentHeight: CGFloat {
         max(viewport.height - (fillsRegion ? 0 : Self.chromeHeight + Self.bottomBarHeight), 0)
+    }
+
+    var playerViewportHeight: CGFloat {
+        max(contentHeight - Self.volumeBottomInset, 0)
     }
 
     private var horizontalMargin: CGFloat {
@@ -52,7 +59,7 @@ struct NowPlayingTabletLayout {
     }
 
     var artworkTopInset: CGFloat {
-        min(max((contentHeight - playerWidth - 280) * 0.5, 16), 64)
+        min(max((playerViewportHeight - playerWidth - controlsHeight - metadataTopInset) * 0.5, 16), 64)
     }
 
     var metadataTopInset: CGFloat {
@@ -62,7 +69,7 @@ struct NowPlayingTabletLayout {
     var artworkSize: CGFloat {
         // Reduce the cover before compressing native controls. Short windows
         // and larger accessibility text can scroll the entire player column.
-        min(playerWidth, max(contentHeight - artworkTopInset - metadataTopInset - 260, 140))
+        min(playerWidth, max(playerViewportHeight - artworkTopInset - metadataTopInset - controlsHeight, 140))
     }
 
     var lyricsFocusAnchorOffset: CGFloat {

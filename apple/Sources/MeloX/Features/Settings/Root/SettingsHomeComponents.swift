@@ -1,5 +1,12 @@
 import SwiftUI
 
+struct SettingsCardBackground: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 26, style: .continuous)
+            .fill(Color(uiColor: .secondarySystemGroupedBackground))
+    }
+}
+
 struct SettingsHomeSectionCard: View {
     let section: SettingsCatalogSection
 
@@ -20,18 +27,7 @@ struct SettingsHomeSectionCard: View {
                     row(for: section.items[index])
                 }
             }
-            .background {
-                RoundedRectangle(
-                    cornerRadius: 26,
-                    style: .continuous
-                )
-                .fill(
-                    Color(
-                        uiColor:
-                            .secondarySystemGroupedBackground
-                    )
-                )
-            }
+            .background { SettingsCardBackground() }
         }
     }
 
@@ -74,18 +70,7 @@ struct SettingsHomeResetCard: View {
                 .padding(.vertical, 14)
                 .frame(minHeight: 60)
                 .contentShape(.rect)
-                .background {
-                    RoundedRectangle(
-                        cornerRadius: 26,
-                        style: .continuous
-                    )
-                    .fill(
-                        Color(
-                            uiColor:
-                                .secondarySystemGroupedBackground
-                        )
-                    )
-                }
+                .background { SettingsCardBackground() }
             }
             .buttonStyle(.plain)
             .foregroundStyle(.tint)

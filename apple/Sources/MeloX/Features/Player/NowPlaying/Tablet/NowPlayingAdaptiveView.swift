@@ -5,6 +5,7 @@ import SwiftUI
 struct NowPlayingAdaptiveView: View {
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(AppSettings.self) private var settings
+    @State private var controlsHeight = NowPlayingTabletLayout.initialControlsHeight
 
     @Binding var page: NowPlayingPage
     let pageTransition: NowPlayingTransitionCoordinator
@@ -36,21 +37,22 @@ struct NowPlayingAdaptiveView: View {
 
     private var playerColumn: some View {
         GeometryReader { proxy in
-            let layout = NowPlayingTabletLayout(viewport: proxy.size, fillsRegion: true)
+            let layout = NowPlayingTabletLayout(viewport: proxy.size, fillsRegion: true, controlsHeight: controlsHeight)
 
             ScrollView {
-                NowPlayingTabletPlayerColumn(song: song, layout: layout)
+                NowPlayingTabletPlayerColumn(song: song, layout: layout, controlsHeight: $controlsHeight)
                     .frame(width: layout.playerWidth)
                     .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
+            .frame(height: layout.playerViewportHeight)
         }
     }
 
     private var detailPanel: some View {
         GeometryReader { proxy in
-            let layout = NowPlayingTabletLayout(viewport: proxy.size, fillsRegion: true)
+            let layout = NowPlayingTabletLayout(viewport: proxy.size, fillsRegion: true, controlsHeight: controlsHeight)
 
             NowPlayingTabletPanels(
                 pageTransition: pageTransition,

@@ -7,6 +7,7 @@ struct NowPlayingTabletPlayerColumn: View {
 
     let song: Song
     let layout: NowPlayingTabletLayout
+    @Binding var controlsHeight: CGFloat
 
     private var isArtworkExpanded: Bool {
         player.isPlaying || !settings.shrinksPausedArtwork
@@ -24,19 +25,25 @@ struct NowPlayingTabletPlayerColumn: View {
                     value: isArtworkExpanded
                 )
 
-            NowPlayingTabletMetadata(song: song)
-                .padding(.top, layout.metadataTopInset)
+            VStack(spacing: 0) {
+                NowPlayingTabletMetadata(song: song)
 
-            NowPlayingProgressControl(song: song)
-                .padding(.top, 23 * layout.elementScale)
+                NowPlayingProgressControl(song: song)
+                    .padding(.top, 23 * layout.elementScale)
 
-            NowPlayingTransportControls(presentation: .tablet)
-                .padding(.top, 22 * layout.elementScale)
+                NowPlayingTransportControls(presentation: .tablet)
+                    .padding(.top, 22 * layout.elementScale)
 
-            NowPlayingVolumeControl()
-                .padding(.top, 12)
+                NowPlayingVolumeControl()
+                    .padding(.top, 12)
+            }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height.rounded(.up)
+            } action: { height in
+                controlsHeight = height
+            }
+            .padding(.top, layout.metadataTopInset)
         }
-        .padding(.bottom, 20)
         .foregroundStyle(.white)
     }
 }
@@ -60,10 +67,6 @@ private struct NowPlayingTabletMetadata: View {
                 .font(.body)
                 .foregroundStyle(.white.opacity(0.6))
                 .lineLimit(1)
-
-                HStack(spacing: 8) {
-
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

@@ -7,20 +7,20 @@ struct AlbumDetailView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var assets: ArtworkDetailAssets?
+    @State private var loadedArtwork: (url: URL, assets: ArtworkDetailAssets)?
     @State private var searchQuery = ""
     @State private var trackLocator = MusicCollectionTrackLocator()
 
-    init(context: AlbumRouteContext) {
-        self.context = context
-        _assets = State(initialValue: ArtworkAccentColorProvider.cachedDetailAssets(for: context.albumSummary.artworkURL))
-    }
-
     private var album: Album { library.albums.first { $0.id == context.id } ?? context.albumSummary }
     private var songs: [Song] { library.songs(in: album) }
-    private var palette: ArtworkDetailPalette { assets?.palette ?? .fallback(prefersDarkAppearance: systemColorScheme == .dark) }
 
     var body: some View {
+        let artworkURL = album.artworkURL
+        let assets = loadedArtwork?.url == artworkURL
+            ? loadedArtwork?.assets
+            : ArtworkAccentColorProvider.cachedDetailAssets(for: artworkURL)
+        let palette = assets?.palette ?? .fallback(prefersDarkAppearance: systemColorScheme == .dark)
+
         ScrollViewReader { proxy in
             AlbumDetailContent(
                 album: album, songs: songs, palette: palette,
@@ -34,6 +34,7 @@ struct AlbumDetailView: View {
                 await trackLocator.scroll(using: proxy, reduceMotion: reduceMotion)
             }
         }
+        .background(palette.backgroundColor.ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text("ui.album.search_prompt"))
@@ -56,11 +57,13 @@ struct AlbumDetailView: View {
             }
         }
         .environment(\.colorScheme, palette.colorScheme)
-        .task(id: album.artworkURL) {
-            let loaded = await ArtworkAccentColorProvider.shared.detailAssets(for: album.artworkURL,
-                fallbackPrefersDarkAppearance: systemColorScheme == .dark)
-            guard !Task.isCancelled else { return }
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { assets = loaded }
+        .task(id: artworkURL) {
+            guard let artworkURL,
+                  let loaded = await ArtworkAccentColorProvider.shared.artworkAssets(for: artworkURL),
+                  !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                loadedArtwork = (artworkURL, loaded)
+            }
         }
     }
 }
