@@ -12,6 +12,8 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     @Published private(set) var offlineTracks: [Int64: WatchOfflineTrack] = [:]
     @Published private(set) var libraryRevision = 0
     @Published private(set) var lyricRevision = 0
+    private var favoriteChanges = WatchFavoriteChanges()
+    private var disconnectedAt = Date()
     private var remoteLyrics: WatchLyricsDocument?
     private var pendingLyrics: WatchLyricsDocument?
     private(set) var catalog = WatchCatalog()
@@ -36,6 +38,11 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         super.init()
         if let data = try? Data(contentsOf: catalogURL),
            let saved = try? JSONDecoder().decode(WatchCatalog.self, from: data) { catalog = saved }
+        if let data = UserDefaults.standard.data(forKey: "watch.favoriteChanges"),
+           let pending = try? JSONDecoder().decode(WatchFavoriteChanges.self, from: data) {
+            favoriteChanges = pending
+            favoriteChanges.reconcile(&catalog)
+        }
         refreshDownloadedTracks()
     }
 
@@ -53,9 +60,14 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
 
     private func updateConnection(_ session: WCSession) {
         guard session.activationState == .activated else { return }
+        if isPhoneReachable && !session.isReachable { disconnectedAt = Date() }
         isPhoneReachable = session.isReachable
         apply(session.receivedApplicationContext)
         if isPhoneReachable { sendToPhone(.init(action: .catalog)) }
+    }
+
+    func remotePosition(at date: Date) -> TimeInterval {
+        phone.position(at: isPhoneReachable ? date : max(phone.updatedAt, disconnectedAt))
     }
 
     func changeSource() {
@@ -169,7 +181,8 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         guard let next = try? JSONDecoder().decode(WatchCatalog.self, from: data),
               next.updatedAt >= catalog.updatedAt else { return }
         catalog = next
-        try? data.write(to: catalogURL, options: .atomic)
+        favoriteChanges.reconcile(&catalog)
+        saveCatalog()
         libraryRevision &+= 1
     }
 
@@ -179,15 +192,17 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
 
     func toggleFavorite(_ id: Int64) {
         let liked = !isFavorite(id)
-        guard sendToPhone(.init(action: .favorite, trackID: id, enabled: liked)) else { return }
-        if !catalog.playlists.contains(where: { $0.id == 0 }) {
-            catalog.playlists.insert(.init(id: 0, name: L10n.string("ui.navigation.library.liked_songs"), tracks: []), at: 0)
-        }
-        guard let index = catalog.playlists.firstIndex(where: { $0.id == 0 }) else { return }
-        if liked { catalog.playlists[index].tracks.append(id) }
-        else { catalog.playlists[index].tracks.removeAll { $0 == id } }
-        try? JSONEncoder().encode(catalog).write(to: catalogURL, options: .atomic)
+        let token = UUID()
+        guard sendToPhone(.init(action: .favorite, trackID: id, requestID: token, enabled: liked)) else { return }
+        favoriteChanges.record(id, enabled: liked, token: token)
+        catalog.setFavorite(id, enabled: liked)
+        saveCatalog()
         libraryRevision &+= 1
+    }
+
+    private func saveCatalog() {
+        UserDefaults.standard.set(try? JSONEncoder().encode(favoriteChanges), forKey: "watch.favoriteChanges")
+        try? JSONEncoder().encode(catalog).write(to: catalogURL, options: .atomic)
     }
 
     // Each transfer has two independent callbacks. Publish the JSON index only when both files are ready.

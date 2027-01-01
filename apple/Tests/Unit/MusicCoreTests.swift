@@ -43,6 +43,25 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertFalse(decoded.matches(snapshot))
     }
 
+    func testWatchFavoriteChangesSurviveStaleCatalogAndRelaunch() throws {
+        var pending = WatchFavoriteChanges()
+        let first = UUID(), second = UUID()
+        pending.record(-42, enabled: true, token: first)
+        pending.record(7, enabled: false, token: second)
+        let data = try JSONEncoder().encode(pending)
+        pending = try JSONDecoder().decode(WatchFavoriteChanges.self, from: data)
+        var stale = WatchCatalog(playlists: [.init(id: 0, name: "", tracks: [7])], favoriteReceipt: first)
+        pending.reconcile(&stale)
+        pending.reconcile(&stale)
+        XCTAssertEqual(stale.playlists.first?.tracks, [-42])
+        stale.favoriteReceipt = second
+        pending.reconcile(&stale)
+        XCTAssertTrue(pending.values.isEmpty)
+        var newer = WatchCatalog()
+        pending.reconcile(&newer)
+        XCTAssertTrue(newer.playlists.isEmpty)
+    }
+
     func testWatchCanReopenOlderDownloadsAndProjectRemoteTime() throws {
         let legacy = Data(#"{"track":{"id":-9007199254740995,"title":"A","artist":"B"},"lyrics":[{"id":"1","time":1.5,"text":"a"}]}"#.utf8)
         let item = try JSONDecoder().decode(WatchOfflineTrack.self, from: legacy)

@@ -39,7 +39,7 @@ final class WatchPlaybackCoordinator: ObservableObject {
     }
 
     var isPlaying: Bool {
-        library.onWatch ? standalone.isPlaying : library.phone.isPlaying
+        library.onWatch ? standalone.isPlaying : (library.isPhoneReachable && library.phone.isPlaying)
     }
 
     var duration: TimeInterval {
@@ -71,7 +71,7 @@ final class WatchPlaybackCoordinator: ObservableObject {
     }
 
     func position(at date: Date = Date()) -> TimeInterval {
-        library.onWatch ? standalone.position(at: date) : library.phone.position(at: date)
+        library.onWatch ? standalone.position(at: date) : library.remotePosition(at: date)
     }
 
     func switchDevice() {

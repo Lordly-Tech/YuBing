@@ -25,6 +25,7 @@ final class PhoneWatchSyncService: NSObject {
     private var artwork: Data?
     private var lastCatalog: WatchCatalog?
     private var catalogDirty = true
+    private var favoriteReceipt: UUID? = UserDefaults.standard.string(forKey: "watch.favoriteReceipt").flatMap(UUID.init(uuidString:))
     private var observingCatalog = false
     private var catalogInFlight: URL?
     private var lyricsInFlight: URL?
@@ -75,11 +76,16 @@ final class PhoneWatchSyncService: NSObject {
     private func publishCatalog(_ session: WCSession) {
         guard catalogDirty, catalogInFlight == nil else { return }
         func readLibrary() -> WatchCatalog {
-            let playlists = library.ownedPlaylists.map { list in
+            var playlists = library.userPlaylists.map { list in
                 WatchMusicPlaylist(id: Int64(list.id), name: list.name,
                                    tracks: list.trackIDs.map { Int64($0.id) })
             }
-            return WatchCatalog(tracks: library.songs.map(watchTrack), playlists: playlists)
+            // Downloads from other sources remain available when the phone changes libraries.
+            let favorites = library.allSongs.filter { library.contains(song: $0) }.map { Int64($0.id) }
+            playlists.insert(WatchMusicPlaylist(id: 0, name: L10n.string("ui.navigation.library.liked_songs"),
+                                                tracks: favorites), at: 0)
+            return WatchCatalog(tracks: library.songs.map(watchTrack), playlists: playlists,
+                                favoriteReceipt: favoriteReceipt)
         }
         var next: WatchCatalog
         if observingCatalog {
@@ -237,6 +243,10 @@ final class PhoneWatchSyncService: NSObject {
                 guard let id = command.trackID, let enabled = command.enabled,
                       let song = library.allSongs.first(where: { Int64($0.id) == id }) else { return }
                 library.setSongLiked(song, isLiked: enabled)
+                if let token = command.requestID {
+                    favoriteReceipt = token
+                    UserDefaults.standard.set(token.uuidString, forKey: "watch.favoriteReceipt")
+                }
                 catalogDirty = true
             case .catalog:
                 if lyricsInFlight == nil { lyricsKey = nil }

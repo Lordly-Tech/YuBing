@@ -22,6 +22,38 @@ nonisolated struct WatchCatalog: Codable, Equatable, Sendable {
     var tracks: [WatchMusicTrack] = []
     var playlists: [WatchMusicPlaylist] = []
     var updatedAt: Date = .distantPast
+    var favoriteReceipt: UUID? = nil
+
+    mutating func setFavorite(_ id: Int64, enabled: Bool) {
+        if !playlists.contains(where: { $0.id == 0 }) {
+            playlists.insert(.init(id: 0, name: "", tracks: []), at: 0)
+        }
+        guard let index = playlists.firstIndex(where: { $0.id == 0 }) else { return }
+        if enabled {
+            if !playlists[index].tracks.contains(id) { playlists[index].tracks.append(id) }
+        } else {
+            playlists[index].tracks.removeAll { $0 == id }
+        }
+    }
+}
+
+// User info is delivered in order. A catalog in transit can predate the last offline edit.
+nonisolated struct WatchFavoriteChanges: Codable, Sendable {
+    private(set) var values: [Int64: Bool] = [:]
+    private(set) var latest: UUID?
+
+    mutating func record(_ id: Int64, enabled: Bool, token: UUID) {
+        values[id] = enabled
+        latest = token
+    }
+
+    mutating func reconcile(_ catalog: inout WatchCatalog) {
+        if let latest, latest == catalog.favoriteReceipt {
+            self = WatchFavoriteChanges()
+            return
+        }
+        for (id, enabled) in values { catalog.setFavorite(id, enabled: enabled) }
+    }
 }
 
 nonisolated struct WatchMusicWord: Codable, Equatable, Sendable {
@@ -118,6 +150,7 @@ nonisolated struct WatchMusicCommand: Codable, Sendable {
     var trackID: Int64? = nil
     var position: Double? = nil
     var trackIDs: [Int64] = []
+    var requestID: UUID? = nil
     var enabled: Bool? = nil
     var repeatMode: String? = nil
 }
