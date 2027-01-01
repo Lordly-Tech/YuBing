@@ -32,11 +32,10 @@ struct WatchRootView: View {
                     .tag(WatchPlayerPage.lyrics)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .navigationDestination(for: String.self) { _ in WatchMenuView(api: api) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink {
-                        WatchMenuView(api: api)
-                    } label: {
+                    NavigationLink(value: "menu") {
                         WatchCircularControlLabel(
                             systemImage: "list.bullet",
                             size: topControlSize,
