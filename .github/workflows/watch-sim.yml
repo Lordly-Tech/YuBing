@@ -7,7 +7,7 @@ jobs:
     if: contains(github.event.head_commit.message, '[watch]')
     runs-on: xcode-27
     permissions:
-      contents: write
+      contents: read
     timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
@@ -15,54 +15,5 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Fetch private simulator input
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api repos/$GITHUB_REPOSITORY/releases/assets/982536415 -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/input.bin"
-          gh api repos/$GITHUB_REPOSITORY/releases/assets/982632278 -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/aac.bin"
-          test "$(stat -f %z "$RUNNER_TEMP/input.bin")" = 222313801
-      - name: Prepare simulator library
-        env:
-          GALLERY_KEY: ${{ secrets.WATCHSTORE_27_C8AF }}
-        run: |
-          cd "$RUNNER_TEMP"
-          node <<'JS'
-          const fs=require('fs'),c=require('crypto'),bytes=fs.readFileSync('input.bin');
-          const d=c.createDecipheriv('aes-256-gcm',Buffer.from(process.env.GALLERY_KEY,'base64'),bytes.subarray(0,12));
-          d.setAuthTag(bytes.subarray(-16));
-          fs.writeFileSync('music.zip',Buffer.concat([d.update(bytes.subarray(12,-16)),d.final()]));
-          const a=fs.readFileSync('aac.bin');
-          const audio=c.createDecipheriv('aes-256-gcm',Buffer.from(process.env.GALLERY_KEY,'base64'),a.subarray(0,12));
-          audio.setAuthTag(a.subarray(-16));
-          fs.mkdirSync('music');
-          fs.writeFileSync('music/14.m4a',Buffer.concat([audio.update(a.subarray(12,-16)),audio.final()]));
-          JS
-          unzip -qn music.zip -d music
-      - name: Capture watchOS
+      - name: Test watchOS
         run: bash scripts/watch-simulator.sh
-      - name: Export private gallery
-        if: always()
-        env:
-          GALLERY_KEY: ${{ secrets.WATCHGALLERY_OUT_416_B72D }}
-        run: |
-          cd "$RUNNER_TEMP"
-          xcrun xcresulttool export attachments --path 11-46mm.xcresult --output-path shots
-          zip -qr shots.zip shots
-          node <<'JS'
-          const fs=require('fs'),c=require('crypto'),iv=c.randomBytes(12);
-          const e=c.createCipheriv('aes-256-gcm',Buffer.from(process.env.GALLERY_KEY,'base64'),iv);
-          fs.writeFileSync('gallery.bin',Buffer.concat([iv,e.update(fs.readFileSync('shots.zip')),e.final(),e.getAuthTag()]));
-          JS
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Watch-gallery
-          path: ${{ runner.temp }}/gallery.bin
-          retention-days: 1
-          if-no-files-found: error
-      - name: Clean inputs and captures
-        if: always()
-        run: |
-          cd "$RUNNER_TEMP"
-          rm -rf music music.zip input.bin aac.bin shots shots.zip 11-46mm.xcresult gallery.bin

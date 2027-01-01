@@ -39,7 +39,7 @@ YAML
 xcodegen generate --spec standalone.yml
 args=(-project Standalone.xcodeproj -scheme Standalone -configuration Debug CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" -derivedDataPath "$RUNNER_TEMP/dd")
 xcodebuild build-for-testing "${args[@]}" -destination 'generic/platform=watchOS Simulator' -quiet
-test -f "$RUNNER_TEMP/music/catalog.json"
+python3 ../scripts/watch-sample.py "$RUNNER_TEMP"
 app="$RUNNER_TEMP/dd/Build/Products/Debug-watchsimulator/YuBing Watch.app"
 plutil -p "$app/Info.plist"
 id=''
@@ -56,11 +56,7 @@ for model in 11-46mm; do
   root="$(xcrun simctl get_app_container "$id" "$bundle" data)/Library/Application Support/OfflineMusic"
   mkdir -p "$root"
   cp "$RUNNER_TEMP/music/"* "$root/"
-  selectors=()
-  for feature in Launch; do
-    selectors+=("-only-testing:WatchUI/WatchScreens/testGallery$feature")
-  done
-  xcodebuild test-without-building "${selectors[@]}" "${args[@]}" -destination "platform=watchOS Simulator,id=$id" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/$model.xcresult" || failed=1
+  xcodebuild test-without-building "${args[@]}" -destination "platform=watchOS Simulator,id=$id" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/$model.xcresult" || failed=1
   cleanup
   id=''
 done
