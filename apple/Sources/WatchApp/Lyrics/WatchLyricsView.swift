@@ -41,6 +41,10 @@ struct WatchLyricsView: View {
                 ),
                 0.68
             )
+            // Reserve the highlighted scale before wrapping, so timing changes never
+            // push the final word past the right edge or reflow the following lines.
+            let lineScale = CGFloat(max(preferences.currentLineScale, 1))
+            let lineWidth = max(1, geometry.size.width - 24) / lineScale
             let lyricStride = estimatedLyricStride
             let uniformBrowsing =
                 isBrowsingLyrics
@@ -114,6 +118,7 @@ struct WatchLyricsView: View {
                             }
                             .accessibilityIdentifier("watch-lyric-\(index)")
                             .accessibilityAddTraits(isPrimaryFocus ? .isSelected : [])
+                            .frame(width: lineWidth, alignment: .leading)
                             .compositingGroup()
                             .opacity(
                                 isActiveIndependentVocalLine
@@ -181,13 +186,7 @@ struct WatchLyricsView: View {
                             )
                             .scaleEffect(
                                 isPrimaryFocus && !isInactiveFocusOwner
-                                    ? CGFloat(
-                                        max(
-                                            preferences
-                                                .currentLineScale,
-                                            1
-                                        )
-                                    )
+                                    ? lineScale
                                     : 1,
                                 anchor: .topLeading
                             )
@@ -218,7 +217,8 @@ struct WatchLyricsView: View {
                             44
                         )
                     )
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, 12)
+                    .frame(width: geometry.size.width, alignment: .leading)
                 }
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()

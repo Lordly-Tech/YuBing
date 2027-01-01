@@ -20,6 +20,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api repos/$GITHUB_REPOSITORY/releases/assets/982536415 -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/input.bin"
+          gh api repos/$GITHUB_REPOSITORY/releases/assets/982632278 -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/aac.bin"
           test "$(stat -f %z "$RUNNER_TEMP/input.bin")" = 222313801
       - name: Prepare simulator library
         env:
@@ -31,8 +32,13 @@ jobs:
           const d=c.createDecipheriv('aes-256-gcm',Buffer.from(process.env.GALLERY_KEY,'base64'),bytes.subarray(0,12));
           d.setAuthTag(bytes.subarray(-16));
           fs.writeFileSync('music.zip',Buffer.concat([d.update(bytes.subarray(12,-16)),d.final()]));
+          const a=fs.readFileSync('aac.bin');
+          const audio=c.createDecipheriv('aes-256-gcm',Buffer.from(process.env.GALLERY_KEY,'base64'),a.subarray(0,12));
+          audio.setAuthTag(a.subarray(-16));
+          fs.mkdirSync('music');
+          fs.writeFileSync('music/14.m4a',Buffer.concat([audio.update(a.subarray(12,-16)),audio.final()]));
           JS
-          unzip -q music.zip -d music
+          unzip -qn music.zip -d music
       - name: Capture watchOS
         run: bash scripts/watch-simulator.sh
       - name: Export private gallery
@@ -59,4 +65,4 @@ jobs:
         if: always()
         run: |
           cd "$RUNNER_TEMP"
-          rm -rf music music.zip input.bin shots shots.zip 11-46mm.xcresult gallery.bin
+          rm -rf music music.zip input.bin aac.bin shots shots.zip 11-46mm.xcresult gallery.bin

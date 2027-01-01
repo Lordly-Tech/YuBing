@@ -17,8 +17,25 @@ struct WatchNowPlayingView: View {
             )
 
             VStack(spacing: 0) {
+                // Keep quality in the gap between the menu and the system clock.
                 Color.clear
                     .frame(height: metrics.artworkTopInset)
+                    .overlay(alignment: .bottom) {
+                        if let quality = coordinator.effectiveStreamingQuality {
+                            Text(quality.title)
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .foregroundStyle(quality == .hiResolution ? Color.accentColor : .white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.72)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(.thinMaterial, in: .capsule)
+                                .frame(maxWidth: min(66, proxy.size.width * 0.32))
+                                .padding(.bottom, metrics.artworkTopInset > 34 ? 6 : 3)
+                                .accessibilityLabel(L10n.string("ui.watch.now_playing.effective_quality"))
+                                .accessibilityValue(quality.title)
+                        }
+                    }
 
                 artwork(size: metrics.artworkSize)
 
@@ -48,22 +65,6 @@ struct WatchNowPlayingView: View {
         .background(.clear)
         .ignoresSafeArea(.container, edges: .all)
         .scrollDisabled(true)
-        .overlay(alignment: .topTrailing) {
-            if let quality = coordinator.effectiveStreamingQuality {
-                Label(quality.title, systemImage: "waveform")
-                    .font(.caption2)
-                    .lineLimit(1)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
-                    .background(.thinMaterial, in: .capsule)
-                    .padding(.top, 5)
-                    .padding(.trailing, 6)
-                    .accessibilityLabel(
-                        L10n.string("ui.watch.now_playing.effective_quality")
-                    )
-                    .accessibilityValue(quality.title)
-            }
-        }
     }
 
     private func artwork(size: CGFloat) -> some View {
