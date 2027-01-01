@@ -182,10 +182,20 @@ p {
   gap: 14px;
   flex-wrap: wrap;
 }
-.community {
+:where(.actions) .capsule {
   min-height: 54px;
   font-size: 16px;
   padding-inline: 23px;
+}
+.actions a {
+  white-space: nowrap;
+}
+.pitch .actions {
+  gap: 10px;
+}
+.pitch .actions a {
+  padding-inline: clamp(12px, 1.2vw, 17px);
+  font-size: 15px;
 }
 .cta {
   background: var(--gold);
@@ -761,10 +771,9 @@ html:has(dialog[open]) {
     font-size: 16px;
     line-height: 1.65;
   }
-  .cta,
-  .community {
+  .actions a {
     min-height: 48px;
-    padding: 13px 17px;
+    padding: 13px 12px;
     font-size: 15px;
   }
   .gallery-tools {
@@ -925,8 +934,8 @@ html:has(dialog[open]) {
   .actions {
     gap: 8px;
   }
-  .cta,
-  .community {
+  .actions a,
+  .pitch .actions a {
     padding-inline: 10px;
     font-size: 14px;
     gap: 5px;
