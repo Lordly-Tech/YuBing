@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct WatchSettingsView: View {
-    @EnvironmentObject private var coordinator: WatchPlaybackCoordinator
     @AppStorage(AppLanguage.storageKey)
     private var appLanguage: AppLanguage = .system
 
@@ -26,26 +25,17 @@ struct WatchSettingsView: View {
             }
 
             Section("ui.watch.settings.player") {
-                if coordinator.library.onWatch || coordinator.effectiveStreamingQuality != nil {
-                    NavigationLink {
-                        WatchAudioSettingsView()
-                    } label: {
-                        Label("ui.watch.settings.audio", systemImage: "speaker.wave.2")
-                    }
-                    .accessibilityIdentifier("watch-settings-audio")
-                }
-
                 NavigationLink {
                     WatchPlaybackBehaviorSettingsView()
                 } label: {
-                    Label("ui.watch.settings.playback_behavior", systemImage: "repeat")
+                    Label("ui.settings.playback.section.behavior", systemImage: "repeat")
                 }
                 .accessibilityIdentifier("watch-settings-behavior")
 
                 NavigationLink {
                     WatchPlayerAppearanceSettingsView()
                 } label: {
-                    Label("ui.watch.settings.player_appearance", systemImage: "rectangle.inset.filled")
+                    Label("ui.settings.catalog.player_appearance.title", systemImage: "rectangle.inset.filled")
                 }
                 .accessibilityIdentifier("watch-settings-appearance")
             }
@@ -54,11 +44,11 @@ struct WatchSettingsView: View {
                 NavigationLink {
                     WatchLyricsSettingsView()
                 } label: {
-                    Label("ui.watch.settings.lyrics", systemImage: "quote.bubble")
+                    Label("ui.settings.lyrics.title", systemImage: "quote.bubble")
                 }
                 .accessibilityIdentifier("watch-settings-lyrics")
             }
         }
-        .navigationTitle("ui.watch.settings.title")
+        .navigationTitle("ui.settings.title")
     }
 }

@@ -1,37 +1,5 @@
 import SwiftUI
 
-struct WatchAudioSettingsView: View {
-    @EnvironmentObject private var coordinator: WatchPlaybackCoordinator
-
-    var body: some View {
-        Form {
-            if let quality = coordinator.effectiveStreamingQuality {
-                LabeledContent("ui.player.playback_quality", value: quality.title)
-            }
-            if coordinator.library.onWatch {
-                Section("ui.player.volume") {
-                    LabeledContent(
-                        "ui.watch.audio.current_volume",
-                        value: coordinator.volume.formatted(
-                            .percent.precision(.fractionLength(0)).locale(L10n.locale)
-                        )
-                    )
-
-                    Slider(
-                        value: Binding(
-                            get: { coordinator.volume },
-                            set: { coordinator.setVolume($0) }
-                        ),
-                        in: 0...1
-                    )
-                    .accessibilityLabel("ui.player.volume")
-                }
-            }
-        }
-        .navigationTitle("ui.watch.settings.audio")
-    }
-}
-
 struct WatchPlaybackBehaviorSettingsView: View {
     @EnvironmentObject private var coordinator: WatchPlaybackCoordinator
 
@@ -69,17 +37,17 @@ struct WatchPlaybackBehaviorSettingsView: View {
                 )
             }
 
-            Section("ui.watch.playback.actions") {
+            Section("ui.settings.playback.section.behavior") {
                 Toggle("ui.watch.playback.auto_play_selection", isOn: $autoPlaySelection)
 
-                Picker(
-                    "ui.watch.playback.previous_button",
-                    selection: $previousBehaviorRawValue
-                ) {
-                    ForEach(WatchPreviousButtonBehavior.allCases) { behavior in
-                        Text(behavior.title).tag(behavior.rawValue)
+                Toggle("ui.settings.playback.previous_restarts", isOn: Binding(
+                    get: { previousBehaviorRawValue != WatchPreviousButtonBehavior.alwaysPrevious.rawValue },
+                    set: { restart in
+                        previousBehaviorRawValue = restart
+                            ? WatchPreviousButtonBehavior.restartAfterFiveSeconds.rawValue
+                            : WatchPreviousButtonBehavior.alwaysPrevious.rawValue
                     }
-                }
+                ))
             }
 
             Section {
@@ -91,7 +59,7 @@ struct WatchPlaybackBehaviorSettingsView: View {
                 Text("ui.watch.playback.restore.footer")
             }
         }
-        .navigationTitle("ui.watch.settings.playback_behavior")
+        .navigationTitle("ui.settings.playback.section.behavior")
         .onChange(of: restoresLastSession) { _, isEnabled in
             coordinator.setRestoresLastSession(isEnabled)
         }

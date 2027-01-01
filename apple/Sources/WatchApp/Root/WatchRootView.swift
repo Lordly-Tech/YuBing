@@ -22,7 +22,7 @@ struct WatchRootView: View {
                     .tag(WatchPlayerPage.queue)
 
                 artworkBackedPage {
-                    WatchNowPlayingView()
+                    WatchNowPlayingView(isActive: selectedPage == .nowPlaying && path.isEmpty)
                 }
                     .tag(WatchPlayerPage.nowPlaying)
 

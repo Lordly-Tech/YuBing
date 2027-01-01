@@ -10,9 +10,6 @@ enum WatchPreferenceKey {
 
     static let showsTranslation = "melox.watch.showsTranslation"
     static let showsRomanization = "melox.watch.showsRomanization"
-    static let wordByWord = "melox.watch.wordByWord"
-    static let lyricGlow = "melox.watch.lyricGlow"
-    static let lyricGlowIntensity = "melox.watch.lyricGlowIntensity"
     static let lyricAdvanceTime = "melox.watch.lyricAdvanceTime"
     static let lyricBlurIntensity = "melox.watch.lyricBlurIntensity"
     static let lyricDistanceBlurScale = "melox.watch.lyricDistanceBlurScale"
@@ -26,13 +23,6 @@ enum WatchPreferenceKey {
         "melox.watch.lyricRomanizationFontScale"
     static let lyricRomanizationOpacity =
         "melox.watch.lyricRomanizationOpacity"
-    static let lyricLiftMode = "melox.watch.lyricLiftMode"
-    static let lyricLongToneDetectionMode =
-        "melox.watch.lyricLongToneDetectionMode"
-    static let lyricLongToneDurationThreshold =
-        "melox.watch.lyricLongToneDurationThreshold"
-    static let lyricLongToneExpansionAmount =
-        "melox.watch.lyricLongToneExpansionAmount"
 
     static let shrinksPausedArtwork = "melox.watch.shrinksPausedArtwork"
     static let showsArtist = "melox.watch.showsArtist"
@@ -149,18 +139,9 @@ nonisolated enum WatchStreamingQuality:
     }
 }
 
-enum WatchPreviousButtonBehavior: String, CaseIterable, Identifiable {
+enum WatchPreviousButtonBehavior: String {
     case restartAfterFiveSeconds
     case alwaysPrevious
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .restartAfterFiveSeconds: L10n.string("ui.watch.playback.previous.restart")
-        case .alwaysPrevious: L10n.string("ui.watch.playback.previous.always")
-        }
-    }
 }
 
 enum WatchLyricsRefreshRate: String, CaseIterable, Identifiable {
@@ -169,45 +150,9 @@ enum WatchLyricsRefreshRate: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
-        switch self {
-        case .smooth: L10n.string("ui.watch.lyrics.refresh.smooth")
-        case .powerSaving: L10n.string("ui.watch.lyrics.refresh.power_saving")
-        }
-    }
-
-    var minimumInterval: TimeInterval {
-        switch self {
-        case .smooth: 1.0 / 60.0
-        case .powerSaving: 1.0 / 30.0
-        }
-    }
-}
-
-enum WatchLyricTimingMode:
-    String,
-    CaseIterable,
-    Identifiable,
-    Sendable
-{
-    case word
-    case character
-
-    var id: String { rawValue }
-
-    var liftTitle: String {
-        switch self {
-        case .word: L10n.string("ui.settings.lyrics.lift.word")
-        case .character: L10n.string("ui.settings.lyrics.lift.character")
-        }
-    }
-
-    var detectionTitle: String {
-        switch self {
-        case .word: L10n.string("ui.settings.lyrics.long_syllable.word")
-        case .character: L10n.string("ui.settings.lyrics.long_syllable.character")
-        }
-    }
+    private var framesPerSecond: Int { self == .smooth ? 60 : 30 }
+    var title: String { "\(framesPerSecond) FPS" }
+    var minimumInterval: TimeInterval { 1.0 / Double(framesPerSecond) }
 }
 
 enum WatchPreferenceDefaults {
@@ -224,9 +169,6 @@ enum WatchPreferenceDefaults {
                 WatchPreferenceKey.volume: 1.0,
                 WatchPreferenceKey.showsTranslation: true,
                 WatchPreferenceKey.showsRomanization: false,
-                WatchPreferenceKey.wordByWord: true,
-                WatchPreferenceKey.lyricGlow: true,
-                WatchPreferenceKey.lyricGlowIntensity: 1.0,
                 WatchPreferenceKey.lyricAdvanceTime: 0.2,
                 WatchPreferenceKey.lyricBlurIntensity: 0.8,
                 WatchPreferenceKey.lyricDistanceBlurScale: 1.05,
@@ -238,12 +180,6 @@ enum WatchPreferenceDefaults {
                 WatchPreferenceKey.lyricUniformBrowsingDimming: true,
                 WatchPreferenceKey.lyricRomanizationFontScale: 0.65,
                 WatchPreferenceKey.lyricRomanizationOpacity: 0.9,
-                WatchPreferenceKey.lyricLiftMode:
-                    WatchLyricTimingMode.character.rawValue,
-                WatchPreferenceKey.lyricLongToneDetectionMode:
-                    WatchLyricTimingMode.character.rawValue,
-                WatchPreferenceKey.lyricLongToneDurationThreshold: 0.95,
-                WatchPreferenceKey.lyricLongToneExpansionAmount: 0.05,
                 WatchPreferenceKey.shrinksPausedArtwork: false,
                 WatchPreferenceKey.showsArtist: true,
                 WatchPreferenceKey.playerBackgroundBlur: 18.0,

@@ -73,9 +73,9 @@ import XCTest
 }
 
 extension WatchScreens {
-    func startMenu(_ section: String) {
+    func startMenu(_ section: String, arguments: [String] = []) {
         continueAfterFailure = false
-        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"] + arguments
         app.launch()
         let menu = app.buttons["watch-menu"].firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
@@ -176,22 +176,65 @@ extension WatchScreens {
         XCTAssertFalse(find("watch-song-11").exists)
         tapVisible("watch-song-15"); checkPlaying("15")
     }
-    func testSettingsAudio() {
-        startMenu("watch-settings"); tapVisible("watch-settings-audio")
-        XCTAssertTrue(find("当前音量").waitForExistence(timeout: 5) || app.sliders.firstMatch.exists)
+    func testCrownVolume() {
+        startMenu("watch-library"); tapVisible("watch-song-15"); checkPlaying("15")
+        let volume = find("watch-volume")
+        XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
+        XCTAssertTrue(volume.waitForExistence(timeout: 3))
+        let quieter = volume.value as? String
+        XCTAssertNotNil(quieter)
+        XCTAssertNotEqual(quieter, "100%")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
+        XCTAssertTrue(volume.waitForExistence(timeout: 3))
+        XCTAssertNotEqual(volume.value as? String, quieter)
+        XCTAssertTrue(volume.waitForNonExistence(timeout: 4))
+        app.swipeLeft()
+        XCTAssertTrue(find("watch-lyric-0").waitForExistence(timeout: 5))
+        XCUIDevice.shared.rotateDigitalCrown(delta: -0.2)
+        XCTAssertFalse(volume.exists)
+        app.swipeRight()
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.rotateDigitalCrown(delta: -0.2)
+        XCTAssertTrue(volume.waitForExistence(timeout: 3))
+    }
+    func testLineWrapping() {
+        startMenu("watch-library", arguments: [
+            "-melox.watch.showsRomanization", "YES", "-melox.watch.lyricCurrentLineScale", "1.15"
+        ])
+        tapVisible("watch-song-12"); checkPlaying("12")
+        app.swipeLeft()
+        for index in 0...1 {
+            let line = app.buttons["watch-lyric-\(index)"].firstMatch
+            XCTAssertTrue(line.waitForExistence(timeout: 6))
+            XCTAssertTrue(line.wait(for: \.isSelected, toEqual: true, timeout: 14))
+            Thread.sleep(forTimeInterval: 0.9)
+            let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            capture.name = "wrapped-line-\(index)"
+            capture.lifetime = .keepAlways
+            add(capture)
+            XCTAssertGreaterThan(line.frame.height, 54)
+            XCTAssertGreaterThanOrEqual(line.frame.minX, app.frame.minX + 4)
+            XCTAssertLessThanOrEqual(line.frame.maxX, app.frame.maxX - 4)
+            XCTAssertTrue(line.label.contains(index == 0 ? "到此结束" : "WithoutSpaces"))
+        }
     }
     func testSettingsBehavior() {
-        startMenu("watch-settings"); tapVisible("watch-settings-behavior")
+        startMenu("watch-settings")
+        XCTAssertTrue(find("watch-settings-behavior").waitForExistence(timeout: 5))
+        XCTAssertFalse(find("watch-settings-audio").exists)
+        tapVisible("watch-settings-behavior")
         XCTAssertTrue(find("随机播放").waitForExistence(timeout: 5) || app.switches.firstMatch.exists)
     }
     func testSettingsAppearance() {
         startMenu("watch-settings"); tapVisible("watch-settings-appearance")
-        XCTAssertTrue(find("模糊半径").waitForExistence(timeout: 5) || app.sliders.firstMatch.exists)
+        XCTAssertTrue(find("背景模糊").waitForExistence(timeout: 5) || app.sliders.firstMatch.exists)
     }
     func testSettingsLyrics() {
         startMenu("watch-settings"); tapVisible("watch-settings-lyrics")
-        let toggle = app.switches["watch-highlight"].firstMatch
+        XCTAssertFalse(find("watch-highlight").exists)
+        let toggle = app.switches["watch-translation"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertTrue(toggle.label.contains("显示歌词翻译"))
         let previous = toggle.value as? String
         let control = toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.82, dy: 0.5))
         control.tap()

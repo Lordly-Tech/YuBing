@@ -5,12 +5,6 @@ struct WatchLyricsSettingsView: View {
     private var showsTranslation = true
     @AppStorage(WatchPreferenceKey.showsRomanization)
     private var showsRomanization = false
-    @AppStorage(WatchPreferenceKey.wordByWord)
-    private var wordByWord = true
-    @AppStorage(WatchPreferenceKey.lyricGlow)
-    private var lyricGlow = true
-    @AppStorage(WatchPreferenceKey.lyricGlowIntensity)
-    private var glowIntensity = 1.0
     @AppStorage(WatchPreferenceKey.lyricAdvanceTime)
     private var advanceTime = 0.2
     @AppStorage(WatchPreferenceKey.lyricBlurIntensity)
@@ -31,72 +25,46 @@ struct WatchLyricsSettingsView: View {
     private var romanizationFontScale = 0.65
     @AppStorage(WatchPreferenceKey.lyricRomanizationOpacity)
     private var romanizationOpacity = 0.9
-    @AppStorage(WatchPreferenceKey.lyricLiftMode)
-    private var liftModeRawValue = WatchLyricTimingMode.character.rawValue
-    @AppStorage(WatchPreferenceKey.lyricLongToneDetectionMode)
-    private var longToneDetectionModeRawValue =
-        WatchLyricTimingMode.character.rawValue
-    @AppStorage(WatchPreferenceKey.lyricLongToneDurationThreshold)
-    private var longToneDurationThreshold = 0.95
-    @AppStorage(WatchPreferenceKey.lyricLongToneExpansionAmount)
-    private var longToneExpansionAmount = 0.05
 
     var body: some View {
         Form {
-            Section("ui.desktop.lyrics.page.content") {
-                Toggle("ui.watch.lyrics.word_highlight", isOn: $wordByWord)
-                    .accessibilityIdentifier("watch-highlight")
-                Toggle("ui.settings.floating_lyrics.show_translation", isOn: $showsTranslation)
+            Section("ui.settings.lyrics.content.section.translation_pronunciation") {
                 Toggle("ui.settings.lyrics.content.show_romanization", isOn: $showsRomanization)
-
-                LabeledContent(
-                    "ui.settings.lyrics.content.romanization_size",
-                    value: romanizationFontScale.formatted(
-                        .percent.precision(.fractionLength(0)).locale(L10n.locale)
-                    )
-                )
-                Slider(value: $romanizationFontScale, in: 0.45...0.85)
-                    .disabled(!showsRomanization)
-                    .accessibilityLabel("ui.settings.lyrics.content.romanization_size")
-
-                LabeledContent(
-                    "ui.settings.lyrics.content.romanization_brightness",
-                    value: romanizationOpacity.formatted(
-                        .percent.precision(.fractionLength(0)).locale(L10n.locale)
-                    )
-                )
-                Slider(value: $romanizationOpacity, in: 0.4...1)
-                    .disabled(!showsRomanization)
-                    .accessibilityLabel("ui.settings.lyrics.content.romanization_brightness")
+                Toggle("ui.settings.lyrics.content.show_translation", isOn: $showsTranslation)
+                    .accessibilityIdentifier("watch-translation")
             }
 
-            Section {
-                Picker("ui.watch.lyrics.word_animation", selection: $refreshRateRawValue) {
+            if showsRomanization {
+                Section("ui.settings.lyrics.content.section.romanization_style") {
+                    LabeledContent(
+                        "ui.settings.lyrics.content.romanization_size",
+                        value: romanizationFontScale.formatted(
+                            .percent.precision(.fractionLength(0)).locale(L10n.locale)
+                        )
+                    )
+                    Slider(value: $romanizationFontScale, in: 0.45...0.85)
+                        .accessibilityLabel("ui.settings.lyrics.content.romanization_size")
+
+                    LabeledContent(
+                        "ui.settings.lyrics.content.romanization_brightness",
+                        value: romanizationOpacity.formatted(
+                            .percent.precision(.fractionLength(0)).locale(L10n.locale)
+                        )
+                    )
+                    Slider(value: $romanizationOpacity, in: 0.4...1)
+                        .accessibilityLabel("ui.settings.lyrics.content.romanization_brightness")
+                }
+            }
+
+            Section("ui.settings.lyrics.animation.section.performance") {
+                Picker("ui.settings.lyrics.animation.refresh_rate", selection: $refreshRateRawValue) {
                     ForEach(WatchLyricsRefreshRate.allCases) { rate in
                         Text(rate.title).tag(rate.rawValue)
                     }
                 }
-            } header: {
-                Text("ui.settings.lyrics.animation.refresh_rate")
-            } footer: {
-                Text("ui.watch.lyrics.refresh.footer")
             }
 
-            Section("ui.watch.lyrics.glow") {
-                Toggle("ui.settings.lyrics.content.glow_effect", isOn: $lyricGlow)
-
-                LabeledContent(
-                    "ui.settings.lyrics.content.glow_intensity",
-                    value: glowIntensity.formatted(
-                        .percent.precision(.fractionLength(0)).locale(L10n.locale)
-                    )
-                )
-                Slider(value: $glowIntensity, in: 0...1.5)
-                    .disabled(!lyricGlow)
-                    .accessibilityLabel("ui.settings.lyrics.content.glow_intensity")
-            }
-
-            Section("ui.watch.lyrics.progressive_blur") {
+            Section("ui.settings.lyrics.appearance.title") {
                 LabeledContent(
                     "ui.settings.lyrics.appearance.base_blur",
                     value: blurIntensity.formatted(
@@ -128,15 +96,6 @@ struct WatchLyricsSettingsView: View {
                     "ui.settings.lyrics.appearance.uniform_dimming_browsing",
                     isOn: $usesUniformBrowsingDimming
                 )
-            }
-
-            Section("ui.watch.lyrics.timing_focus") {
-                LabeledContent(
-                    "ui.settings.lyrics.interaction.advance_time",
-                    value: L10n.format("ui.common.seconds_two_decimals", advanceTime)
-                )
-                Slider(value: $advanceTime, in: -0.5...0.8, step: 0.05)
-                    .accessibilityLabel("ui.settings.lyrics.interaction.advance_time")
 
                 LabeledContent(
                     "ui.settings.lyrics.appearance.current_line_scale",
@@ -160,50 +119,15 @@ struct WatchLyricsSettingsView: View {
                     .accessibilityLabel("ui.settings.lyrics.appearance.focus_vertical_position")
             }
 
-            Section("ui.watch.lyrics.word_motion") {
-                Picker("ui.settings.lyrics.content.lift_mode", selection: $liftModeRawValue) {
-                    ForEach(WatchLyricTimingMode.allCases) { mode in
-                        Text(mode.liftTitle).tag(mode.rawValue)
-                    }
-                }
-
-                Picker(
-                    "ui.settings.lyrics.content.long_tone_detection",
-                    selection: $longToneDetectionModeRawValue
-                ) {
-                    ForEach(WatchLyricTimingMode.allCases) { mode in
-                        Text(mode.detectionTitle).tag(mode.rawValue)
-                    }
-                }
-
+            Section("ui.settings.lyrics.interaction.section.sync") {
                 LabeledContent(
-                    "ui.settings.lyrics.content.long_tone_threshold",
-                    value: L10n.format(
-                        "ui.common.seconds_two_decimals",
-                        longToneDurationThreshold
-                    )
+                    "ui.settings.lyrics.interaction.advance_time",
+                    value: L10n.format("ui.common.seconds_two_decimals", advanceTime)
                 )
-                Slider(
-                    value: $longToneDurationThreshold,
-                    in: 0.3...1.5,
-                    step: 0.05
-                )
-                .accessibilityLabel("ui.settings.lyrics.content.long_tone_threshold")
-
-                LabeledContent(
-                    "ui.settings.lyrics.content.long_tone_expansion",
-                    value: longToneExpansionAmount.formatted(
-                        .percent.precision(.fractionLength(0)).locale(L10n.locale)
-                    )
-                )
-                Slider(
-                    value: $longToneExpansionAmount,
-                    in: 0...0.15,
-                    step: 0.01
-                )
-                .accessibilityLabel("ui.settings.lyrics.content.long_tone_expansion")
+                Slider(value: $advanceTime, in: -0.5...0.8, step: 0.05)
+                    .accessibilityLabel("ui.settings.lyrics.interaction.advance_time")
             }
         }
-        .navigationTitle("ui.watch.settings.lyrics")
+        .navigationTitle("ui.settings.lyrics.title")
     }
 }

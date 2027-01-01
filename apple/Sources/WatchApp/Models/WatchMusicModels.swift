@@ -234,25 +234,6 @@ nonisolated struct WatchLyricLine:
     var id: String {
         "\(time)-\(text)"
     }
-
-    var effectiveSyllables: [WatchLyricSyllable] {
-        guard syllables.isEmpty,
-              let duration,
-              duration > 0 else {
-            return syllables
-        }
-        let characters = Array(text)
-        guard !characters.isEmpty else { return [] }
-        let step = duration / Double(characters.count)
-        return characters.enumerated().map { index, character in
-            let start = time + Double(index) * step
-            return WatchLyricSyllable(
-                text: String(character),
-                startTime: start,
-                endTime: start + step
-            )
-        }
-    }
 }
 
 enum WatchRepeatMode: String, CaseIterable, Identifiable {

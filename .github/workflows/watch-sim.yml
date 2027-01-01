@@ -17,3 +17,16 @@ jobs:
           persist-credentials: false
       - name: Test watchOS
         run: bash scripts/watch-simulator.sh
+      - name: Export simulator screenshots from the silent test library
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          if [[ -d 11-46mm.xcresult ]]; then
+            xcrun xcresulttool export attachments --path 11-46mm.xcresult --output-path shots
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: watch-layout
+          path: ${{ runner.temp }}/shots
+          retention-days: 1

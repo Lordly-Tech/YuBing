@@ -41,10 +41,9 @@ struct WatchLyricsView: View {
                 ),
                 0.68
             )
-            // Reserve the highlighted scale before wrapping, so timing changes never
-            // push the final word past the right edge or reflow the following lines.
-            let lineScale = CGFloat(max(preferences.currentLineScale, 1))
-            let lineWidth = max(1, geometry.size.width - 24) / lineScale
+            // Lay out the largest state once. Focusing a line never changes its
+            // breaks or scales text beyond the scroll view's content margins.
+            let lineScale = CGFloat(min(max(preferences.currentLineScale, 1), 1.15))
             let lyricStride = estimatedLyricStride
             let uniformBrowsing =
                 isBrowsingLyrics
@@ -106,11 +105,9 @@ struct WatchLyricsView: View {
                             ) { backgroundProgress in
                                 WatchLyricLineView(
                                     line: line,
-                                    progress:
-                                        isVocalActive ? progress : 0,
                                     isHighlighted: isPrimaryFocus,
                                     isVocalActive: isVocalActive,
-                                    fontSize: lyricFontSize,
+                                    fontSize: lyricFontSize * lineScale,
                                     interactionBackgroundProgress:
                                         backgroundProgress,
                                     preferences: preferences
@@ -118,7 +115,7 @@ struct WatchLyricsView: View {
                             }
                             .accessibilityIdentifier("watch-lyric-\(index)")
                             .accessibilityAddTraits(isPrimaryFocus ? .isSelected : [])
-                            .frame(width: lineWidth, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .compositingGroup()
                             .opacity(
                                 isActiveIndependentVocalLine
@@ -186,8 +183,8 @@ struct WatchLyricsView: View {
                             )
                             .scaleEffect(
                                 isPrimaryFocus && !isInactiveFocusOwner
-                                    ? lineScale
-                                    : 1,
+                                    ? 1
+                                    : 1 / lineScale,
                                 anchor: .topLeading
                             )
                             .animation(
@@ -217,9 +214,9 @@ struct WatchLyricsView: View {
                             44
                         )
                     )
-                    .padding(.horizontal, 12)
-                    .frame(width: geometry.size.width, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .contentMargins(.horizontal, 12, for: .scrollContent)
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
                 .scrollPosition(
@@ -249,7 +246,6 @@ struct WatchLyricsView: View {
                         startPoint: .top,
                         endPoint: .bottom
                     )
-                    .frame(width: geometry.size.width + 40)
                 },
                 onIdle: {
                     schedulePlaybackFollowing()
@@ -462,7 +458,6 @@ struct WatchLyricsView: View {
 
 private struct WatchLyricLineView: View {
     let line: WatchLyricLine
-    let progress: TimeInterval
     let isHighlighted: Bool
     let isVocalActive: Bool
     let fontSize: CGFloat
@@ -483,7 +478,11 @@ private struct WatchLyricLineView: View {
                     .padding(.top, backgroundVocalSpacing)
             }
         }
+        .lineLimit(nil)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(.white)
         .background(alignment: .topLeading) {
             if interactionBackgroundProgress > 0 {
                 RoundedRectangle(
@@ -514,14 +513,16 @@ private struct WatchLyricLineView: View {
 
     private var primaryVocalContent: some View {
         VStack(alignment: .leading, spacing: 3) {
-            WatchSynchronizedLyricText(
-                line: line,
-                progress: progress,
-                isHighlighted: isHighlighted,
-                isVocalActive: isVocalActive,
-                fontSize: fontSize,
-                preferences: preferences
-            )
+            Text(verbatim: line.text)
+                .font(.system(size: fontSize, weight: .bold, design: .rounded))
+
+            if preferences.showsRomanization,
+               let romanization = line.romanization, !romanization.isEmpty {
+                Text(verbatim: romanization)
+                    .font(.system(size: max(fontSize * CGFloat(preferences.romanizationFontScale), 9),
+                                  weight: .bold, design: .rounded))
+                    .opacity(preferences.romanizationOpacity)
+            }
 
             if preferences.showsTranslation,
                let translation = line.translation,
@@ -540,16 +541,9 @@ private struct WatchLyricLineView: View {
     @ViewBuilder
     private var backgroundVocalContent: some View {
         if let backgroundVocal = line.backgroundVocal {
-            let backgroundLine = backgroundVocal.lyricLine()
             VStack(alignment: .leading, spacing: 2) {
-                WatchSynchronizedLyricText(
-                    line: backgroundLine,
-                    progress: progress,
-                    isHighlighted: false,
-                    isVocalActive: isVocalActive,
-                    fontSize: fontSize * 0.63,
-                    preferences: preferences
-                )
+                Text(verbatim: backgroundVocal.text)
+                    .font(.system(size: fontSize * 0.63, weight: .bold, design: .rounded))
 
                 if preferences.showsTranslation,
                    let translation = backgroundVocal.translation,
@@ -576,10 +570,10 @@ private struct WatchLyricLineView: View {
     private var accessibilityText: String {
         [
             line.text,
-            line.romanization,
-            line.translation,
+            preferences.showsRomanization ? line.romanization : nil,
+            preferences.showsTranslation ? line.translation : nil,
             line.backgroundVocal?.text,
-            line.backgroundVocal?.translation,
+            preferences.showsTranslation ? line.backgroundVocal?.translation : nil,
         ]
             .compactMap { $0 }
             .filter { !$0.isEmpty }

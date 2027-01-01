@@ -8,12 +8,6 @@ struct WatchLyricsPage: View {
     private var showsTranslation = true
     @AppStorage(WatchPreferenceKey.showsRomanization)
     private var showsRomanization = false
-    @AppStorage(WatchPreferenceKey.wordByWord)
-    private var usesWordByWordHighlight = true
-    @AppStorage(WatchPreferenceKey.lyricGlow)
-    private var usesGlow = true
-    @AppStorage(WatchPreferenceKey.lyricGlowIntensity)
-    private var glowIntensity = 1.0
     @AppStorage(WatchPreferenceKey.lyricAdvanceTime)
     private var advanceTime = 0.2
     @AppStorage(WatchPreferenceKey.lyricBlurIntensity)
@@ -34,15 +28,6 @@ struct WatchLyricsPage: View {
     private var romanizationFontScale = 0.65
     @AppStorage(WatchPreferenceKey.lyricRomanizationOpacity)
     private var romanizationOpacity = 0.9
-    @AppStorage(WatchPreferenceKey.lyricLiftMode)
-    private var liftModeRawValue = WatchLyricTimingMode.character.rawValue
-    @AppStorage(WatchPreferenceKey.lyricLongToneDetectionMode)
-    private var longToneDetectionModeRawValue =
-        WatchLyricTimingMode.character.rawValue
-    @AppStorage(WatchPreferenceKey.lyricLongToneDurationThreshold)
-    private var longToneDurationThreshold = 0.95
-    @AppStorage(WatchPreferenceKey.lyricLongToneExpansionAmount)
-    private var longToneExpansionAmount = 0.05
 
     let isActive: Bool
 
@@ -73,7 +58,7 @@ struct WatchLyricsPage: View {
         }
         .background(.black)
         .clipped()
-        .ignoresSafeArea(.container, edges: .all)
+        .ignoresSafeArea(.container, edges: .vertical)
     }
 
     private var activeLyrics: some View {
@@ -107,9 +92,6 @@ struct WatchLyricsPage: View {
         var preferences = MeloXWatchLyricsPreferences.standard
         preferences.showsTranslation = showsTranslation
         preferences.showsRomanization = showsRomanization
-        preferences.usesWordByWordHighlight = usesWordByWordHighlight
-        preferences.usesGlow = usesGlow
-        preferences.glowIntensity = glowIntensity
         preferences.advanceTime = advanceTime
         preferences.blurIntensity = blurIntensity
         preferences.distanceBlurScale = distanceBlurScale
@@ -120,12 +102,6 @@ struct WatchLyricsPage: View {
             usesUniformBrowsingDimming
         preferences.romanizationFontScale = romanizationFontScale
         preferences.romanizationOpacity = romanizationOpacity
-        preferences.liftModeRawValue = liftModeRawValue
-        preferences.longToneDetectionModeRawValue =
-            longToneDetectionModeRawValue
-        preferences.longToneDurationThreshold =
-            longToneDurationThreshold
-        preferences.longToneExpansionAmount = longToneExpansionAmount
         return preferences
     }
 

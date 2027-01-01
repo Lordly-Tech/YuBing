@@ -102,7 +102,7 @@ struct WatchMenuView: View {
                 NavigationLink {
                     WatchSettingsView()
                 } label: {
-                    Label("ui.watch.settings.title", systemImage: "gearshape")
+                    Label("ui.settings.title", systemImage: "gearshape")
                 }
                 .accessibilityIdentifier("watch-settings")
 

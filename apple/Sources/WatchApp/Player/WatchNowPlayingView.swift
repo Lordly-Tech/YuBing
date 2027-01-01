@@ -8,6 +8,25 @@ struct WatchNowPlayingView: View {
     private var shrinksPausedArtwork = false
     @AppStorage(WatchPreferenceKey.showsArtist)
     private var showsArtist = true
+    @FocusState private var crownFocused: Bool
+    @State private var volumeFeedback: Double?
+
+    let isActive: Bool
+
+    private var controlsVolume: Bool {
+        isActive && coordinator.library.onWatch && coordinator.song != nil
+    }
+
+    private var crownVolume: Binding<Double> {
+        Binding(
+            get: { coordinator.volume },
+            set: { value in
+                guard controlsVolume, value.isFinite else { return }
+                coordinator.setVolume(value)
+                volumeFeedback = coordinator.volume
+            }
+        )
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -21,7 +40,23 @@ struct WatchNowPlayingView: View {
                 Color.clear
                     .frame(height: metrics.artworkTopInset)
                     .overlay(alignment: .bottom) {
-                        if let quality = coordinator.effectiveStreamingQuality {
+                        if let volumeFeedback {
+                            HStack(spacing: 3) {
+                                Image(systemName: volumeFeedback == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                                Text(volumeFeedback, format: .percent.precision(.fractionLength(0)))
+                                    .monospacedDigit()
+                            }
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 3)
+                            .background(.thinMaterial, in: .capsule)
+                            .padding(.bottom, metrics.artworkTopInset > 34 ? 6 : 3)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("ui.player.volume")
+                            .accessibilityValue(Text(volumeFeedback, format: .percent.precision(.fractionLength(0))))
+                            .accessibilityIdentifier("watch-volume")
+                        } else if let quality = coordinator.effectiveStreamingQuality {
                             Text(quality.badge)
                                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                                 .foregroundStyle(quality == .hiResolution ? Color.accentColor : .white)
@@ -64,7 +99,21 @@ struct WatchNowPlayingView: View {
         }
         .background(.clear)
         .ignoresSafeArea(.container, edges: .all)
-        .scrollDisabled(true)
+        .focusable(controlsVolume)
+        .focused($crownFocused)
+        .digitalCrownRotation(
+            crownVolume, from: 0, through: 1, by: 0.025,
+            sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true
+        )
+        .onChange(of: controlsVolume, initial: true) { _, active in
+            crownFocused = active
+            if !active { volumeFeedback = nil }
+        }
+        .task(id: volumeFeedback) {
+            guard volumeFeedback != nil else { return }
+            do { try await Task.sleep(for: .milliseconds(1400)) } catch { return }
+            volumeFeedback = nil
+        }
     }
 
     private func artwork(size: CGFloat) -> some View {
