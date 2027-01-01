@@ -37,6 +37,34 @@ schemes:
       config: Debug
       targets: [WatchUI]
 YAML
+cat > Sources/WatchApp/Probe.swift <<'SWIFT'
+import AVFoundation
+@MainActor func probeFormats() async {
+    let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("OfflineMusic")
+    let output = dir.appendingPathComponent("probe.log")
+    var log = ""
+    for name in ["15.m4a", "13.m4a", "original.flac", "hires.flac", "10.m4a"] {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default, policy: .longFormAudio)
+            let player = try AVAudioPlayer(contentsOf: dir.appendingPathComponent(name))
+            let active = await withCheckedContinuation { c in session.activate(options: []) { ok, _ in c.resume(returning: ok) } }
+            let start = player.play()
+            try await Task.sleep(for: .milliseconds(1050))
+            player.pause()
+            let elapsed = player.currentTime
+            player.currentTime = 42
+            let resume = player.play()
+            try await Task.sleep(for: .milliseconds(1050))
+            let end = player.currentTime
+            player.stop()
+            log += "\(name) active=\(active) codec=\(player.format) start=\(start) elapsed=\(elapsed) resume=\(resume) seek=\(end) duration=\(player.duration)\n"
+        } catch { log += "\(name) error=\(error)\n" }
+        try? log.write(to: output, atomically: true, encoding: .utf8)
+    }
+}
+SWIFT
+sed -i '' 's/connectivity.activate()/connectivity.activate(); if CommandLine.arguments.contains("-probe") { await probeFormats() }/' Sources/WatchApp/YuBingWatchApp.swift
 xcodegen generate --spec standalone.yml
 args=(-project Standalone.xcodeproj -scheme Standalone -configuration Debug CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" -derivedDataPath "$RUNNER_TEMP/dd")
 xcodebuild build-for-testing "${args[@]}" -destination 'generic/platform=watchOS Simulator' -quiet
@@ -57,8 +85,11 @@ for model in 11-46mm; do
   root="$(xcrun simctl get_app_container "$id" "$bundle" data)/Library/Application Support/OfflineMusic"
   mkdir -p "$root"
   cp "$RUNNER_TEMP/music/"* "$root/"
-  xcrun simctl launch "$id" "$bundle" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
-  sleep 6
+  cp "$RUNNER_TEMP/library/5.flac" "$root/original.flac"
+  cp "$RUNNER_TEMP/library/1.flac" "$root/hires.flac"
+  xcrun simctl launch "$id" "$bundle" -probe -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
+  sleep 24
+  cat "$root/probe.log"
   xcrun simctl io "$id" screenshot "$RUNNER_TEMP/shots/$model-start.png"
   xcodebuild test-without-building "${args[@]}" -destination "platform=watchOS Simulator,id=$id" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/$model.xcresult" || failed=1
   xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$model.xcresult" --output-path "$RUNNER_TEMP/$model-out" || true

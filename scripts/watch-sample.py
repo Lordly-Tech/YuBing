@@ -27,5 +27,5 @@ for i in (0,2,3,5):
             else:lines[t]=dict(id=str(t),time=t,text=text)
     track=dict(id=i+10,title=tags['title'],artist=tags['artist'])
     (out/f'{i+10}.json').write_text(json.dumps(dict(track=track,lyrics=list(lines.values()))))
-    subprocess.run(['afconvert','-f','m4af','-d','aac','-b','192000',str(file),str(out/f'{i+10}.m4a')],check=True)
+    subprocess.run(['afconvert','-f','m4af','-d',*(['alac'] if i in (5,3) else ['aac','-b','256000']),str(file),str(out/f'{i+10}.m4a')],check=True)
 
