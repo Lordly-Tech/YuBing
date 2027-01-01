@@ -27,6 +27,7 @@ final class TransferHistory {
         var detail: String?
         var count = 0
         var fraction: Double?
+        var hitLimit: Bool?
     }
 
     private let key = "yubing.transferHistory.v1"
@@ -52,6 +53,13 @@ final class TransferHistory {
         entries.insert(contentsOf: batch, at: 0)
         save()
         return batch.map(\.id)
+    }
+
+    func fail(_ id: UUID, _ error: Error) {
+        if error is ImportLimitReached, let index = entries.firstIndex(where: { $0.id == id }) {
+            entries[index].hitLimit = true
+        }
+        update(id, .failed, detail: error.localizedDescription)
     }
 
     func update(_ id: UUID, _ phase: Phase, detail: String? = nil, count: Int? = nil, fraction: Double? = nil) {
@@ -115,6 +123,11 @@ struct TransferHistoryView: View {
         let active = history.entries.filter { $0.phase.active }
         let finished = history.entries.filter { !$0.phase.active }
         List {
+            if finished.contains(where: { $0.hitLimit == true }), !ProStore.shared.isPro {
+                NavigationLink { ProView() } label: {
+                    Label("ui.pro.name", systemImage: "record.circle").foregroundStyle(.tint)
+                }
+            }
             if !active.isEmpty {
                 Section(L10n.format("ui.transfer.active", active.count)) {
                     ForEach(active) { row($0) }

@@ -109,7 +109,7 @@ private struct DeveloperCard: View {
 
 private struct PrivacyPolicyView: View {
     @Environment(\.locale) private var locale
-    private let sections = ["library", "servers", "wifi", "devices", "removal", "website", "contact"]
+    private let sections = ["library", "servers", "wifi", "devices", "purchase", "removal", "website", "contact"]
 
     var body: some View {
         ScrollView {

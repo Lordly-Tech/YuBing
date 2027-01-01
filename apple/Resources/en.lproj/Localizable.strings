@@ -677,7 +677,9 @@
 "ui.privacy.wifi.title" = "Local network and Wi-Fi transfer";
 "ui.privacy.wifi.body" = "Your device may request local network access for local servers and Wi-Fi transfer. The upload page receives files over unencrypted HTTP. Anyone on the network who knows the address can upload files. Use a trusted network and close the transfer screen when finished. You can revoke access in system settings.";
 "ui.privacy.devices.title" = "Apple Watch and system playback";
-"ui.privacy.devices.body" = "A paired watch can receive track lists, the queue, playback status and lyrics. Offline transfers store audio and related details on the watch. The Lock Screen and system playback controls can display track details and artwork. AirPlay sends audio to the device you select.";
+"ui.privacy.devices.body" = "A paired watch can receive the catalog, artwork, playlists, favorites, queue, playback status and lyrics. Favorite changes sync back to the phone. Offline transfers store audio and related details on the watch. The Lock Screen and system playback controls can display track details and artwork. AirPlay sends audio to the device you select.";
+"ui.privacy.purchase.title" = "In-app purchases";
+"ui.privacy.purchase.body" = "Apple processes payments and provides transaction records for YuBing Pro purchases and restores. YuBing verifies access on your device. It does not receive your card details or send your library to Apple to verify purchases.";
 "ui.privacy.removal.title" = "Managing and deleting data";
 "ui.privacy.removal.body" = "Removing an imported song deletes the app copy. Removing a scanned song hides the entry. Editing tags or artwork may change the original file. Transfer Progress & History keeps the last 300 finished tasks. Use Clear History to delete them. Removing a server clears its password, index, cache and local edits. Remove connections before deleting the app to clear its local data. Manage watch copies, external originals, server logs and system backups separately.";
 "ui.privacy.website.title" = "Website visits";

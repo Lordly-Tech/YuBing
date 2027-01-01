@@ -67,6 +67,7 @@ actor LocalMusicLibrary {
     private var importIndex: [TrackKey: [Int]]?
     private var audioIdentities: [Int: Data] = [:]
     private var duplicateIDs: [Int: Int] = [:]
+    private let proAccess: @Sendable () async -> Bool
 
     // An actor can admit another scan while awaiting AVFoundation metadata.
     // Queue folder changes so a delayed read cannot undo an explicit removal.
@@ -88,9 +89,20 @@ actor LocalMusicLibrary {
     nonisolated let legacyRoot: URL
 
     init(root: URL = URL.applicationSupportDirectory.appending(path: "LocalMusic"),
-         legacyRoot: URL = URL.documentsDirectory.appending(path: "YuBing Library")) {
+         legacyRoot: URL = URL.documentsDirectory.appending(path: "YuBing Library"),
+         proAccess: @escaping @Sendable () async -> Bool = { await ProStore.shared.hasAccess() }) {
         self.root = root
         self.legacyRoot = legacyRoot
+        self.proAccess = proAccess
+    }
+
+    // Only called while holding the scan turn. Count visible songs, including
+    // folder references, but never remote catalogs, sidecars or hidden aliases.
+    func checkNewSong() async throws {
+        if await proAccess() { return }
+        if importIndex == nil { _ = try librarySnapshot() }
+        let count = importIndex?.values.reduce(0) { $0 + $1.count } ?? 0
+        guard count - duplicateIDs.count < ImportLimitReached.freeLimit else { throw ImportLimitReached() }
     }
 
     var folders: LocalMusicFolders {
@@ -233,19 +245,19 @@ actor LocalMusicLibrary {
             id: availableID(), location: nil, artworkDirectory: staging,
             fileExtension: ext
         )
-        if importIndex == nil {
-            importIndex = Dictionary(grouping: try storedTracks(), by: TrackKey.init).mapValues { $0.map(\.id) }
-        }
+        if importIndex == nil { _ = try librarySnapshot() }
         let key = TrackKey(track)
         let candidates = importIndex?[key] ?? []
         if !candidates.isEmpty, let identity = try? Self.audioIdentity(at: audio) {
             for id in candidates {
-                guard let existing = try? metadata(for: id), existing.location == nil,
+                guard let existing = try? metadata(for: id),
                       (try? audioIdentity(for: existing)) == identity else { continue }
                 Self.copyLyricSidecars(for: audio, into: folder(id), using: manager)
                 return id
             }
         }
+        try await checkNewSong()
+        try Task.checkCancellation()
         try writeRecord(track, in: staging)
         try manager.moveItem(at: staging, to: folder(track.id))
         importIndex?[key, default: []].append(track.id)

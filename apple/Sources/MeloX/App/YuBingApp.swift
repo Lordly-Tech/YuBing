@@ -117,7 +117,7 @@ struct YuBingApp: App {
                 if let song = library.localSongs.first(where: { $0.id == resolvedID }) {
                     await player.play(song, in: library.localSongs)
                 }
-            } catch { library.transfers.update(job, .failed, detail: error.localizedDescription) }
+            } catch { library.transfers.fail(job, error) }
         }
     }
 }

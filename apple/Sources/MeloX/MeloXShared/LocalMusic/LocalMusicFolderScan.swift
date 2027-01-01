@@ -19,6 +19,11 @@ extension LocalMusicLibrary {
               progress: (@Sendable (Int) async -> Void)? = nil) async throws {
         await beginScan()
         defer { endScan() }
+        try await scanContents(selectedFolder, automatically: automatically, progress: progress, retry: true)
+    }
+
+    private func scanContents(_ selectedFolder: URL, automatically: Bool,
+                              progress: (@Sendable (Int) async -> Void)?, retry: Bool) async throws {
         try Task.checkCancellation()
 
         let access = LocalMusicFolderAccess(selectedFolder)
@@ -54,6 +59,7 @@ extension LocalMusicLibrary {
         ) else { throw CocoaError(.fileReadNoPermission) }
 
         var scanned = 0
+        var reachedLimit = false
         while let url = files.nextObject() as? URL {
             try Task.checkCancellation()
             do {
@@ -65,6 +71,14 @@ extension LocalMusicLibrary {
                 scanned += 1
                 if let progress { await progress(scanned) }
                 let existing = indexed.removeValue(forKey: file.path)
+                if existing == nil || (!automatically && existing?.excludedFromScan == true) {
+                    if reachedLimit { continue }
+                    do { try await checkNewSong() }
+                    catch is ImportLimitReached {
+                        reachedLimit = true
+                        continue
+                    }
+                }
                 let inDocuments = file.pathComponents.starts(with: legacyBase.pathComponents)
                 // Overlapping grants can enumerate the same file. Keep the first
                 // resolved owner so the relative path is stable across rescans.
@@ -104,10 +118,19 @@ extension LocalMusicLibrary {
         }
         // A partially unreadable directory must not make its tracks disappear.
         if let firstError { throw firstError }
+        var removed = false
         for (path, track) in indexed where track.location?.folderID == folderID {
             // Selecting a subfolder must leave siblings elsewhere in Documents intact.
             guard URL(fileURLWithPath: path).pathComponents.starts(with: base.pathComponents) else { continue }
             try remove(track.id)
+            removed = true
+        }
+        if reachedLimit {
+            if removed && retry {
+                try await scanContents(selectedFolder, automatically: automatically, progress: nil, retry: false)
+            } else {
+                throw ImportLimitReached()
+            }
         }
     }
 }

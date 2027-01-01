@@ -72,7 +72,7 @@ struct MusicImporter: ViewModifier {
                     await refreshLyrics(for: id)
                 }
                 history.update(job, .completed)
-            } catch { history.update(job, .failed, detail: error.localizedDescription) }
+            } catch { history.fail(job, error) }
         }
         await library.refresh()
         await player.reconcileLibrary()

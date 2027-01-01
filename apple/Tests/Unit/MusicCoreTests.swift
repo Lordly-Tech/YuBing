@@ -1240,6 +1240,75 @@ final class MusicCoreTests: XCTestCase {
         withUnsafeBytes(of: &value) { data.append(contentsOf: $0) }
     }
 
+    func testFreeImportsCountVisibleSongsAcrossConcurrentRequests() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = LocalMusicLibrary(root: root.appending(path: "Store"), proAccess: { false })
+        let files = (1...13).map { root.appending(path: "Song\($0).wav") }
+        let audio = makeWaveFile(seconds: 1)
+        for file in files { try audio.write(to: file) }
+        let imported = try await withThrowingTaskGroup(of: URL?.self) { group in
+            for file in files {
+                group.addTask {
+                    do { try await library.importFile(file); return file }
+                    catch is ImportLimitReached { return nil }
+                }
+            }
+            var result = [URL]()
+            for try await file in group { if let file { result.append(file) } }
+            return result
+        }
+        XCTAssertEqual(imported.count, 10)
+        let repeated = try XCTUnwrap(imported.first)
+        let id = try await library.importFile(repeated)
+        let lyrics = root.appending(path: "extra.lrc")
+        try "[00:00.00]Extra".write(to: lyrics, atomically: true, encoding: .utf8)
+        try await library.importLyrics(lyrics, for: id)
+        let before = try await library.tracks()
+        XCTAssertEqual(before.count, 10)
+        try await library.removeFromLibrary(id)
+        let fresh = try XCTUnwrap(files.first { !imported.contains($0) })
+        try await library.importFile(fresh)
+        let after = try await library.tracks()
+        XCTAssertEqual(after.count, 10)
+        XCTAssertFalse(after.contains { $0.id == id })
+    }
+
+    func testFolderLimitRestorationAndRevocationKeepExistingLibrary() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let music = root.appending(path: "Music")
+        let store = root.appending(path: "Store")
+        try FileManager.default.createDirectory(at: music, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let audio = makeWaveFile(seconds: 1)
+        for i in 1...12 { try audio.write(to: music.appending(path: "Folder\(i).wav")) }
+        let free = LocalMusicLibrary(root: store, legacyRoot: music, proAccess: { false })
+        do { try await free.scan(music); XCTFail("Expected a partial import") }
+        catch is ImportLimitReached {}
+        let ten = try await free.tracks()
+        XCTAssertEqual(ten.count, 10)
+        let removed = try XCTUnwrap(ten.first)
+        try await free.removeFromLibrary(removed.id)
+        do { try await free.rescanFolders(); XCTFail("One song still exceeds Free") }
+        catch is ImportLimitReached {}
+        let restored = try await free.tracks()
+        XCTAssertEqual(restored.count, 10)
+        XCTAssertFalse(restored.contains { $0.id == removed.id })
+        let pro = LocalMusicLibrary(root: store, legacyRoot: music, proAccess: { true })
+        try await pro.scan(music)
+        let all = try await pro.tracks()
+        XCTAssertEqual(all.count, 12)
+        let revoked = LocalMusicLibrary(root: store, legacyRoot: music, proAccess: { false })
+        try await revoked.rescanFolders()
+        let extra = root.appending(path: "Extra.wav")
+        try audio.write(to: extra)
+        do { try await revoked.importFile(extra); XCTFail("Revoked Pro cannot import") }
+        catch is ImportLimitReached {}
+        let kept = try await revoked.tracks()
+        XCTAssertEqual(kept.map(\.id), all.map(\.id))
+    }
+
     private func makeWaveFile(seconds: Int = 3) -> Data {
         let sampleRate = 12_000
         let sampleCount = sampleRate * seconds

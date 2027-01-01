@@ -237,7 +237,7 @@ final class LocalMusicTransferServer {
                 importedCount += 1
                 history.update(job, .completed)
             } catch {
-                history.update(job, .failed, detail: error.localizedDescription)
+                history.fail(job, error)
                 if firstError == nil { firstError = error }
             }
         }
