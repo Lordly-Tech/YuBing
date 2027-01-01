@@ -75,6 +75,7 @@ targets:
     platform: watchOS
     sources:
       - path: Sources/WatchApp
+      - path: Sources/MeloX/MeloXLocalization
       - path: Sources/WatchShared
       - path: Resources/WatchAssets.xcassets
     settings:

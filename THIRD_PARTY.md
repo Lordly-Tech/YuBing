@@ -20,6 +20,8 @@ AudioStreaming MIT 许可证全文及 BeatNet 模型声明。
 | `MeloX/Core/Playback/AutoMix/` | 保留节拍分析、BeatNet 模型和 AutoMix；改为分析本地音频。 |
 | `MeloXDesktop/Core/LocalLibrary/Scanning/LocalLibraryFiles.swift` | 参考目录扫描和路径边界处理。iOS 使用文件协调、文件夹授权和应用内副本。 |
 
+Apple Watch 端直接移植自 [MeloXWatch 3ab37b7](https://github.com/youshen2/MeloX/tree/3ab37b70fd159a54cbf56479831f89bae4bd3e20/MeloXWatch)，包括 App、Root、Player、Playback、Lyrics、Menu、Library、Settings、Models、歌词偏好和本地化资源。账号与在线服务替换为鱼饼手机曲库、离线文件和 WatchConnectivity 遥控。版权归 MeloX 贡献者所有，按 GPL-3.0 发布。
+
 鱼饼不包含 MeloX 的在线音乐服务、EVA、全屏天际歌词 或 TextPV。
 
 ## AudioStreaming

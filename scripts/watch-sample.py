@@ -1,11 +1,17 @@
-import json, pathlib, re, subprocess, sys
+import shutil, json, pathlib, re, subprocess, sys
 root=pathlib.Path(sys.argv[1]); out=root/'music'; out.mkdir(exist_ok=True)
-for i in (0,2,3,5):
+for i in (0,1,2,3,5):
     file=root/f'library/{i}.flac'; data=file.read_bytes(); tags={}
     assert data[:4]==b'fLaC'
-    off=4
+    off=4; picture=None
     while off<len(data):
         kind=data[off]; n=int.from_bytes(data[off+1:off+4],'big'); off+=4
+        if kind&127==0:
+            audio=int.from_bytes(data[off+10:off+18], 'big');rate=audio>>44; duration=round((audio & ((1<<36)-1))*1000/rate)
+        if kind&127==6:
+            q=off+4
+            for _ in range(2): q+=4+int.from_bytes(data[q:q+4],'big')
+            q+=20; picture=data[q:off+n]
         if kind&127==4:
             p=off
             def integer():
@@ -25,7 +31,11 @@ for i in (0,2,3,5):
             t=60*int(m[1])+float(m[2]); text=m[3].strip()
             if t in lines:lines[t]['translation']=text
             else:lines[t]=dict(id=str(t),time=t,text=text)
-    track=dict(id=i+10,title=tags['title'],artist=tags['artist'])
-    (out/f'{i+10}.json').write_text(json.dumps(dict(track=track,lyrics=list(lines.values()))))
-    subprocess.run(['afconvert','-f','m4af','-d',*(['alac'] if i in (5,3) else ['aac','-b','256000']),str(file),str(out/f'{i+10}.m4a')],check=True)
-
+    track=dict(id=i+10,title=tags['title'],artist=tags['artist'],album=tags.get('album'),durationMS=duration)
+    lines=sorted(lines.values(),key=lambda l:l['time'])
+    for a,b in zip(lines,lines[1:]): a['duration']=b['time']-a['time']
+    (out/f'{i+10}.json').write_text(json.dumps(dict(track=track,lyrics=lines,audioExtension='flac',quality='hiResolution' if rate>44100 else 'lossless')))
+    shutil.copyfile(file,out/f'{i+10}.flac')
+    if picture:
+        temp=root/'source-image';temp.write_bytes(picture)
+        subprocess.run(['sips','-Z','400','-s','format','jpeg',str(temp),'--out',str(out/f'{i+10}.flac.jpg')],check=True)

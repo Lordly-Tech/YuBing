@@ -10,35 +10,31 @@ import XCTest
         continueAfterFailure = false
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
-        let track = app.buttons["watch-song-15"]
-        XCTAssertTrue(track.waitForExistence(timeout: 12))
-        snap("library")
-        track.tap()
-        let pause = app.buttons["暂停"]
-        XCTAssertTrue(pause.waitForExistence(timeout: 10))
-        snap("play")
-        pause.tap()
-        XCTAssertTrue(app.buttons["播放"].waitForExistence(timeout: 4))
-        let time = app.descendants(matching: .any)["watch-time"].firstMatch
-        print("time before seek", time.value ?? "?")
-        time.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.3)).tap()
-        snap("seek")
-        print("time after seek", time.value ?? "?")
-        app.buttons["播放"].tap()
-        XCTAssertTrue(pause.waitForExistence(timeout: 5))
-        snap("playing")
+        let menu = app.buttons["watch-menu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 10), app.debugDescription)
+        menu.tap(); snap("menu")
+        let library = app.descendants(matching: .any)["watch-library"].firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 5), app.debugDescription)
+        library.tap(); snap("library")
+        let track = app.buttons["watch-song-15"].firstMatch
+        if !track.isHittable { app.swipeUp() }
+        XCTAssertTrue(track.waitForExistence(timeout: 10), app.debugDescription)
+        track.tap(); snap("selection")
+        let pause = app.buttons["暂停"].firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 10), app.debugDescription)
+        snap("playing"); pause.tap(); snap("pause")
+        let play = app.buttons["播放"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        play.tap(); XCTAssertTrue(pause.waitForExistence(timeout: 5))
         app.swipeLeft(); snap("lyrics")
-        app.swipeLeft(); snap("queue")
-        app.swipeRight(); app.swipeRight(); snap("return")
-        app.buttons["下一首"].tap()
-        XCTAssertTrue(app.staticTexts["Fallin' Out"].waitForExistence(timeout: 5))
-        snap("next")
-        app.buttons["上一首"].tap()
-        XCTAssertTrue(app.staticTexts["Die For You"].waitForExistence(timeout: 5))
-        app.swipeRight(); snap("library-playing")
-        app.terminate(); app.launch()
-        XCTAssertTrue(track.waitForExistence(timeout: 10))
-        track.tap()
-        XCTAssertTrue(pause.waitForExistence(timeout: 10))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.76)).tap()
+        snap("seek"); print(app.debugDescription)
+        app.swipeRight(); snap("return"); app.swipeRight(); snap("queue")
+        app.swipeLeft(); snap("back")
+        app.buttons["下一首"].firstMatch.tap(); snap("next")
+        XCTAssertTrue(app.staticTexts["Fallin' Out"].waitForExistence(timeout: 5), app.debugDescription)
+        app.swipeLeft(); snap("translation"); app.swipeRight()
+        app.terminate(); app.launch(); snap("restore")
+        XCTAssertTrue(app.staticTexts["Fallin' Out"].waitForExistence(timeout: 8), app.debugDescription)
     }
 }

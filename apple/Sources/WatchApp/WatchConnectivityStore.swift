@@ -5,19 +5,21 @@ import WatchConnectivity
 
 @MainActor
 final class WatchConnectivityStore: NSObject, ObservableObject {
-    @Published private var phone = WatchMusicSnapshot.empty
-    @Published private var local = WatchMusicSnapshot.empty
+    @Published private(set) var phone = WatchMusicSnapshot.empty
     @Published private(set) var onWatch = true
     @Published private(set) var isPhoneReachable = false
     @Published var message: String?
     @Published private(set) var offlineTracks: [Int64: WatchOfflineTrack] = [:]
-    private var audioPlayer: AVAudioPlayer?
-    private var starting = false
-    private var progressTask: Task<Void, Never>?
-    var snapshot: WatchMusicSnapshot { onWatch ? local : phone }
-    var libraryTracks: [WatchMusicTrack] { onWatch ? local.queue : phone.tracks }
-    var canSync: Bool { phone.tracks.contains { offlineTracks[$0.id] == nil } }
-    var hasPhoneLibrary: Bool { isPhoneReachable || !phone.tracks.isEmpty || phone.currentTrackID != nil }
+    @Published private(set) var libraryRevision = 0
+    private(set) var lyricRevision = 0
+    private(set) var catalog = WatchCatalog()
+    private(set) var localSongs: [WatchSong] = []
+    private(set) var phoneQueue: [WatchSong] = []
+    private(set) var phoneSong: WatchSong?
+    private var remoteTracks: [WatchMusicTrack] { catalog.tracks.isEmpty ? phone.tracks : catalog.tracks }
+    var canSync: Bool { remoteTracks.contains { offlineTracks[$0.id] == nil } }
+    var songs: [WatchSong] { onWatch ? localSongs : remoteTracks.map { song($0) } }
+    private var catalogURL: URL { musicDirectory.appendingPathComponent("catalog.json") }
 
     private nonisolated static let musicDirectory: URL = {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -28,8 +30,14 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     }()
     private var musicDirectory: URL { Self.musicDirectory }
 
-    func activate() {
+    override init() {
+        super.init()
+        if let data = try? Data(contentsOf: catalogURL),
+           let saved = try? JSONDecoder().decode(WatchCatalog.self, from: data) { catalog = saved }
         refreshDownloadedTracks()
+    }
+
+    func activate() {
         if WCSession.isSupported() {
             let session = WCSession.default
             session.delegate = self
@@ -39,70 +47,33 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
                 session.activate()
             }
         }
-        progressTask?.cancel()
-        progressTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(500))
-                guard !Task.isCancelled, let self else { return }
-                if self.onWatch, self.local.isPlaying { self.updateLocalPlaybackState() }
-            }
-        }
     }
 
     private func updateConnection(_ session: WCSession) {
         guard session.activationState == .activated else { return }
         isPhoneReachable = session.isReachable
         apply(session.receivedApplicationContext)
+        if isPhoneReachable { sendToPhone(.init(action: .catalog)) }
     }
 
     func changeSource() {
-        if onWatch {
-            starting = false
-            audioPlayer?.pause()
-            updateLocalPlaybackState()
-        }
         onWatch.toggle()
+        lyricRevision &+= 1
+        libraryRevision &+= 1
     }
 
-    func send(_ command: WatchMusicCommand) {
-        if command.action == .syncOffline {
-            let missing = phone.tracks.map(\.id).filter { offlineTracks[$0] == nil }
-            guard !missing.isEmpty else { return }
-            if sendToPhone(.init(action: .syncOffline, trackIDs: missing)) {
-                message = isPhoneReachable ? "已请求同步" : "等待连接 iPhone"
-            }
-            return
+    func requestDownloads(_ ids: [Int64]? = nil) {
+        let missing = (ids ?? remoteTracks.map(\.id)).filter { offlineTracks[$0] == nil }
+        guard !missing.isEmpty else { return }
+        for start in stride(from: 0, to: missing.count, by: 500) {
+            let batch = Array(missing.dropFirst(start).prefix(500))
+            guard sendToPhone(.init(action: .syncOffline, trackIDs: batch)) else { return }
         }
-        guard onWatch else { sendToPhone(command); return }
-        switch command.action {
-        case .play, .playFromQueue:
-            if let id = command.trackID { playLocally(id) }
-        case .toggle:
-            if starting { return }
-            guard let player = audioPlayer else {
-                if let id = local.queue.first?.id { playLocally(id) }
-                return
-            }
-            if player.isPlaying {
-                player.pause()
-                updateLocalPlaybackState()
-            } else {
-                if local.progress >= player.duration { player.currentTime = 0 }
-                start(player)
-            }
-        case .seek:
-            if let player = audioPlayer, let time = command.position, time.isFinite {
-                player.currentTime = min(max(time, 0), player.duration)
-                updateLocalPlaybackState()
-            }
-        case .next: advance(by: 1)
-        case .previous: advance(by: -1)
-        case .syncOffline: break
-        }
+        message = L10n.string(isPhoneReachable ? "ui.watch.transfer.sent" : "ui.watch.transfer.waiting")
     }
 
     @discardableResult
-    private func sendToPhone(_ command: WatchMusicCommand) -> Bool {
+    func sendToPhone(_ command: WatchMusicCommand) -> Bool {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated,
               let data = try? JSONEncoder().encode(command) else {
             message = "请在 iPhone 上打开鱼饼。"
@@ -114,7 +85,7 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
             session.sendMessage(payload, replyHandler: nil) { [weak self] error in
                 Task { @MainActor in self?.message = error.localizedDescription }
             }
-        } else if command.action == .syncOffline {
+        } else if command.action == .syncOffline || command.action == .favorite {
             session.transferUserInfo(payload)
         } else {
             message = "iPhone 未连接"
@@ -123,67 +94,13 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         return true
     }
 
-    private func playLocally(_ id: Int64) {
-        guard let item = offlineTracks[id] else { return }
-        do {
-            let player = try AVAudioPlayer(contentsOf: musicDirectory.appendingPathComponent(item.audioName))
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
-            player.delegate = self
-            audioPlayer?.stop()
-            audioPlayer = player
-            local = WatchMusicSnapshot(queue: local.queue, lyrics: item.lyrics, currentTrackID: id,
-                                       currentTitle: item.track.title, currentArtist: item.track.artist,
-                                       duration: player.duration, updatedAt: Date())
-            start(player)
-        } catch {
-            message = "播放失败：\(error.localizedDescription)"
-        }
-    }
-
-    private func start(_ player: AVAudioPlayer) {
-        starting = true
-        AVAudioSession.sharedInstance().activate(options: []) { [weak self] activated, error in
-            Task { @MainActor in
-                guard let self, self.starting, self.onWatch, self.audioPlayer === player else { return }
-                self.starting = false
-                guard activated, player.play() else {
-                    self.clearPlayer(error)
-                    return
-                }
-                self.updateLocalPlaybackState()
-            }
-        }
-    }
-
-    private func clearPlayer(_ error: Error?) {
-        starting = false
-        audioPlayer?.stop()
-        audioPlayer = nil
-        local = WatchMusicSnapshot(queue: local.queue)
-        message = error?.localizedDescription ?? "无法在手表播放这首歌曲。"
-    }
-
-    func canAdvance(by offset: Int) -> Bool {
-        guard let index = snapshot.queue.firstIndex(where: { $0.id == snapshot.currentTrackID }) else { return false }
-        return snapshot.queue.indices.contains(index + offset)
-    }
-
-    private func advance(by offset: Int) {
-        guard let index = local.queue.firstIndex(where: { $0.id == local.currentTrackID }),
-              local.queue.indices.contains(index + offset) else { return }
-        playLocally(local.queue[index + offset].id)
-    }
-
-    private func updateLocalPlaybackState() {
-        guard let audioPlayer else { return }
-        local.isPlaying = audioPlayer.isPlaying
-        local.progress = audioPlayer.currentTime
-        local.updatedAt = Date()
-    }
-
     private func refreshDownloadedTracks() {
         let files = (try? FileManager.default.contentsOfDirectory(at: musicDirectory, includingPropertiesForKeys: nil)) ?? []
         var tracks: [Int64: WatchOfflineTrack] = [:]
+        for file in files where file.lastPathComponent.hasPrefix("incoming-") {
+            if let date = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+               date.timeIntervalSinceNow < -7 * 86400 { try? FileManager.default.removeItem(at: file) }
+        }
         for file in files where file.pathExtension == "json" {
             guard let id = Int64(file.deletingPathExtension().lastPathComponent),
                   let data = try? Data(contentsOf: file),
@@ -197,42 +114,93 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     }
 
     private func rebuildQueue() {
-        local.queue = offlineTracks.values.map(\.track).sorted {
-            let order = $0.title.localizedStandardCompare($1.title)
+        lyricRevision &+= 1
+        localSongs = offlineTracks.values.map { song($0.track) }.sorted {
+            let order = $0.name.localizedStandardCompare($1.name)
             return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
         }
+        libraryRevision &+= 1
     }
 
     private func apply(_ context: [String: Any]) {
         guard let data = context["watchMusicSnapshot"] as? Data,
               let value = try? JSONDecoder().decode(WatchMusicSnapshot.self, from: data),
               value.updatedAt >= phone.updatedAt else { return }
-        if offlineTracks.isEmpty && phone == .empty && !value.tracks.isEmpty { onWatch = false }
+        if value.currentTrackID != phone.currentTrackID || value.lyrics != phone.lyrics { lyricRevision &+= 1 }
+        if value.tracks != phone.tracks { libraryRevision &+= 1 }
+        if value.queue != phone.queue || value.currentTrackID != phone.currentTrackID ||
+            value.artwork != phone.artwork || value.currentTitle != phone.currentTitle {
+            let art = musicDirectory.appendingPathComponent("phone-\(value.currentTrackID ?? 0).jpg")
+            if let data = value.artwork { try? data.write(to: art, options: .atomic) }
+            if let old = phone.currentTrackID, old != value.currentTrackID {
+                try? FileManager.default.removeItem(at: musicDirectory.appendingPathComponent("phone-\(old).jpg"))
+            }
+            let url = value.artwork == nil ? nil : art
+            phoneQueue = value.queue.map { song($0, artwork: $0.id == value.currentTrackID ? url : nil) }
+            phoneSong = value.currentTrackID.map { id in
+                phoneQueue.first { $0.id == id } ?? song(WatchMusicTrack(id: id, title: value.currentTitle,
+                    artist: value.currentArtist, durationMS: Int(value.duration * 1000)), artwork: url)
+            }
+        }
         phone = value
+    }
+
+    private func receiveCatalog(_ data: Data) {
+        guard let next = try? JSONDecoder().decode(WatchCatalog.self, from: data),
+              next.updatedAt >= catalog.updatedAt else { return }
+        catalog = next
+        try? data.write(to: catalogURL, options: .atomic)
+        libraryRevision &+= 1
+    }
+
+    func isFavorite(_ id: Int64) -> Bool {
+        catalog.playlists.first { $0.id == 0 }?.tracks.contains(id) == true
+    }
+
+    func toggleFavorite(_ id: Int64) {
+        let liked = !isFavorite(id)
+        guard sendToPhone(.init(action: .favorite, trackID: id, enabled: liked)) else { return }
+        if !catalog.playlists.contains(where: { $0.id == 0 }) {
+            catalog.playlists.insert(.init(id: 0, name: L10n.string("ui.navigation.library.liked_songs"), tracks: []), at: 0)
+        }
+        guard let index = catalog.playlists.firstIndex(where: { $0.id == 0 }) else { return }
+        if liked { catalog.playlists[index].tracks.append(id) }
+        else { catalog.playlists[index].tracks.removeAll { $0 == id } }
+        try? JSONEncoder().encode(catalog).write(to: catalogURL, options: .atomic)
+        libraryRevision &+= 1
     }
 
     // Each transfer has two independent callbacks. Publish the JSON index only when both files are ready.
     private func installIfComplete(_ id: Int64, job: UUID) throws {
         let base = musicDirectory.appendingPathComponent("incoming-\(id)-\(job.uuidString)")
         let metadata = base.appendingPathExtension("json")
-        let audio = base.appendingPathExtension("m4a")
+        let audio = base.appendingPathExtension("audio")
         let files = FileManager.default
         guard files.fileExists(atPath: audio.path), files.fileExists(atPath: metadata.path) else { return }
         defer { try? files.removeItem(at: metadata); try? files.removeItem(at: audio) }
         var item = try JSONDecoder().decode(WatchOfflineTrack.self, from: Data(contentsOf: metadata))
-        guard item.id == id, try AVAudioPlayer(contentsOf: audio).duration > 0 else { throw CocoaError(.fileReadCorruptFile) }
+        guard item.id == id else { throw CocoaError(.fileReadCorruptFile) }
         item.audioVersion = UUID()
         let target = musicDirectory.appendingPathComponent(item.audioName)
         try files.moveItem(at: audio, to: target)
+        let cover = musicDirectory.appendingPathComponent(item.artworkName)
         do {
+            let player = try AVAudioPlayer(contentsOf: target)
+            guard player.duration > 0 else { throw CocoaError(.fileReadCorruptFile) }
+            try item.artwork?.write(to: cover, options: .atomic)
+            item.artwork = nil
             try JSONEncoder().encode(item).write(to: musicDirectory.appendingPathComponent("\(id).json"), options: .atomic)
         } catch {
+            try? files.removeItem(at: cover)
             try? files.removeItem(at: target)
             throw error
         }
         let previous = offlineTracks.updateValue(item, forKey: id)
         rebuildQueue()
-        if let previous { try? files.removeItem(at: musicDirectory.appendingPathComponent(previous.audioName)) }
+        if let previous {
+            try? files.removeItem(at: musicDirectory.appendingPathComponent(previous.audioName))
+            try? files.removeItem(at: musicDirectory.appendingPathComponent(previous.artworkName))
+        }
     }
 }
 
@@ -264,10 +232,15 @@ extension WatchConnectivityStore: WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        if file.metadata?["watchCatalog"] as? Bool == true {
+            guard let data = try? Data(contentsOf: file.fileURL) else { return }
+            Task { @MainActor [weak self] in self?.receiveCatalog(data) }
+            return
+        }
         guard let rawID = file.metadata?["watchMusicTrackID"] as? String,
               let id = Int64(rawID), let token = file.metadata?["jobID"] as? String,
               let job = UUID(uuidString: token) else { return }
-        let ext = file.metadata?["watchMusicMetadata"] as? Bool == true ? "json" : "m4a"
+        let ext = file.metadata?["watchMusicMetadata"] as? Bool == true ? "json" : "audio"
         let destination = Self.musicDirectory.appendingPathComponent("incoming-\(id)-\(job.uuidString).\(ext)")
         do {
             // WCSession removes its temporary file as soon as this callback returns.
@@ -282,16 +255,63 @@ extension WatchConnectivityStore: WCSessionDelegate {
     }
 }
 
-extension WatchConnectivityStore: AVAudioPlayerDelegate {
-    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        guard player === audioPlayer else { return }
-        guard flag else { clearPlayer(nil); return }
-        local.isPlaying = false
-        local.progress = local.duration
-        if onWatch { advance(by: 1) }
+extension WatchConnectivityStore {
+    private func song(_ track: WatchMusicTrack, artwork: URL? = nil) -> WatchSong {
+        let url = artwork ?? offlineTracks[track.id].map { musicDirectory.appendingPathComponent($0.artworkName) }
+        return WatchSong(id: track.id, name: track.title, artists: [WatchArtist(name: track.artist)],
+                         album: WatchAlbum(id: track.id, name: track.album ?? "", artworkURLString: url?.absoluteString),
+                         durationMS: track.durationMS ?? 0)
     }
 
-    func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
-        if player === audioPlayer { clearPlayer(error) }
+    func searchSongs(_ query: String) -> [WatchSong] {
+        songs.filter { song in
+            [song.name, song.artistText, song.album?.name ?? ""].contains { $0.localizedStandardContains(query) }
+        }
+    }
+
+    func dailySongs() -> [WatchSong] {
+        let day = UInt64(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970)
+        func rank(_ song: WatchSong) -> UInt64 {
+            var n = UInt64(bitPattern: song.id) ^ day
+            n = (n ^ (n >> 30)) &* 0xbf58476d1ce4e5b9
+            n = (n ^ (n >> 27)) &* 0x94d049bb133111eb
+            return n ^ (n >> 31)
+        }
+        return Array(songs.sorted { rank($0) < rank($1) }.prefix(30))
+    }
+
+    func userPlaylists() -> [WatchPlaylist] {
+        let available = Dictionary(songs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var lists = catalog.playlists.filter { $0.id != 0 }.map { list in
+            WatchPlaylist(id: list.id, name: list.name, tracks: list.tracks.compactMap { available[$0] })
+        }
+        let favorites = catalog.playlists.first { $0.id == 0 }?.tracks ?? []
+        lists.insert(WatchPlaylist(id: 0, name: L10n.string("ui.navigation.library.liked_songs"),
+                                   tracks: favorites.compactMap { available[$0] }), at: 0)
+        return lists
+    }
+
+    func playbackSource(for song: WatchSong) throws -> WatchPlaybackSource {
+        guard let item = offlineTracks[song.id] else { throw CocoaError(.fileNoSuchFile) }
+        return WatchPlaybackSource(url: musicDirectory.appendingPathComponent(item.audioName),
+                                   quality: item.quality.flatMap(WatchStreamingQuality.init(rawValue:)) ?? .high)
+    }
+
+    func lyrics(id: Int64) -> [WatchLyricLine] {
+        let lines = onWatch ? offlineTracks[id]?.lyrics : phone.currentTrackID == id ? phone.lyrics : nil
+        func syllable(_ word: WatchMusicWord) -> WatchLyricSyllable {
+            WatchLyricSyllable(text: word.text, startTime: word.start, endTime: word.end)
+        }
+        return (lines ?? []).map { line in
+            let background = line.background.map { vocal in
+                WatchBackgroundVocal(time: vocal.time, duration: vocal.duration, text: vocal.text,
+                                     syllables: vocal.words.map(syllable), translation: vocal.translation,
+                                     position: vocal.before ? .beforePrimary : .afterPrimary)
+            }
+            return WatchLyricLine(time: line.time, duration: line.duration, text: line.text,
+                                  syllables: (line.words ?? []).map(syllable), romanization: line.romanization,
+                                  romanizationSyllables: (line.romanizedWords ?? []).map(syllable),
+                                  translation: line.translation, backgroundVocal: background)
+        }
     }
 }
