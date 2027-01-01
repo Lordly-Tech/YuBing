@@ -149,8 +149,21 @@ final class PlayerStore {
     private var nowPlayingLyrics: [LyricLine] = []
 
     func watchLyric(_ line: LyricLine, for id: Int) -> WatchMusicLyric {
-        WatchMusicLyric(id: line.id, time: settings.lyricSeekTime(line.time, for: id),
-                        text: line.text, translation: line.translation)
+        func time(_ timestamp: Double) -> Double { settings.lyricSeekTime(timestamp, for: id) }
+        func word(_ syllable: LyricSyllable) -> WatchMusicWord {
+            WatchMusicWord(text: syllable.text, start: time(syllable.startTime), end: time(syllable.endTime))
+        }
+        let background = line.backgroundVocal.map { vocal in
+            WatchMusicVocal(time: time(vocal.time), duration: vocal.duration, text: vocal.text,
+                            translation: vocal.translation, words: vocal.syllables.map(word),
+                            before: vocal.position == .beforePrimary)
+        }
+        return WatchMusicLyric(id: line.id, time: time(line.time), text: line.text,
+                               translation: line.translation, duration: line.duration,
+                               words: line.syllables.isEmpty ? nil : line.syllables.map(word),
+                               romanization: line.romanization,
+                               romanizedWords: line.romanizationSyllables.isEmpty ? nil : line.romanizationSyllables.map(word),
+                               background: background)
     }
 
     var watchLyrics: [WatchMusicLyric] {

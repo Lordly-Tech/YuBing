@@ -28,6 +28,8 @@ jobs:
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
           bash apple/generate-project.sh
+          mkdir -p "$RUNNER_TEMP/YuBing-results"
+          cp apple/YuBing.xcodeproj/project.pbxproj apple/YuBing.xcodeproj/xcshareddata/xcschemes/YuBing.xcscheme "$RUNNER_TEMP/YuBing-results/"
       - name: Compile simulator targets
         id: build
         run: |
