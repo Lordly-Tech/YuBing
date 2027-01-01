@@ -17,7 +17,10 @@ nonisolated struct WatchOfflineTrack: Codable, Equatable, Sendable, Identifiable
     let track: WatchMusicTrack
     var lyrics: [WatchMusicLyric] = []
 
+    // Nil for tracks installed by earlier releases.
+    var audioVersion: UUID? = nil
     var id: Int64 { track.id }
+    var audioName: String { audioVersion.map { "\(id)-\($0.uuidString).m4a" } ?? "\(id).m4a" }
 }
 
 nonisolated struct WatchMusicSnapshot: Codable, Equatable, Sendable {
@@ -33,6 +36,12 @@ nonisolated struct WatchMusicSnapshot: Codable, Equatable, Sendable {
     var updatedAt = Date.distantPast
 
     static let empty = WatchMusicSnapshot()
+
+    func position(at date: Date) -> Double {
+        let elapsed = isPlaying ? max(0, date.timeIntervalSince(updatedAt)) : 0
+        let value = max(0, progress + elapsed)
+        return duration > 0 ? min(value, duration) : value
+    }
 }
 
 nonisolated struct WatchMusicCommand: Codable, Sendable {

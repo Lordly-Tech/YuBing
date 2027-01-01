@@ -50,7 +50,8 @@ final class PhoneWatchSyncService: NSObject {
         let tracks = library.songs.prefix(100).map {
             WatchMusicTrack(id: Int64($0.id), title: $0.name, artist: $0.artistText)
         }
-        let queue = player.queue.prefix(50).map {
+        let start = max(0, min(player.currentIndex - 10, player.queue.count - 50))
+        let queue = player.queue.dropFirst(start).prefix(50).map {
             WatchMusicTrack(id: Int64($0.id), title: $0.name, artist: $0.artistText)
         }
         return WatchMusicSnapshot(
@@ -61,7 +62,7 @@ final class PhoneWatchSyncService: NSObject {
             currentTitle: player.currentSong?.name ?? "",
             currentArtist: player.currentSong?.artistText ?? "",
             isPlaying: player.isPlaying,
-            progress: max(0, player.progress),
+            progress: max(0, player.estimatedProgress()),
             duration: max(0, player.duration),
             updatedAt: Date()
         )
@@ -86,9 +87,14 @@ final class PhoneWatchSyncService: NSObject {
            Int(previous.duration) == Int(snapshot.duration) {
             return
         }
-        lastSnapshot = snapshot
-        guard let data = try? JSONEncoder().encode(snapshot) else { return }
-        try? session.updateApplicationContext(["watchMusicSnapshot": data])
+        do {
+            let data = try JSONEncoder().encode(snapshot)
+            try session.updateApplicationContext(["watchMusicSnapshot": data])
+            lastSnapshot = snapshot
+        } catch {
+            // Only mark a snapshot as delivered after WatchConnectivity accepts it.
+            lastSnapshot = nil
+        }
     }
 
     private func handle(_ command: WatchMusicCommand) {
@@ -202,12 +208,7 @@ final class PhoneWatchSyncService: NSObject {
                     let offlineTrack = WatchOfflineTrack(
                         track: track,
                         lyrics: resolvedLyrics?.lines.map {
-                            WatchMusicLyric(
-                                id: $0.id,
-                                time: $0.time,
-                                text: $0.text,
-                                translation: $0.translation
-                            )
+                            self.player.watchLyric($0, for: id)
                         } ?? []
                     )
                     let metadata = FileManager.default.temporaryDirectory
@@ -240,6 +241,10 @@ extension PhoneWatchSyncService: WCSessionDelegate {
         error: Error?
     ) {
         Task { @MainActor [weak self] in self?.publish(force: true) }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        if session.isReachable { Task { @MainActor [weak self] in self?.publish(force: true) } }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

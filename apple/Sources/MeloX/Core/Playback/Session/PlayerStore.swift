@@ -148,13 +148,19 @@ final class PlayerStore {
     @ObservationIgnored
     private var nowPlayingLyrics: [LyricLine] = []
 
+    func watchLyric(_ line: LyricLine, for id: Int) -> WatchMusicLyric {
+        WatchMusicLyric(id: line.id, time: settings.lyricSeekTime(line.time, for: id),
+                        text: line.text, translation: line.translation)
+    }
+
     var watchLyrics: [WatchMusicLyric] {
-        guard !nowPlayingLyrics.isEmpty else { return [] }
-        let activeIndex = nowPlayingLyrics.lastIndex { $0.time <= estimatedProgress() } ?? 0
+        guard let id = currentSong?.id, id == nowPlayingLyricsSongID, !nowPlayingLyrics.isEmpty else { return [] }
+        let position = estimatedProgress() + songLyricOffset
+        let activeIndex = nowPlayingLyrics.lastIndex { $0.time <= position } ?? 0
         let start = max(0, activeIndex - 4)
         let end = min(nowPlayingLyrics.count, start + 12)
         return nowPlayingLyrics[start..<end].map {
-            WatchMusicLyric(id: $0.id, time: $0.time, text: $0.text)
+            watchLyric($0, for: id)
         }
     }
 
