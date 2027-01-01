@@ -15,6 +15,16 @@ struct ProjectLicensesSections: View {
                     document: .audioStreaming
                 )
                 licenseLink(
+                    title: "SFBAudioEngine",
+                    license: L10n.string("ui.legal.license.mit"),
+                    document: .sfbAudioEngine
+                )
+                licenseLink(
+                    title: "AMSMB2 / libsmb2",
+                    license: "GNU LGPL 2.1",
+                    document: .smb
+                )
+                licenseLink(
                     title: "FFmpeg 8.1.4",
                     license: L10n.string("ui.legal.license.gpl_v2_plus"),
                     document: .ffmpeg
@@ -27,6 +37,11 @@ struct ProjectLicensesSections: View {
             }
 
             Section {
+                projectLink(
+                    name: "youshen2/MeloX",
+                    contribution: L10n.string("ui.legal.reference.melox"),
+                    url: URL(string: "https://github.com/youshen2/MeloX")!
+                )
                 projectLink(
                     name: "dimitris-c/AudioStreaming",
                     contribution: L10n.string(
@@ -125,6 +140,8 @@ struct ProjectLicensesSections: View {
 enum LegalDocument: String, Identifiable {
     case gpl
     case audioStreaming
+    case sfbAudioEngine
+    case smb
     case ffmpeg
     case beatNet
 
@@ -136,6 +153,10 @@ enum LegalDocument: String, Identifiable {
             L10n.string("ui.legal.document.gpl.title")
         case .audioStreaming:
             L10n.string("ui.legal.document.audio_streaming.title")
+        case .sfbAudioEngine:
+            "SFBAudioEngine · MIT"
+        case .smb:
+            "AMSMB2 / libsmb2 · LGPL 2.1"
         case .ffmpeg:
             L10n.string("ui.legal.document.ffmpeg.title")
         case .beatNet:
@@ -155,6 +176,10 @@ enum LegalDocument: String, Identifiable {
             ) ?? L10n.string(
                 "ui.legal.document.audio_streaming.fallback"
             )
+        case .sfbAudioEngine:
+            Self.bundledText(named: "SFBAudioEngine-LICENSE", extension: "txt") ?? title
+        case .smb:
+            Self.bundledText(named: "FFmpeg-LGPL", extension: "txt") ?? title
         case .ffmpeg:
             Self.ffmpegText
         case .beatNet:
@@ -184,6 +209,10 @@ enum LegalDocument: String, Identifiable {
                 string:
                     "https://github.com/dimitris-c/AudioStreaming/blob/4d9bb98aed4c4a3962fb31d4f7bb44c6696610de/LICENSE"
             )
+        case .sfbAudioEngine:
+            URL(string: "https://github.com/sbooth/SFBAudioEngine/blob/41196de9db8332562be32f9fec216f1760e09407/LICENSE.txt")
+        case .smb:
+            URL(string: "https://github.com/Lordly-Tech/YuBing/blob/main/THIRD_PARTY.md#amsmb2")
         case .ffmpeg:
             URL(string: "https://ffmpeg.org/legal.html")
         case .beatNet:

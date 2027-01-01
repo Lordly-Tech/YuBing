@@ -9,7 +9,7 @@
       name="description"
       content="鱼饼，为 iPhone、iPad 和 Apple Watch 设计的本地音乐播放器。翻看专辑、跟着双语歌词听歌，也能连接自己的音乐服务器。"
     />
-    <title>鱼饼 · 本地音乐播放器</title>
+    <title>鱼饼 —— 原生SwiftUI本地音乐播放器</title>
     <link rel="icon" href="assets/icon.png" />
     <link rel="apple-touch-icon" href="assets/icon.png" />
     <link rel="stylesheet" href="site.css" />
@@ -250,11 +250,47 @@
         <small>在 iPhone 或 iPad 上通过 TestFlight 安装，手表通过配对的 iPhone 同步歌曲。<br />支持 iOS 18.0、iPadOS 18.0 和 watchOS 11.0 及以上版本。</small>
       </section>
     </main>
-    <footer class="wrap">
-      <span>© 2027 Lordly Tech</span>
-      <a href="mailto:2833127269@qq.com">2833127269@qq.com</a>
-      <a href="privacy.html">隐私政策</a>
-      <a href="#top">回到顶部 ↑</a>
+    <footer class="wrap site-footer">
+      <div class="footer-links">
+        <section>
+          <h2>项目</h2>
+          <a href="https://github.com/Lordly-Tech/YuBing">GitHub 仓库</a>
+          <a href="https://testflight.apple.com/join/We81Rt19">下载测试版</a>
+          <a href="https://github.com/Lordly-Tech/YuBing/issues">问题反馈</a>
+          <a href="https://qm.qq.com/q/SaStsg7gyW">QQ 交流群</a>
+          <a href="privacy.html">隐私政策</a>
+        </section>
+        <section>
+          <h2>开源许可</h2>
+          <a href="https://github.com/Lordly-Tech/YuBing/blob/main/LICENSE">主体代码 · GPL-3.0</a>
+          <a href="https://github.com/Lordly-Tech/YuBing/blob/main/apple/Resources/AudioStreaming-LICENSE.txt">AudioStreaming · MIT</a>
+          <a href="https://github.com/Lordly-Tech/YuBing/blob/main/apple/Resources/SFBAudioEngine-LICENSE.txt">SFBAudioEngine · MIT</a>
+          <a href="https://github.com/Lordly-Tech/YuBing/blob/main/THIRD_PARTY.md#ffmpeg">FFmpeg · GPL-2.0+</a>
+          <a href="https://github.com/Lordly-Tech/YuBing/blob/main/THIRD_PARTY.md#amsmb2">AMSMB2 / libsmb2 · <span class="license-tag">LGPL-2.1</span></a>
+          <a href="https://github.com/Lordly-Tech/YuBing/blob/main/apple/Resources/Models/BeatNet/BeatNet-NOTICE.md">BeatNet 模型 · CC BY 4.0</a>
+        </section>
+        <section>
+          <h2>特别鸣谢</h2>
+          <a href="https://github.com/youshen2/MeloX">MeloX</a>
+          <a href="https://github.com/jayfunc/BetterLyrics">BetterLyrics</a>
+          <a href="https://github.com/WXRIW/Lyricify-Lyrics-Helper">Lyricify-Lyrics-Helper</a>
+          <a href="https://github.com/mjhydri/BeatNet">BeatNet</a>
+          <a href="https://github.com/Lordly-Tech/YuBing/blob/main/THIRD_PARTY.md">第三方许可与移植说明 ↗</a>
+        </section>
+      </div>
+      <section class="disclaimer" id="disclaimer">
+        <h2>免责声明</h2>
+        <p>鱼饼是独立开发的本地音乐播放器，不提供音乐资源。请仅导入、播放和传输你有权使用的内容。连接第三方服务时，请遵守该服务的使用条款。</p>
+        <p>截图中的歌曲、歌词和专辑封面仅用于展示功能，相关版权和商标归各自权利人所有。展示或兼容某项服务不代表双方存在合作或代言关系。</p>
+      </section>
+      <div class="footer-bottom">
+        <span>© 2027 Lordly Tech · 鱼饼本体版权所有</span>
+        <a class="capsule contact" href="mailto:2833127269@qq.com">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+            <rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3 6 9 7 9-7"/>
+          </svg>联系我们</a>
+        <a href="#top">回到顶部 ↑</a>
+      </div>
     </footer>
     <dialog aria-label="放大截图">
       <button aria-label="关闭截图" type="button">×</button><img alt="" />

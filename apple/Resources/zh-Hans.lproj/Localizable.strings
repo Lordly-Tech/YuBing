@@ -180,7 +180,7 @@
 "ui.about.build" = "构建版本";
 "ui.about.developer" = "开发者";
 "ui.about.chat" = "打开 QQ 聊天";
-"ui.about.contact" = "联系方式";
+"ui.about.contact" = "联系我们";
 "ui.about.feedback" = "问题反馈";
 "ui.settings.playback.title" = "播放与音频";
 "ui.settings.playback.section.playback" = "播放";
@@ -336,12 +336,17 @@
 "ui.error.playback.title" = "歌曲无法播放";
 "ui.error.playback.current_unavailable" = "当前歌曲暂时无法播放。";
 "ui.player.play_next" = "播放下一首";
-"ui.legal.section.licenses" = "许可证";
+"ui.legal.disclaimer.title" = "免责声明";
+"ui.legal.disclaimer.use" = "鱼饼是独立开发的本地音乐播放器，不提供音乐资源。请仅导入、播放和传输你有权使用的内容。连接第三方服务时，请遵守该服务的使用条款。";
+"ui.legal.disclaimer.rights" = "歌曲、歌词、专辑封面及商标归各自权利人所有。展示或兼容某项服务不代表双方存在合作或代言关系。";
+"ui.legal.copyright" = "© 2027 Lordly Tech · 鱼饼本体版权所有";
+"ui.legal.section.licenses" = "开源许可";
 "ui.legal.reference.better_lyrics" = "逐字歌词渲染、光效与动效参考";
 "ui.legal.reference.lyricify" = "YRC 逐字歌词解析参考";
 "ui.legal.reference.audio_streaming" = "本地音频解码与播放引擎";
 "ui.legal.reference.beatnet" = "自动混音的节拍、重拍与速度分析模型";
-"ui.legal.section.references" = "参考项目";
+"ui.legal.section.references" = "特别鸣谢";
+"ui.legal.reference.melox" = "播放器、同步歌词与 Apple Watch 界面";
 "ui.legal.references.footer" = "各参考项目的代码、资源和文档仍分别受其原始许可证与声明约束。";
 "ui.legal.document.gpl.title" = "GNU GPL v3 许可证";
 "ui.legal.document.audio_streaming.title" = "AudioStreaming 许可证";
@@ -685,7 +690,7 @@
 "ui.privacy.website.title" = "访问官网";
 "ui.privacy.website.body" = "官网不使用跟踪 Cookie 或第三方统计。为提供网页和保障安全，托管方可能记录 IP 地址、访问时间、请求路径和浏览器信息。访问外部链接或使用 TestFlight 时，相关服务按各自的隐私政策处理数据。";
 "ui.privacy.contact.title" = "联系与更新";
-"ui.privacy.contact.body" = "如有隐私问题，请发邮件至 2833127269@qq.com。我们会使用你的邮箱和来信内容处理并回复问题。QQ 和 GitHub 按各自的隐私政策处理信息。GitHub 上的反馈公开可见，请勿发布私人信息。政策更新后会在官网和应用的「关于」页面公布。";
+"ui.privacy.contact.body" = "如有隐私问题，可通过下方按钮发送邮件。我们会使用你的邮箱和来信内容处理并回复问题。QQ 和 GitHub 按各自的隐私政策处理信息。GitHub 上的反馈公开可见，请勿发布私人信息。政策更新后会在官网和应用的「关于」页面公布。";
 
 "ui.pro.name" = "鱼饼 Pro";
 "ui.pro.keywords" = "买断|升级|付费|内购|恢复购买|解锁|Pro|Free";

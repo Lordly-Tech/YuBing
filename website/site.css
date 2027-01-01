@@ -552,6 +552,54 @@ footer {
 footer span {
   margin-right: auto;
 }
+.site-footer {
+  display: block;
+  padding-top: 48px;
+}
+.footer-links {
+  display: grid;
+  grid-template-columns: .9fr 1.2fr 1fr;
+  gap: 32px;
+}
+.footer-links section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.site-footer h2 {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: normal;
+  margin: 0 0 12px;
+}
+.license-tag {
+  white-space: nowrap;
+}
+.footer-links a {
+  padding-block: 6px;
+  line-height: 1.5;
+}
+.disclaimer {
+  margin-top: 36px;
+  border-top: 1px solid var(--rule);
+  padding-block: 28px;
+}
+.disclaimer p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.85;
+}
+.footer-bottom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.contact {
+  width: fit-content;
+  min-height: 44px;
+}
 dialog {
   border: 0;
   background: none;
@@ -611,10 +659,8 @@ html:has(dialog[open]) {
   margin-top: 48px;
   color: var(--gold);
 }
-.policy article a[href^="mailto:"] {
-  color: var(--gold);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+.policy .contact {
+  margin-top: 20px;
 }
 @media (max-width: 1000px) {
   .hero {
@@ -842,8 +888,20 @@ html:has(dialog[open]) {
     font-size: 13px;
     gap: 17px;
   }
-  footer span,
-  footer a[href^="mailto:"] {
+  .footer-links {
+    grid-template-columns: 1fr 1.4fr;
+    gap: 26px 12px;
+  }
+  .footer-links section:last-child {
+    grid-column: 1 / -1;
+  }
+  .footer-links a {
+    padding-block: 8px;
+  }
+  .footer-bottom {
+    justify-content: space-between;
+  }
+  footer span {
     flex-basis: 100%;
   }
   .policy article {

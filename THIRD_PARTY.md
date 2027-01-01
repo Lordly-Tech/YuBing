@@ -1,7 +1,7 @@
 # 第三方许可与移植说明
 
 鱼饼以 [GNU GPL v3](LICENSE) 发布。应用内随附 GPL-3.0、FFmpeg GPLv2、FFmpeg LGPL 2.1、
-AudioStreaming MIT 许可证全文及 BeatNet 模型声明。
+AudioStreaming 和 SFBAudioEngine 的 MIT 许可证全文及 BeatNet 模型声明。
 
 ## MeloX
 
@@ -32,6 +32,11 @@ Apple Watch 端直接移植自 [MeloXWatch 3ab37b7](https://github.com/youshen2/
 其 MIT 许可证位于 `apple/Vendor/AudioStreaming/LICENSE`，改动和合成测试素材见
 `apple/Vendor/AudioStreaming/NOTICE.md`。
 
+## SFBAudioEngine
+
+歌曲标签编辑与 DoP 输出使用 [SFBAudioEngine](https://github.com/sbooth/SFBAudioEngine/tree/41196de9db8332562be32f9fec216f1760e09407)。
+随包提供 [MIT 许可和版权声明](apple/Resources/SFBAudioEngine-LICENSE.txt)。
+
 ## AMSMB2
 
 SMB 共享使用动态链接的 [AMSMB2 4.0.3](https://github.com/amosavian/AMSMB2/tree/1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0)，其中包含 [libsmb2](https://github.com/sahlberg/libsmb2/tree/aff9fa6ba9f41cfd3c15d184554601ec3f6d8d03)。组件按上游 LGPL 2.1 许可分发，许可全文见 `apple/Resources/FFmpeg-LGPL.txt`。
@@ -50,4 +55,4 @@ AutoMix 使用 BeatNet 的通用模型 Core ML 转换版本。模型以 Creative
 Attribution 4.0 International (CC BY 4.0) 授权，归属及转换说明见
 `apple/Resources/Models/BeatNet/BeatNet-NOTICE.md`。
 
-设置中的开源许可页面展示随包提供的许可证全文。正式构建的「鱼饼源码」链接指向该构建记录的 YuBing 提交。
+在「设置 → 关于」中可查阅随包提供的许可证和模型声明。

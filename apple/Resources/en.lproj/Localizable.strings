@@ -180,7 +180,7 @@
 "ui.about.build" = "Build";
 "ui.about.developer" = "Developer";
 "ui.about.chat" = "Open QQ chat";
-"ui.about.contact" = "Contact";
+"ui.about.contact" = "Contact Us";
 "ui.about.feedback" = "Send Feedback";
 "ui.settings.playback.title" = "Playback & Audio";
 "ui.settings.playback.section.playback" = "Playback";
@@ -336,12 +336,17 @@
 "ui.error.playback.title" = "Song Cannot Be Played";
 "ui.error.playback.current_unavailable" = "The current song is temporarily unavailable.";
 "ui.player.play_next" = "Play Next Song";
-"ui.legal.section.licenses" = "Licenses";
+"ui.legal.disclaimer.title" = "Disclaimer";
+"ui.legal.disclaimer.use" = "YuBing is an independent local music player. It does not supply music. Only import, play and transfer content you have permission to use. Follow the terms of any third-party service you connect to.";
+"ui.legal.disclaimer.rights" = "Songs, lyrics, artwork and trademarks belong to their respective owners. Displaying or supporting a service does not imply affiliation or endorsement.";
+"ui.legal.copyright" = "YuBing app © 2027 Lordly Tech";
+"ui.legal.section.licenses" = "Open Source Licenses";
 "ui.legal.reference.better_lyrics" = "Reference for word-by-word lyric rendering, glow, and motion";
 "ui.legal.reference.lyricify" = "Reference for parsing YRC word-timed lyrics";
 "ui.legal.reference.audio_streaming" = "Local audio decoding and playback engine";
 "ui.legal.reference.beatnet" = "Beat, downbeat, and tempo analysis model for AutoMix";
-"ui.legal.section.references" = "Reference Projects";
+"ui.legal.section.references" = "Special Thanks";
+"ui.legal.reference.melox" = "Player, synchronized lyrics and Apple Watch interface";
 "ui.legal.references.footer" = "The code, resources, and documentation of each referenced project remain governed by their original licenses and notices.";
 "ui.legal.document.gpl.title" = "GNU GPL v3 License";
 "ui.legal.document.audio_streaming.title" = "AudioStreaming License";
@@ -685,7 +690,7 @@
 "ui.privacy.website.title" = "Website visits";
 "ui.privacy.website.body" = "The website uses no tracking cookies or third-party analytics. To serve and secure the site, the host may log IP addresses, request times, paths and browser details. External sites and TestFlight process data under their own privacy policies.";
 "ui.privacy.contact.title" = "Contact and changes";
-"ui.privacy.contact.body" = "For privacy questions, email 2833127269@qq.com. We use your email address and message to handle and respond to your request. QQ and GitHub process data under their own privacy policies. GitHub issues are public, so please omit personal details. Changes will appear on the website and in the app’s About screen.";
+"ui.privacy.contact.body" = "Use the button below to email us with privacy questions. We use your email address and message to respond to your request. QQ and GitHub process data under their own privacy policies. GitHub issues are public, so please omit personal details. Changes will appear on the website and in the app’s About screen.";
 
 "ui.pro.name" = "YuBing Pro";
 "ui.pro.keywords" = "buy|purchase|restore|unlock|Pro|Free";

@@ -38,12 +38,7 @@ struct AboutView: View {
             }
 
             Section {
-                Link(destination: URL(string: "mailto:2833127269@qq.com")!) {
-                    LabeledContent("ui.about.contact") {
-                        Text(verbatim: "2833127269@qq.com")
-                    }
-                }
-                .accessibilityIdentifier("about-email")
+                ContactLink()
                 Link(destination: URL(string: "https://github.com/Lordly-Tech/YuBing/issues")!) {
                     HStack {
                         Text("ui.about.feedback").foregroundStyle(.primary)
@@ -52,11 +47,24 @@ struct AboutView: View {
                     }
                 }
                 .accessibilityIdentifier("about-feedback")
-            } footer: {
-                Text(verbatim: "© 2027 Lordly Tech")
             }
 
             ProjectLicensesSections()
+
+            Section {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("ui.legal.disclaimer.use")
+                    Text("ui.legal.disclaimer.rights")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineSpacing(3)
+                .textSelection(.enabled)
+            } header: {
+                Text("ui.legal.disclaimer.title")
+            } footer: {
+                Text("ui.legal.copyright")
+            }
         }
         .navigationTitle("ui.common.about")
         .navigationBarTitleDisplayMode(.inline)
@@ -71,6 +79,20 @@ struct AboutView: View {
         Bundle.main.object(
             forInfoDictionaryKey: "CFBundleShortVersionString"
         ) as? String ?? "—"
+    }
+}
+
+private struct ContactLink: View {
+    var body: some View {
+        Link(destination: URL(string: "mailto:2833127269@qq.com")!) {
+            HStack {
+                Text("ui.about.contact").foregroundStyle(.primary)
+                Spacer()
+                Image(systemName: "envelope").accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("about-email")
     }
 }
 
@@ -124,6 +146,10 @@ private struct PrivacyPolicyView: View {
                         Text(verbatim: L10n.string("ui.privacy.\(section).body", locale: locale))
                     }
                 }
+                ContactLink()
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 48)
+                    .background { SettingsCardBackground() }
             }
             .lineSpacing(5)
             .textSelection(.enabled)

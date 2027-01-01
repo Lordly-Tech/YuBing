@@ -98,6 +98,7 @@ targets:
     info:
       path: Config/YuBingWatch-Info.plist
       properties:
+        NSHumanReadableCopyright: "© 2027 Lordly Tech"
         UIBackgroundModes:
           - audio
   YuBingTests:

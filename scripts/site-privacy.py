@@ -1,4 +1,5 @@
 """Render standalone policy pages from the two app localizations."""
+from datetime import datetime
 from html import escape
 from pathlib import Path
 import json
@@ -10,20 +11,26 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def render(locale):
     path = ROOT / 'apple' / 'Resources' / f'{locale}.lproj' / 'Localizable.strings'
-    entries = re.findall(r'^"ui\.privacy\.([\w.]+)" = (".*");$', path.read_text(encoding='utf-8'), re.M)
+    source = path.read_text(encoding='utf-8')
+    entries = re.findall(r'^"ui\.privacy\.([\w.]+)" = (".*");$', source, re.M)
     strings = {key: escape(json.loads(value)) for key, value in entries}
     sections = [key[:-6] for key in strings if key.endswith('.title')]
     if len(entries) != len(strings) or not sections:
         raise ValueError(f'Duplicate or missing privacy strings in {locale}')
     email = '2833127269@qq.com'
-    strings['contact.body'] = strings['contact.body'].replace(
-        email, f'<a href="mailto:{email}">{email}</a>'
-    )
+    def localized(key):
+        match = re.search(r'^"' + re.escape(key) + r'" = (".*");$', source, re.M)
+        return escape(json.loads(match[1]))
     content = '\n'.join(
         f'      <section><h2>{strings[key + ".title"]}</h2><p>{strings[key + ".body"]}</p></section>'
         for key in sections
     )
     en = locale == 'en'
+    prefix, separator, date_text = strings['date'].partition(' ')
+    if not separator:
+        raise ValueError(f'Missing privacy policy date in {locale}')
+    date_format = '%B %d, %Y' if en else '%Y 年 %m 月 %d 日'
+    iso_date = datetime.strptime(date_text, date_format).date().isoformat()
     other = 'privacy.html' if en else 'privacy-en.html'
     brand = 'YuBing' if en else '鱼饼'
     return f'''<!doctype html>
@@ -44,13 +51,14 @@ def render(locale):
   <main>
     <article>
       <h1>{strings['title']}</h1>
-      <p class="date">{strings['date']}</p>
+      <p class="date">{prefix} <time datetime="{iso_date}">{date_text}</time></p>
       <p class="intro">{strings['intro']}</p>
 {content}
+      <a class="capsule contact" href="mailto:{email}">{localized('ui.about.contact')}</a>
       <a class="text-link" href="index.html">← {'YuBing home' if en else '返回鱼饼首页'}</a>
     </article>
   </main>
-  <footer class="wrap"><span>© 2027 Lordly Tech</span></footer>
+  <footer class="wrap"><span>{localized('ui.legal.copyright')}</span></footer>
 </body>
 </html>
 '''
