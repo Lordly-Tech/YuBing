@@ -79,6 +79,7 @@
 "ui.watch.search.clear" = "清除搜索";
 "ui.watch.search.noResults" = "没有找到歌曲";
 "ui.watch.settings.player" = "播放器";
+"ui.watch.settings.reverse_crown_volume" = "反转表冠音量方向";
 "ui.watch.transfer.sent" = "已请求同步";
 "ui.watch.transfer.waiting" = "等待连接 iPhone";
 "ui.watch.albums" = "专辑";

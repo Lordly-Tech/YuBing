@@ -180,34 +180,68 @@ extension WatchScreens {
         XCTAssertFalse(find("watch-song-11").exists)
         tapVisible("watch-song-15"); checkPlaying("15")
     }
-    func testCrownVolume() {
-        startMenu("watch-library", arguments: ["-melox.watch.volume", "0.65"])
-        tapVisible("watch-song-15"); checkPlaying("15")
+    private func startCrownPlayback(volume: String, reversed: Bool = false) {
+        startMenu("watch-library", arguments: [
+            "-melox.watch.volume", volume,
+            "-yubing.watch.reverseCrownVolume", reversed ? "YES" : "NO"
+        ])
+        tapVisible("watch-song-15")
+        checkPlaying("15")
+    }
+
+    private func playerVolume() -> Int {
         // XCUITest waits for the Crown to settle longer than the transient
         // volume badge stays visible. Read the persistent VoiceOver value.
         let title = app.staticTexts["watch-title-15"].firstMatch
-        func volume() -> Int {
-            let digits = (title.value as? String ?? "").filter(\.isNumber)
-            if let value = Int(digits) { return value }
-            XCTFail("Missing volume: " + title.debugDescription)
-            return -1
-        }
-        let initial = volume()
+        let digits = (title.value as? String ?? "").filter(\.isNumber)
+        if let value = Int(digits) { return value }
+        XCTFail("Missing volume: " + title.debugDescription)
+        return -1
+    }
+
+    func testCrownVolume() {
+        startCrownPlayback(volume: "0.65")
+        XCTAssertEqual(playerVolume(), 65)
+        // XCUIDevice defines positive deltas as scrolling up on either wrist.
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
-        let quieter = volume()
-        XCTAssertLessThan(quieter, initial)
+        let louder = playerVolume()
+        XCTAssertGreaterThan(louder, 65)
         XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
-        let louder = volume()
-        XCTAssertGreaterThan(louder, quieter)
+        let quieter = playerVolume()
+        XCTAssertLessThan(quieter, louder)
         XCTAssertTrue(find("watch-volume").waitForNonExistence(timeout: 4))
         app.swipeLeft()
         XCTAssertTrue(find("watch-lyric-0").waitForExistence(timeout: 5))
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.2)
         app.swipeRight()
         XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
-        XCTAssertEqual(volume(), louder)
+        XCTAssertEqual(playerVolume(), quieter)
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.2)
-        XCTAssertLessThan(volume(), louder)
+        XCTAssertGreaterThan(playerVolume(), quieter)
+    }
+
+    func testReversedCrownKeepsSavedVolume() {
+        startCrownPlayback(volume: "0.65", reversed: true)
+        XCTAssertEqual(playerVolume(), 65)
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
+        let quieter = playerVolume()
+        XCTAssertLessThan(quieter, 65)
+        XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
+        XCTAssertGreaterThan(playerVolume(), quieter)
+    }
+
+    func testCrownVolumeDoesNotWrapAtLimits() {
+        startCrownPlayback(volume: "1.0")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
+        XCTAssertEqual(playerVolume(), 100)
+        XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
+        XCTAssertLessThan(playerVolume(), 100)
+        app.terminate()
+        startCrownPlayback(volume: "0.0")
+        XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
+        XCTAssertEqual(playerVolume(), 0)
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
+        XCTAssertGreaterThan(playerVolume(), 0)
     }
     func testLineWrapping() {
         startMenu("watch-library", arguments: [

@@ -8,6 +8,8 @@ struct WatchNowPlayingView: View {
     private var shrinksPausedArtwork = false
     @AppStorage(WatchPreferenceKey.showsArtist)
     private var showsArtist = true
+    @AppStorage(WatchPreferenceKey.reverseCrownVolume)
+    private var reverseCrownVolume = false
     @FocusState private var crownFocused: Bool
     @State private var volumeFeedback: Double?
 
@@ -17,13 +19,18 @@ struct WatchNowPlayingView: View {
         isActive && coordinator.song != nil
     }
 
+    // watchOS accounts for the side of the watch the Crown is on.
+    // The same transformation in both directions keeps the stored gain unchanged.
+    private func crownCoordinate(_ value: Double) -> Double {
+        reverseCrownVolume ? 1 - value : value
+    }
+
     private var crownVolume: Binding<Double> {
-        // Only invert the Crown coordinate. The player, badge and saved volume stay in 0...1.
         Binding(
-            get: { 1 - coordinator.volume },
+            get: { crownCoordinate(coordinator.volume) },
             set: { value in
                 guard controlsVolume, value.isFinite else { return }
-                coordinator.setVolume(1 - value)
+                coordinator.setVolume(crownCoordinate(value))
                 volumeFeedback = coordinator.volume
             }
         )

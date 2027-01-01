@@ -79,6 +79,7 @@
 "ui.watch.search.clear" = "Clear Search";
 "ui.watch.search.noResults" = "No songs found";
 "ui.watch.settings.player" = "Player";
+"ui.watch.settings.reverse_crown_volume" = "Reverse Crown Volume";
 "ui.watch.transfer.sent" = "Sync requested";
 "ui.watch.transfer.waiting" = "Waiting for iPhone";
 "ui.watch.albums" = "Albums";

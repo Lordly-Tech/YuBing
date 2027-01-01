@@ -7,6 +7,7 @@ enum WatchPreferenceKey {
     static let restoresLastSession = "melox.watch.restoresLastSession"
     static let resumesAfterInterruption = "melox.watch.resumesAfterInterruption"
     static let volume = "melox.watch.volume"
+    static let reverseCrownVolume = "yubing.watch.reverseCrownVolume"
 
     static let showsTranslation = "melox.watch.showsTranslation"
     static let showsRomanization = "melox.watch.showsRomanization"
@@ -167,6 +168,7 @@ enum WatchPreferenceDefaults {
                 WatchPreferenceKey.restoresLastSession: true,
                 WatchPreferenceKey.resumesAfterInterruption: true,
                 WatchPreferenceKey.volume: 1.0,
+                WatchPreferenceKey.reverseCrownVolume: false,
                 WatchPreferenceKey.showsTranslation: true,
                 WatchPreferenceKey.showsRomanization: false,
                 WatchPreferenceKey.lyricAdvanceTime: 0.2,
