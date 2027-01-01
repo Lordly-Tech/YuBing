@@ -258,9 +258,23 @@ extension WatchConnectivityStore: WCSessionDelegate {
 extension WatchConnectivityStore {
     private func song(_ track: WatchMusicTrack, artwork: URL? = nil) -> WatchSong {
         let url = artwork ?? offlineTracks[track.id].map { musicDirectory.appendingPathComponent($0.artworkName) }
-        return WatchSong(id: track.id, name: track.title, artists: [WatchArtist(name: track.artist)],
+        var result = WatchSong(id: track.id, name: track.title, artists: [WatchArtist(name: track.artist)],
                          album: WatchAlbum(id: track.id, name: track.album ?? "", artworkURLString: url?.absoluteString),
                          durationMS: track.durationMS ?? 0)
+        result.trackNumber = track.trackNumber
+        return result
+    }
+
+    func removeDownload(_ id: Int64) {
+        guard let item = offlineTracks[id] else { return }
+        let files = FileManager.default
+        do {
+            try files.removeItem(at: musicDirectory.appendingPathComponent("\(id).json"))
+            offlineTracks[id] = nil
+            rebuildQueue()
+            try files.removeItem(at: musicDirectory.appendingPathComponent(item.audioName))
+            try? files.removeItem(at: musicDirectory.appendingPathComponent(item.artworkName))
+        } catch { message = error.localizedDescription }
     }
 
     func searchSongs(_ query: String) -> [WatchSong] {

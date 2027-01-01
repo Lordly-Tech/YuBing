@@ -8,6 +8,8 @@ struct WatchDailySongsView: View {
 
     @State private var phase: WatchPagePhase<[WatchSong]> = .idle
 
+    @State private var pendingRemoval: WatchSong?
+
     var body: some View {
         Group {
             switch phase {
@@ -21,15 +23,23 @@ struct WatchDailySongsView: View {
                 )
             case .loaded(let songs):
                 List {
-                    Button {
-                        Task {
-                            guard let first = songs.first else { return }
-                            await coordinator.play(first, in: songs)
+                    if songs.isEmpty {
+                        if api.onWatch {
+                            Button { api.requestDownloads() } label: {
+                                Label("ui.watch.account.import_iphone", systemImage: "arrow.down.circle")
+                            }.disabled(!api.canSync)
                         }
-                    } label: {
-                        Label("ui.action.play_all", systemImage: "play.fill")
+                        Text("ui.watch.library.empty").foregroundStyle(.secondary)
+                    } else {
+                        Button {
+                            Task {
+                                guard let first = songs.first else { return }
+                                await coordinator.play(first, in: songs)
+                            }
+                        } label: {
+                            Label("ui.action.play_all", systemImage: "play.fill")
+                        }
                     }
-                    .disabled(songs.isEmpty)
 
                     ForEach(songs) { song in
                         Button {
@@ -45,7 +55,12 @@ struct WatchDailySongsView: View {
                                 Image(systemName: api.isFavorite(song.id) ? "heart.slash" : "heart")
                             }.tint(.accentColor)
                         }
-                        .swipeActions {
+                        .swipeActions(allowsFullSwipe: false) {
+                            if api.onWatch {
+                                Button(role: .destructive) { pendingRemoval = song } label: {
+                                    Label("ui.watch.remove", systemImage: "trash")
+                                }
+                            }
                             if !api.onWatch, api.offlineTracks[song.id] == nil {
                                 Button { api.requestDownloads([song.id]) } label: {
                                     Image(systemName: "arrow.down.circle")
@@ -55,6 +70,11 @@ struct WatchDailySongsView: View {
                     }
                 }
             }
+        }
+        .confirmationDialog(pendingRemoval?.name ?? "", isPresented: Binding(
+            get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }
+        ), titleVisibility: .visible, presenting: pendingRemoval) { song in
+            Button("ui.watch.remove", role: .destructive) { api.removeDownload(song.id) }
         }
         .navigationTitle(L10n.string(daily ? "ui.watch.daily.title" : api.onWatch ? "ui.watch.offline" : "ui.watch.phoneLibrary"))
         .task(id: api.libraryRevision) {

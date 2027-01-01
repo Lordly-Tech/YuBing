@@ -135,3 +135,8 @@
 "ui.watch.settings.title" = "Settings";
 "ui.watch.transfer.sent" = "Sync requested";
 "ui.watch.transfer.waiting" = "Waiting for iPhone";
+"ui.watch.albums" = "Albums";
+"ui.watch.artists" = "Artists";
+"ui.watch.download" = "Download to Watch";
+"ui.watch.remove" = "Remove from Watch";
+"ui.watch.library.empty" = "No Songs";

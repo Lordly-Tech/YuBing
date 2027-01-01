@@ -41,7 +41,8 @@ final class WatchAudioPlaybackEngine: NSObject, AVAudioPlayerDelegate {
     }
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         guard player === self.player else { return }
-        onEnded?()
+        if flag { onEnded?() }
+        else { onFailure?(CocoaError(.fileReadCorruptFile)) }
     }
     func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
         guard player === self.player, let error else { return }

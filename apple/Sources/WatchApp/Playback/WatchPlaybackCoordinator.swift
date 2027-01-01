@@ -81,9 +81,18 @@ final class WatchPlaybackCoordinator: ObservableObject {
     }
 
     func play(_ song: WatchSong, in songs: [WatchSong]? = nil) async {
-        if library.onWatch { await standalone.play(song, in: songs) }
-        else if !library.sendToPhone(.init(action: .play, trackID: song.id, trackIDs: Array((songs ?? []).prefix(500).map(\.id)))) { return }
-        selection &+= 1
+        if library.onWatch {
+            selection &+= 1
+            await standalone.play(song, in: songs)
+        } else {
+            let list = songs ?? []
+            let index = list.firstIndex { $0.id == song.id } ?? 0
+            let start = max(0, min(index - 50, list.count - 500))
+            let ids = list.dropFirst(start).prefix(500).map(\.id)
+            if library.sendToPhone(.init(action: .play, trackID: song.id, trackIDs: ids)) {
+                selection &+= 1
+            }
+        }
     }
 
     func togglePlayback() {
@@ -108,8 +117,12 @@ final class WatchPlaybackCoordinator: ObservableObject {
 
     func playQueueItem(at index: Int) async {
         guard queue.indices.contains(index) else { return }
-        guard library.onWatch else { library.sendToPhone(.init(action: .playFromQueue, trackID: queue[index].id)); return }
-        await standalone.playQueueItem(at: index)
+        if library.onWatch {
+            selection &+= 1
+            await standalone.playQueueItem(at: index)
+        } else if library.sendToPhone(.init(action: .playFromQueue, trackID: queue[index].id)) {
+            selection &+= 1
+        }
     }
 
     func cycleRepeatMode() {

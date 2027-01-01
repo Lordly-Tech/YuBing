@@ -60,6 +60,16 @@ struct WatchMenuView: View {
                 }
 
                 NavigationLink {
+                    WatchPlaylistsView(api: api, kind: .albums)
+                } label: {
+                    Label("ui.watch.albums", systemImage: "square.stack")
+                }
+                NavigationLink {
+                    WatchPlaylistsView(api: api, kind: .artists)
+                } label: {
+                    Label("ui.watch.artists", systemImage: "music.mic")
+                }
+                NavigationLink {
                     WatchPlaylistsView(api: api)
                 } label: {
                     Label("ui.watch.playlists.mine", systemImage: "music.note.list")

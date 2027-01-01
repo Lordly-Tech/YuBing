@@ -1,9 +1,36 @@
 import SwiftUI
 
+enum WatchCollectionKind {
+    case playlists, albums, artists
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .playlists: "ui.watch.playlists.mine"
+        case .albums: "ui.watch.albums"
+        case .artists: "ui.watch.artists"
+        }
+    }
+
+    @MainActor func collections(_ api: WatchConnectivityStore) -> [WatchPlaylist] {
+        guard self != .playlists else { return api.userPlaylists() }
+        let groups = Dictionary(grouping: api.songs) { song -> String in
+            if self == .artists { return song.artistText }
+            if let album = song.album?.name, !album.isEmpty { return album }
+            return song.name
+        }
+        return groups.compactMap { name, songs -> WatchPlaylist? in
+            guard let first = songs.first else { return nil }
+            let sorted = songs.sorted { ($0.trackNumber ?? .max) < ($1.trackNumber ?? .max) }
+            return WatchPlaylist(id: first.id, name: name, tracks: sorted)
+        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+}
+
 struct WatchPlaylistsView: View {
 
     @ObservedObject var api: WatchConnectivityStore
 
+    var kind: WatchCollectionKind = .playlists
     @State private var phase: WatchPagePhase<[WatchPlaylist]> = .idle
 
     var body: some View {
@@ -22,7 +49,7 @@ struct WatchPlaylistsView: View {
                     NavigationLink {
                         WatchPlaylistDetailView(
                             api: api,
-                            playlist: playlist
+                            playlist: playlist, kind: kind
                         )
                     } label: {
                         HStack(spacing: 8) {
@@ -57,14 +84,14 @@ struct WatchPlaylistsView: View {
                 }
             }
         }
-        .navigationTitle("ui.watch.playlists.mine")
+        .navigationTitle(kind.title)
         .task(id: api.libraryRevision) {
             await load()
         }
     }
 
     private func load() async {
-        phase = .loaded(api.userPlaylists())
+        phase = .loaded(kind.collections(api))
     }
 }
 
@@ -73,6 +100,7 @@ private struct WatchPlaylistDetailView: View {
 
     @ObservedObject var api: WatchConnectivityStore
     let playlist: WatchPlaylist
+    let kind: WatchCollectionKind
 
     @State private var phase: WatchPagePhase<[WatchSong]> = .idle
 
@@ -97,7 +125,12 @@ private struct WatchPlaylistDetailView: View {
                     } label: {
                         Label("ui.action.play_all", systemImage: "play.fill")
                     }
-
+                    .disabled(songs.isEmpty)
+                    if !api.onWatch, songs.contains(where: { api.offlineTracks[$0.id] == nil }) {
+                        Button { api.requestDownloads(songs.map(\.id)) } label: {
+                            Label("ui.watch.download", systemImage: "arrow.down.circle")
+                        }
+                    }
                     ForEach(songs) { song in
                         Button {
                             Task {
@@ -112,7 +145,10 @@ private struct WatchPlaylistDetailView: View {
         }
         .navigationTitle(playlist.name)
         .task(id: api.libraryRevision) {
-            phase = .loaded(api.userPlaylists().first { $0.id == playlist.id }?.tracks ?? [])
+            let current = kind.collections(api).first { item in
+                kind == .playlists ? item.id == playlist.id : item.name == playlist.name
+            }
+            phase = .loaded(current?.tracks ?? [])
         }
     }
 }

@@ -80,6 +80,7 @@ struct WatchQueueView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("watch-queue-\(song.id)")
         .id(index)
         .accessibilityAddTraits(
             index == coordinator.currentIndex ? .isSelected : []

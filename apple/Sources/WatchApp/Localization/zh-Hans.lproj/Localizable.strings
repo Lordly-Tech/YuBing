@@ -135,3 +135,8 @@
 "ui.watch.settings.title" = "设置";
 "ui.watch.transfer.sent" = "已请求同步";
 "ui.watch.transfer.waiting" = "等待连接 iPhone";
+"ui.watch.albums" = "专辑";
+"ui.watch.artists" = "艺人";
+"ui.watch.download" = "下载到手表";
+"ui.watch.remove" = "从手表移除";
+"ui.watch.library.empty" = "暂无歌曲";

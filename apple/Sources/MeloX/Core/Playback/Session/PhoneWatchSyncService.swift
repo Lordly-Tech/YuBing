@@ -57,7 +57,7 @@ final class PhoneWatchSyncService: NSObject {
 
     private func watchTrack(_ song: Song) -> WatchMusicTrack {
         WatchMusicTrack(id: Int64(song.id), title: song.name, artist: song.artistText,
-                        album: song.album?.name, durationMS: song.durationMS)
+                        album: song.album?.name, durationMS: song.durationMS, trackNumber: song.trackNumber)
     }
 
     // A whole library belongs in a file, never in the frequently updated player context.

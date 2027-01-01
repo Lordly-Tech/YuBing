@@ -103,6 +103,7 @@ struct WatchNowPlayingView: View {
                 .font(.system(.headline, design: .rounded, weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.78)
+                .accessibilityIdentifier("watch-title-\(coordinator.song?.id ?? 0)")
 
             if showsArtist, let artist = coordinator.song?.artistText {
                 Text(artist)

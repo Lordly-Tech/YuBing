@@ -112,6 +112,8 @@ struct WatchLyricsView: View {
                                     preferences: preferences
                                 )
                             }
+                            .accessibilityIdentifier("watch-lyric-\(index)")
+                            .accessibilityAddTraits(isPrimaryFocus ? .isSelected : [])
                             .compositingGroup()
                             .opacity(
                                 isActiveIndependentVocalLine

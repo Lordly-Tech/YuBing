@@ -31,6 +31,7 @@ struct WatchSong: Codable, Hashable, Identifiable {
     let artists: [WatchArtist]
     let album: WatchAlbum?
     let durationMS: Int
+    var trackNumber: Int? = nil
     let audioAvailability: WatchSongAudioAvailability
 
     var artistText: String {
@@ -45,7 +46,7 @@ struct WatchSong: Codable, Hashable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, ar, artists, al, album, dt, duration
+        case id, name, ar, artists, al, album, dt, duration, trackNumber
     }
 
     init(
@@ -90,6 +91,7 @@ struct WatchSong: Codable, Hashable, Identifiable {
             Int.self,
             forKey: .duration
         ) ?? 0
+        trackNumber = try container.decodeIfPresent(Int.self, forKey: .trackNumber)
         audioAvailability = try WatchSongAudioAvailability(from: decoder)
     }
 
@@ -100,6 +102,7 @@ struct WatchSong: Codable, Hashable, Identifiable {
         try container.encode(artists, forKey: .artists)
         try container.encodeIfPresent(album, forKey: .album)
         try container.encode(durationMS, forKey: .duration)
+        try container.encodeIfPresent(trackNumber, forKey: .trackNumber)
         try audioAvailability.encode(to: encoder)
     }
 }
@@ -297,7 +300,7 @@ enum WatchPagePhase<Value> {
 
 enum WatchArtworkURL {
     static func make(from source: String?, dimension: Int) -> URL? {
-        guard var source = source?.trimmingCharacters(in: .whitespacesAndNewlines),
+        guard let source = source?.trimmingCharacters(in: .whitespacesAndNewlines),
               !source.isEmpty else {
             return nil
         }

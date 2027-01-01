@@ -6,6 +6,7 @@ nonisolated struct WatchMusicTrack: Codable, Equatable, Identifiable, Sendable {
     let artist: String
     var album: String? = nil
     var durationMS: Int? = nil
+    var trackNumber: Int? = nil
 }
 
 nonisolated struct WatchMusicPlaylist: Codable, Equatable, Identifiable, Sendable {

@@ -3,7 +3,7 @@ import SwiftUI
 struct WatchSearchView: View {
     @EnvironmentObject private var coordinator: WatchPlaybackCoordinator
 
-    let api: WatchConnectivityStore
+    @ObservedObject var api: WatchConnectivityStore
 
     @State private var query = ""
     @State private var phase: WatchPagePhase<[WatchSong]> = .idle
@@ -46,6 +46,7 @@ struct WatchSearchView: View {
             text: $query,
             prompt: Text("ui.watch.search.prompt")
         )
+        .onChange(of: api.libraryRevision) { Task { await search() } }
         .onChange(of: query) {
             Task { await search() }
         }

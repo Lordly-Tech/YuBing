@@ -243,6 +243,9 @@ final class WatchPlaybackStore: ObservableObject {
         isLoading = true
         isPlaying = false
         player.unload()
+        wasPlayingBeforeInterruption = false
+        duration = currentSong.duration
+        progress = min(max(restorePosition ?? 0, 0), max(duration, 0))
         errorMessage = nil
         effectiveStreamingQuality = nil
 
@@ -251,10 +254,7 @@ final class WatchPlaybackStore: ObservableObject {
             if autoplay { try await activateAudio() }
             guard generation == loadGeneration else { return }
             effectiveStreamingQuality = source.quality
-            duration = currentSong.duration
-            let targetPosition = min(max(restorePosition ?? 0, 0), max(duration, 0))
-            progress = targetPosition
-            try await player.load(source.url, startAt: targetPosition, autoplay: autoplay)
+            try await player.load(source.url, startAt: progress, autoplay: autoplay)
             guard generation == loadGeneration else { return }
             duration = player.duration
             progress = player.currentTime
@@ -273,6 +273,8 @@ final class WatchPlaybackStore: ObservableObject {
 
     func suspend() {
         loadGeneration &+= 1
+        wasPlayingBeforeInterruption = false
+        progress = position(at: Date())
         isLoading = false
         player.pause()
         isPlaying = false
@@ -284,11 +286,18 @@ final class WatchPlaybackStore: ObservableObject {
         let matched = queue.compactMap { available[$0.id] }
         let next = matched.isEmpty ? songs : matched
         let selected = next.firstIndex { $0.id == currentSong?.id }
-        if selected == nil { suspend(); player.unload(); progress = 0 }
+        if selected == nil {
+            suspend()
+            player.unload()
+            progress = 0
+        }
         if next != queue {
             let order = isShuffled ? shuffledIndices(next, startingAt: selected ?? 0) : nil
             playbackQueue.replace(with: next, startingAt: selected ?? 0, shuffleOrder: order)
             currentSong = playbackQueue.currentSong
+            if next.isEmpty {
+                UserDefaults.standard.removeObject(forKey: WatchPersistedPlaybackSession.storageKey)
+            } else { persistSession() }
         }
         if !player.hasCurrentItem { duration = currentSong?.duration ?? 0 }
         effectiveStreamingQuality = currentSong.flatMap { try? api.playbackSource(for: $0).quality }
@@ -314,14 +323,13 @@ final class WatchPlaybackStore: ObservableObject {
     private func observePlayer() {
         clockTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                do { try await Task.sleep(for: .milliseconds(100)) }
+                do { try await Task.sleep(for: .seconds(1)) }
                 catch { return }
                 guard let self else { return }
                 guard self.player.hasCurrentItem,
                       self.player.isPlaying || self.isPlaying else { continue }
-                self.progress = self.player.currentTime
-                self.duration = self.player.duration
-                self.isPlaying = self.player.isPlaying
+                // TimelineView reads the audio clock directly. Do not redraw the entire app for every frame.
+                if self.isPlaying != self.player.isPlaying { self.isPlaying = self.player.isPlaying }
                 if Date().timeIntervalSince(self.lastPersistenceDate) >= 5 { self.persistSession() }
             }
         }
@@ -387,7 +395,7 @@ final class WatchPlaybackStore: ObservableObject {
                 rawValue: rawOptions
             )
             .contains(.shouldResume)
-            if wasPlayingBeforeInterruption,
+            if api.onWatch, wasPlayingBeforeInterruption,
                shouldResume,
                UserDefaults.standard.bool(
                 forKey: WatchPreferenceKey.resumesAfterInterruption
