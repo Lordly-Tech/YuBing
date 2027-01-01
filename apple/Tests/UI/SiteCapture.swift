@@ -37,7 +37,7 @@ final class SiteCapture: XCTestCase {
         snap("library")
         XCTAssertEqual(tracks.count, 6)
         XCTAssertTrue(app.buttons["local-track-Trouble I'm In"].exists)
-        tap(tablet ? "local-track-Beat It" : "local-track-Trouble I'm In")
+        tap("local-track-Trouble I'm In")
         Thread.sleep(forTimeInterval: 2)
         if !tablet { tab("首页"); snap("playing-shelf") }
         tap(tablet ? "tablet-mini-lyrics" : "mini-player-open")
@@ -47,12 +47,12 @@ final class SiteCapture: XCTestCase {
         snap("player")
         if !tablet { tap("player-page-lyrics") }
         snap("lyrics")
-        if !tablet { XCTAssertTrue(app.buttons["player-lyric-line-1"].waitForExistence(timeout: 10)) }
+        let lines = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'player-lyric-line-'"))
+        XCTAssertTrue(lines.firstMatch.waitForExistence(timeout: 10))
         tap(tablet ? "tablet-page-queue" : "player-page-queue")
         snap("queue")
     }
     func testStarboy() {
-        if !tablet { return }
         open()
         tab("音乐库")
         tap("local-track-Die For You")
@@ -63,6 +63,8 @@ final class SiteCapture: XCTestCase {
         snap("starboy")
         if !tablet { tap("player-page-lyrics") }
         snap("starboy-lyrics")
+        tap("player-page-queue")
+        snap("starboy-queue")
     }
     func testPrivacy() {
         if tablet { return }
@@ -71,7 +73,9 @@ final class SiteCapture: XCTestCase {
         if !app.buttons["settings-about"].isHittable { app.swipeUp() }
         tap("settings-about")
         snap("about")
-        XCTAssertFalse(app.buttons["问题反馈"].exists)
+        for id in ["about-chat", "about-email", "about-feedback"] {
+            XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.waitForExistence(timeout: 5), id)
+        }
         XCTAssertFalse(app.buttons["鱼饼 GitHub 仓库"].exists)
         tap("about-privacy")
         snap("privacy")

@@ -140,7 +140,7 @@
 "ui.settings.catalog.about.section" = "About";
 "ui.settings.catalog.about.title" = "About YuBing";
 "ui.settings.catalog.about.subtitle" = "Version, privacy policy and licenses";
-"ui.settings.catalog.about.keywords" = "version|licenses|privacy policy|developer";
+"ui.settings.catalog.about.keywords" = "version|licenses|privacy policy|developer|contact|email|feedback|QQ";
 "ui.settings.catalog.reset.keywords" = "restore default player settings|reset|restore|player|lyrics|equalizer|AutoMix";
 "ui.settings.general.theme.picker" = "Theme";
 "ui.settings.general.collection_track_artwork" = "Show Song Artwork in Playlists and Albums";
@@ -179,6 +179,9 @@
 "ui.about.version" = "Version";
 "ui.about.build" = "Build";
 "ui.about.developer" = "Developer";
+"ui.about.chat" = "Open QQ chat";
+"ui.about.contact" = "Contact";
+"ui.about.feedback" = "Send Feedback";
 "ui.settings.playback.title" = "Playback & Audio";
 "ui.settings.playback.section.playback" = "Playback";
 "ui.settings.playback.volume_control" = "Volume Control";
@@ -680,4 +683,4 @@
 "ui.privacy.website.title" = "Website visits";
 "ui.privacy.website.body" = "The website uses no tracking cookies or third-party analytics. To serve and secure the site, the host may log IP addresses, request times, paths and browser details. External sites and TestFlight process data under their own privacy policies.";
 "ui.privacy.contact.title" = "Contact and changes";
-"ui.privacy.contact.body" = "For privacy questions, contact tiger at github.com/Lordly-Tech/YuBing/issues. Posts are public. Please omit passwords, private files and personal details. Changes will appear on the website and in the app’s About screen.";
+"ui.privacy.contact.body" = "For privacy questions, email 2833127269@qq.com. We use your email address and message to handle and respond to your request. QQ and GitHub process data under their own privacy policies. GitHub issues are public, so please omit personal details. Changes will appear on the website and in the app’s About screen.";

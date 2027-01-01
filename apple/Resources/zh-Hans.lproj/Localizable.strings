@@ -140,7 +140,7 @@
 "ui.settings.catalog.about.section" = "关于";
 "ui.settings.catalog.about.title" = "关于鱼饼";
 "ui.settings.catalog.about.subtitle" = "版本、隐私政策与开源许可";
-"ui.settings.catalog.about.keywords" = "版本|许可|隐私政策|隐私协议|开发者";
+"ui.settings.catalog.about.keywords" = "版本|许可|隐私政策|隐私协议|开发者|联系方式|邮箱|反馈|QQ";
 "ui.settings.catalog.reset.keywords" = "恢复播放器默认设置|重置|还原|播放器|歌词|均衡器|自动混音";
 "ui.settings.general.theme.picker" = "主题";
 "ui.settings.general.collection_track_artwork" = "在歌单和专辑中显示歌曲封面";
@@ -179,6 +179,9 @@
 "ui.about.version" = "版本";
 "ui.about.build" = "构建版本";
 "ui.about.developer" = "开发者";
+"ui.about.chat" = "打开 QQ 聊天";
+"ui.about.contact" = "联系方式";
+"ui.about.feedback" = "问题反馈";
 "ui.settings.playback.title" = "播放与音频";
 "ui.settings.playback.section.playback" = "播放";
 "ui.settings.playback.volume_control" = "音量控制";
@@ -680,4 +683,4 @@
 "ui.privacy.website.title" = "访问官网";
 "ui.privacy.website.body" = "官网不使用跟踪 Cookie 或第三方统计。为提供网页和保障安全，托管方可能记录 IP 地址、访问时间、请求路径和浏览器信息。访问外部链接或使用 TestFlight 时，相关服务按各自的隐私政策处理数据。";
 "ui.privacy.contact.title" = "联系与更新";
-"ui.privacy.contact.body" = "如有隐私问题，可在 github.com/Lordly-Tech/YuBing/issues 联系 tiger。留言公开可见，请勿提交密码、私人文件或个人信息。政策更新后会在官网与应用的「关于」页面公布。";
+"ui.privacy.contact.body" = "如有隐私问题，请发邮件至 2833127269@qq.com。我们会使用你的邮箱和来信内容处理并回复问题。QQ 和 GitHub 按各自的隐私政策处理信息。GitHub 上的反馈公开可见，请勿发布私人信息。政策更新后会在官网和应用的「关于」页面公布。";

@@ -37,6 +37,25 @@ struct AboutView: View {
                     .listRowSeparator(.hidden)
             }
 
+            Section {
+                Link(destination: URL(string: "mailto:2833127269@qq.com")!) {
+                    LabeledContent("ui.about.contact") {
+                        Text(verbatim: "2833127269@qq.com")
+                    }
+                }
+                .accessibilityIdentifier("about-email")
+                Link(destination: URL(string: "https://github.com/Lordly-Tech/YuBing/issues")!) {
+                    HStack {
+                        Text("ui.about.feedback").foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "arrow.up.right").accessibilityHidden(true)
+                    }
+                }
+                .accessibilityIdentifier("about-feedback")
+            } footer: {
+                Text(verbatim: "© 2027 Lordly Tech")
+            }
+
             ProjectLicensesSections()
         }
         .navigationTitle("ui.common.about")
@@ -69,8 +88,19 @@ private struct DeveloperCard: View {
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
             }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            Link(destination: URL(string: "https://qm.qq.com/q/SaStsg7gyW")!) {
+                Image(systemName: "bubble.left.and.bubble.right")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 44, height: 44)
+                    .background(Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("ui.about.chat"))
+            .accessibilityIdentifier("about-chat")
         }
-        .accessibilityElement(children: .combine)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
         .background { SettingsCardBackground() }

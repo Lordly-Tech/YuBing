@@ -35,7 +35,7 @@ case "$device" in
     elif [[ "$device" == launch ]]; then suite=YuBingUITests/PlaybackUITests; minimum=6
     else suite=YuBingUITests/PlaybackUITests; minimum=6; fi ;;
   iPad)
-    id=$(create_simulator iPad iPad-Pro-13-inch-M4 iPad-Pro-13-inch-M5 iPad-Air-11-inch-M3)
+    id=$(create_simulator iPad iPad-Pro-13-inch-M4-8GB iPad-Pro-13-inch-M4 iPad-Pro-13-inch-M5 iPad-Air-11-inch-M3)
     suite=YuBingUITests/TabletPlaybackUITests; minimum=2 ;;
   *) exit 2 ;;
 esac

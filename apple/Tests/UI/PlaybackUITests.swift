@@ -2,6 +2,32 @@ import XCTest
 
 final class PlaybackUITests: XCTestCase {
     @MainActor
+    func testPrivacyPolicyFromAbout() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset",
+                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        let settings = app.tabBars.buttons["设置"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 20))
+        settings.tap()
+        let about = app.buttons["settings-about"]
+        XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 10))
+        if !about.isHittable { app.swipeUp() }
+        XCTAssertTrue(about.waitForExistence(timeout: 10))
+        about.tap()
+        let policy = app.buttons["about-privacy"]
+        XCTAssertTrue(policy.waitForExistence(timeout: 10))
+        for id in ["about-chat", "about-email", "about-feedback"] {
+            XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.waitForExistence(timeout: 5), id)
+        }
+        XCTAssertFalse(app.buttons["鱼饼 GitHub 仓库"].exists)
+        policy.tap()
+        XCTAssertTrue(app.navigationBars["隐私政策"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["曲库与播放记录"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testChineseTabOrderAndSettingsHeader() {
         continueAfterFailure = false
         let app = XCUIApplication()
