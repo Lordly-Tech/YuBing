@@ -173,24 +173,31 @@ extension WatchScreens {
     }
     func testCrownVolume() {
         startMenu("watch-library"); tapVisible("watch-song-15"); checkPlaying("15")
-        let volume = find("watch-volume")
+        // XCUITest waits for the Crown to settle longer than the transient
+        // volume badge stays visible. Read the persistent VoiceOver value.
+        let title = app.staticTexts["watch-title-15"].firstMatch
+        func volume() -> Int {
+            let digits = (title.value as? String ?? "").filter(\.isNumber)
+            if let value = Int(digits) { return value }
+            XCTFail("Missing volume: " + title.debugDescription)
+            return -1
+        }
+        let initial = volume()
         XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
-        XCTAssertTrue(volume.waitForExistence(timeout: 3))
-        let quieter = volume.value as? String
-        XCTAssertNotNil(quieter)
-        XCTAssertNotEqual(quieter, "100%")
+        let quieter = volume()
+        XCTAssertLessThan(quieter, initial)
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
-        XCTAssertTrue(volume.waitForExistence(timeout: 3))
-        XCTAssertNotEqual(volume.value as? String, quieter)
-        XCTAssertTrue(volume.waitForNonExistence(timeout: 4))
+        let louder = volume()
+        XCTAssertGreaterThan(louder, quieter)
+        XCTAssertTrue(find("watch-volume").waitForNonExistence(timeout: 4))
         app.swipeLeft()
         XCTAssertTrue(find("watch-lyric-0").waitForExistence(timeout: 5))
         XCUIDevice.shared.rotateDigitalCrown(delta: -0.2)
-        XCTAssertFalse(volume.exists)
         app.swipeRight()
         XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
+        XCTAssertEqual(volume(), louder)
         XCUIDevice.shared.rotateDigitalCrown(delta: -0.2)
-        XCTAssertTrue(volume.waitForExistence(timeout: 3))
+        XCTAssertLessThan(volume(), louder)
     }
     func testLineWrapping() {
         startMenu("watch-library", arguments: [
@@ -208,6 +215,7 @@ extension WatchScreens {
             capture.lifetime = .keepAlways
             add(capture)
             XCTAssertGreaterThan(line.frame.height, 54)
+            XCTAssertGreaterThanOrEqual(line.frame.minY, app.frame.minY + 40)
             XCTAssertGreaterThanOrEqual(line.frame.minX, app.frame.minX + 4)
             XCTAssertLessThanOrEqual(line.frame.maxX, app.frame.maxX - 4)
             XCTAssertTrue(line.label.contains(index == 0 ? "到此结束" : "WithoutSpaces"))
