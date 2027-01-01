@@ -6,6 +6,20 @@ from zipfile import ZipFile
 
 
 APP = PurePosixPath("Payload/YuBing.app")
+MUSIC_BONJOUR_TYPES = {
+    "_smb._tcp", "_webdav._tcp", "_webdavs._tcp", "_http._tcp", "_https._tcp",
+    "_navidrome._tcp", "_subsonic._tcp",
+}
+
+
+def verify_music_discovery(info):
+    if not (info.get("NSLocalNetworkUsageDescription") or "").strip():
+        raise SystemExit("Missing purpose string for local network access.")
+    missing = MUSIC_BONJOUR_TYPES.difference(info.get("NSBonjourServices", []))
+    if missing:
+        raise SystemExit(f"Missing Bonjour service types: {', '.join(sorted(missing))}.")
+
+
 # LC_LOAD_DYLIB, LC_REEXPORT_DYLIB, LC_LOAD_UPWARD_DYLIB. Weak links are optional.
 REQUIRED_DYLIB_COMMANDS = {0xC, 0x8000001F, 0x80000023}
 MACHO_MAGIC = {
@@ -197,6 +211,7 @@ def verify_ipa(path, revision=None):
             raise SystemExit("The release archive is missing the compiled BeatNet model.")
         if "audio" not in info.get("UIBackgroundModes", []):
             raise SystemExit("The exported app is missing background audio support.")
+        verify_music_discovery(info)
         if "NSCameraUsageDescription" in info:
             raise SystemExit("The exported app still declares a camera purpose string.")
 

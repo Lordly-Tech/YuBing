@@ -696,4 +696,4 @@
 "ui.pro.service_limit" = "Free includes up to %d songs across your device and all music services. You can add %d more. No songs were imported and the connection was not saved.";
 "ui.pro.service_refresh_limit" = "Free includes up to %d songs across your device and all music services. You can add %d more. Your library and connection were left unchanged.";
 "ui.pro.unlock" = "Unlock YuBing Pro";
-"ui.pro.limit" = "Free allows %d songs. Remove songs or unlock YuBing Pro in Settings.";
+"ui.pro.limit" = "Free allows %d songs across your device and all music services. Remove songs or unlock YuBing Pro in Settings.";
