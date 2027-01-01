@@ -67,7 +67,8 @@ struct SimulatorMusicFixture {
                 try lyrics.write(to: source.appending(path: "Blue.lrc"), atomically: true, encoding: .utf8)
             } catch { assertionFailure("Unable to create simulator fixture: \(error)") }
         }
-        return Self(localMusic: LocalMusicLibrary(root: root.appending(path: "LocalMusic"), legacyRoot: source),
+        return Self(localMusic: LocalMusicLibrary(root: root.appending(path: "LocalMusic"), legacyRoot: source,
+                                                  proAccess: { flags.contains("-yubing-ui-covers") }),
                     defaults: defaults, support: root.appending(path: "LegacySupport"))
     }
 

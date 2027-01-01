@@ -5,16 +5,18 @@ import XCTest
 final class ProPurchaseTests: XCTestCase {
     func testPurchaseAndRefund() throws {
         continueAfterFailure = false
-        let session = try SKTestSession(configurationFileNamed: "YuBing")
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["设置"].waitForExistence(timeout: 30))
+        let catalog = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "YuBing", withExtension: "storekit"))
+        let session = try SKTestSession(contentsOf: catalog)
         session.resetToDefaultState()
         session.clearTransactions()
         session.disableDialogs = true
         session.storefront = "CHN"
         defer { session.clearTransactions() }
-        let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         func open() {
-            app.launch()
             let settings = app.tabBars.buttons["设置"]
             XCTAssertTrue(settings.waitForExistence(timeout: 30))
             settings.tap()
@@ -28,17 +30,20 @@ final class ProPurchaseTests: XCTestCase {
         let loaded = expectation(for: NSPredicate(format: "label CONTAINS '解锁全部功能'"), evaluatedWith: buy)
         let result = XCTWaiter.wait(for: [loaded], timeout: 18)
         Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(app.staticTexts["iPhone、iPad 和 Apple Watch 通用"].exists)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "YuBing-Pro"
         shot.lifetime = .keepAlways
         add(shot)
         XCTAssertEqual(result, .completed, buy.label)
         XCTAssertTrue(app.buttons["pro-restore"].isHittable)
-        XCTAssertTrue(buy.label.contains("19.90") || buy.label.contains("19.9"), buy.label)
+        XCTAssertTrue(buy.label.contains("19.9"), buy.label)
+        XCTAssertTrue(buy.label.contains("¥") || buy.label.contains("￥") || buy.label.contains("CNY"), buy.label)
         buy.tap()
         let active = app.descendants(matching: .any)["pro-active"].firstMatch
         XCTAssertTrue(active.waitForExistence(timeout: 15))
         app.terminate()
+        app.launch()
         open()
         XCTAssertTrue(active.waitForExistence(timeout: 15))
         let transaction = try XCTUnwrap(session.allTransactions().first)

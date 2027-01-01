@@ -692,7 +692,7 @@
 "ui.pro.unlimited" = "不限歌曲数量";
 "ui.pro.sources" = "文件、文件夹和 Wi-Fi 导入";
 "ui.pro.once" = "一次购买，永久解锁";
-"ui.pro.devices" = "同一 Apple 账户的 iPhone 和 iPad 通用";
+"ui.pro.devices" = "iPhone、iPad 和 Apple Watch 通用";
 "ui.pro.active" = "已解锁全部功能";
 "ui.pro.headline" = "收藏每一首喜欢的歌";
 "ui.pro.count" = "Free  ·  已导入 %d 首，免费上限 %d 首";
