@@ -49,7 +49,7 @@ jobs:
       - name: Capture each form factor
         run: |
           failed=0
-          for model in phone duo tablet; do
+          for model in duo; do
             bash scripts/capture-site.sh "$model" || failed=1
           done
           exit "$failed"
