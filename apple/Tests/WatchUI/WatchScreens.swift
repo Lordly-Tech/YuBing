@@ -84,7 +84,7 @@ extension WatchScreens {
             if el.exists && el.isHittable { el.tap(); return }
             scroll()
         }
-        print(app.buttons.allElementsBoundByIndex.map { $0.identifier })
+        print(app.debugDescription)
         XCTFail("Missing control " + id)
     }
     func checkPlaying(_ id: String) {
@@ -140,17 +140,13 @@ extension WatchScreens {
     }
     func testSearch() {
         startMenu("watch-search")
-        let field = app.searchFields.firstMatch
-        if field.waitForExistence(timeout: 3) {
-            field.tap()
-        } else {
-            print(app.debugDescription)
-            let input = app.textFields.firstMatch
-            if input.exists { input.tap() } else { app.buttons["搜索"].firstMatch.tap() }
-        }
-        Thread.sleep(forTimeInterval: 0.8)
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        app.typeText("Orion\n")
+        Thread.sleep(forTimeInterval: 1)
         print(app.debugDescription)
-        app.typeText("Orion")
+        if app.buttons["完成"].firstMatch.exists { app.buttons["完成"].firstMatch.tap() }
         tapVisible("watch-song-15"); checkPlaying("15")
     }
     func testSettingsAudio() {
@@ -184,7 +180,13 @@ extension WatchScreens {
         track.swipeLeft(velocity: .slow)
         let remove = app.buttons["从手表移除"].firstMatch
         XCTAssertTrue(remove.waitForExistence(timeout: 5)); remove.tap()
-        Thread.sleep(forTimeInterval: 1); remove.tap()
+        let confirm = app.buttons["watch-confirm-removal"].firstMatch
+        if confirm.waitForExistence(timeout: 3) { confirm.tap() }
+        else {
+            print(app.debugDescription)
+            XCTAssertTrue(remove.waitForExistence(timeout: 5))
+            remove.tap()
+        }
         XCTAssertTrue(track.waitForNonExistence(timeout: 6))
         app.terminate(); startMenu("watch-library")
         XCTAssertTrue(find("watch-song-15").waitForExistence(timeout: 5))

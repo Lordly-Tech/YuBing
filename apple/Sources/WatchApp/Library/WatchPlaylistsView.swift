@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum WatchCollectionKind {
+enum WatchCollectionKind: Hashable {
     case playlists, albums, artists
 
     var title: LocalizedStringKey {
@@ -44,6 +44,16 @@ enum WatchCollectionKind {
     }
 }
 
+struct WatchCollectionRoute: Hashable {
+    let kind: WatchCollectionKind
+}
+
+struct WatchCollectionDetailRoute: Hashable {
+    let kind: WatchCollectionKind
+    let id: Int64
+    let name: String
+}
+
 struct WatchPlaylistsView: View {
 
     @ObservedObject var api: WatchConnectivityStore
@@ -53,9 +63,7 @@ struct WatchPlaylistsView: View {
 
     var body: some View {
         List(collections) { playlist in
-            NavigationLink {
-                WatchPlaylistDetailView(api: api, playlist: playlist, kind: kind)
-            } label: {
+            NavigationLink(value: WatchCollectionDetailRoute(kind: kind, id: playlist.id, name: playlist.name)) {
                 HStack(spacing: 8) {
                     WatchArtwork(url: playlist.artworkURL) { phase in
                         if let image = phase.image {
@@ -92,16 +100,14 @@ struct WatchPlaylistsView: View {
     }
 }
 
-private struct WatchPlaylistDetailView: View {
+struct WatchPlaylistDetailView: View {
     @EnvironmentObject private var coordinator: WatchPlaybackCoordinator
     @ObservedObject var api: WatchConnectivityStore
-    let playlist: WatchPlaylist
-    let kind: WatchCollectionKind
-    @State private var updatedSongs: [WatchSong]?
+    let route: WatchCollectionDetailRoute
+    @State private var songs: [WatchSong] = []
 
     var body: some View {
-        let songs = updatedSongs ?? playlist.tracks
-        List {
+        WatchSongList(api: api, songs: songs) {
             Button {
                 Task {
                     guard let first = songs.first else { return }
@@ -114,14 +120,13 @@ private struct WatchPlaylistDetailView: View {
             if !api.onWatch, songs.contains(where: { api.offlineTracks[$0.id] == nil }) {
                 WatchDownloadButton(api: api, songs: songs)
             }
-            WatchSongRows(api: api, songs: songs)
         }
-        .navigationTitle(playlist.name)
-        .onChange(of: api.libraryRevision) {
-            let current = kind.collections(api).first { item in
-                kind == .artists ? item.name == playlist.name : item.id == playlist.id
+        .navigationTitle(route.name)
+        .onChange(of: api.libraryRevision, initial: true) {
+            let current = route.kind.collections(api).first { item in
+                route.kind == .artists ? item.name == route.name : item.id == route.id
             }
-            updatedSongs = current?.tracks ?? []
+            songs = current?.tracks ?? []
         }
     }
 }

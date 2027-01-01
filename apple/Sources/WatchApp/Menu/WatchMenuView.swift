@@ -71,21 +71,15 @@ struct WatchMenuView: View {
                 }
                 .accessibilityIdentifier("watch-daily")
 
-                NavigationLink {
-                    WatchPlaylistsView(api: api, kind: .albums)
-                } label: {
+                NavigationLink(value: WatchCollectionRoute(kind: .albums)) {
                     Label("ui.watch.albums", systemImage: "square.stack")
                 }
                 .accessibilityIdentifier("watch-albums")
-                NavigationLink {
-                    WatchPlaylistsView(api: api, kind: .artists)
-                } label: {
+                NavigationLink(value: WatchCollectionRoute(kind: .artists)) {
                     Label("ui.watch.artists", systemImage: "music.mic")
                 }
                 .accessibilityIdentifier("watch-artists")
-                NavigationLink {
-                    WatchPlaylistsView(api: api)
-                } label: {
+                NavigationLink(value: WatchCollectionRoute(kind: .playlists)) {
                     Label("ui.watch.playlists.mine", systemImage: "music.note.list")
                 }
                 .accessibilityIdentifier("watch-playlists")

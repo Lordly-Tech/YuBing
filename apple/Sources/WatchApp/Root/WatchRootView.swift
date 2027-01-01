@@ -33,6 +33,8 @@ struct WatchRootView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .navigationDestination(for: String.self) { _ in WatchMenuView(api: api) }
+            .navigationDestination(for: WatchCollectionRoute.self) { WatchPlaylistsView(api: api, kind: $0.kind) }
+            .navigationDestination(for: WatchCollectionDetailRoute.self) { WatchPlaylistDetailView(api: api, route: $0) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     NavigationLink(value: "menu") {

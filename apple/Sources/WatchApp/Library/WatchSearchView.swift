@@ -27,7 +27,7 @@ struct WatchSearchView: View {
                 if songs.isEmpty {
                     ContentUnavailableView.search(text: query)
                 } else {
-                    List { WatchSongRows(api: api, songs: songs) }
+                    WatchSongList(api: api, songs: songs) { EmptyView() }
                 }
             }
         }
