@@ -57,16 +57,12 @@ struct SynchronizedLyricText: View {
 
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
-    @Environment(\.effectiveLyricsRefreshRate) private var effectiveLyricsRefreshRate
-    @Environment(PlayerStore.self) private var player
     @Environment(AppSettings.self) private var settings
 
     let line: LyricLine
     let isPlaybackLine: Bool
     let isVocalActive: Bool
-    let isAnimationActive: Bool
     let playbackFocusProgress: CGFloat?
-    let usesPseudoTiming: Bool
     let fontSize: CGFloat
     let romanizationFontSize: CGFloat
     let fontWeight: LyricsFontWeight
@@ -87,27 +83,15 @@ struct SynchronizedLyricText: View {
     let promotedLayoutScale: CGFloat
     let layoutWidth: CGFloat?
     let motionProfile: AppleMusicLyricsMotionProfile?
-    let suppressesTimedGlyphBlur: Bool
     let isBackgroundVocalPresentation: Bool
-    let playbackScaleRange: ClosedRange<CGFloat>?
-    let playbackScaleStartDelay: TimeInterval
     private let supplementalTextProfile:
         AppleMusicLyricsSupplementalTextProfile?
-    private let synchronizedText: Text
-    private let pseudoSynchronizedText: Text
-    private let layoutStableText: Text
-    private let hasPseudoSyllables: Bool
-    private let timedPlaybackRange: ClosedRange<TimeInterval>?
-    private let romanizationRows: [LyricRubyRow]
-    private let primaryTrailingVisualOverflow: CGFloat
 
     init(
         line: LyricLine,
         isPlaybackLine: Bool,
         isVocalActive: Bool? = nil,
-        isAnimationActive: Bool = true,
         playbackFocusProgress: CGFloat? = nil,
-        usesPseudoTiming: Bool,
         fontSize: CGFloat,
         romanizationFontSize: CGFloat? = nil,
         fontWeight: LyricsFontWeight = .bold,
@@ -128,17 +112,12 @@ struct SynchronizedLyricText: View {
         promotedLayoutScale: CGFloat = 1,
         layoutWidth: CGFloat? = nil,
         motionProfile: AppleMusicLyricsMotionProfile? = nil,
-        suppressesTimedGlyphBlur: Bool = false,
-        isBackgroundVocalPresentation: Bool = false,
-        playbackScaleRange: ClosedRange<CGFloat>? = nil,
-        playbackScaleStartDelay: TimeInterval = 0
+        isBackgroundVocalPresentation: Bool = false
     ) {
         self.line = line
         self.isPlaybackLine = isPlaybackLine
         self.isVocalActive = isVocalActive ?? isPlaybackLine
-        self.isAnimationActive = isAnimationActive
         self.playbackFocusProgress = playbackFocusProgress
-        self.usesPseudoTiming = usesPseudoTiming
         self.fontSize = fontSize
         let supplementalTextProfile = motionProfile == nil
             ? nil
@@ -172,40 +151,8 @@ struct SynchronizedLyricText: View {
         self.promotedLayoutScale = promotedLayoutScale
         self.layoutWidth = layoutWidth
         self.motionProfile = motionProfile
-        self.suppressesTimedGlyphBlur = suppressesTimedGlyphBlur
         self.isBackgroundVocalPresentation =
             isBackgroundVocalPresentation
-        // `LyricsSpecs.emphasizingScaleRange` belongs to the timed glyph
-        // renderer. It must not become a scale on the complete lyric row.
-        // Whole-line playback scaling remains an explicit opt-in used by
-        // Skyline and floating lyrics only.
-        self.playbackScaleRange = playbackScaleRange
-        self.playbackScaleStartDelay = playbackScaleStartDelay
-
-        let layout = SynchronizedLyricTextLayout.resolve(
-            line: line,
-            usesPseudoTiming: usesPseudoTiming,
-            fontSize: fontSize,
-            romanizationFontSize: self.romanizationFontSize,
-            fontWeight: fontWeight,
-            includesRomanization: includesRomanization,
-            showsRomanization: showsRomanization,
-            layoutWidth: layoutWidth,
-            promotedLayoutScale: promotedLayoutScale,
-            playbackScaleRange: playbackScaleRange,
-            romanizationFontWeight: supplementalTextProfile == nil ? fontWeight : .bold,
-            minimumWordSpacing: CGFloat(
-                supplementalTextProfile?.transliterationMinimumWordSpacing
-                    ?? max(self.romanizationFontSize * 0.18, 2)
-            )
-        )
-        synchronizedText = layout.synchronizedText
-        pseudoSynchronizedText = layout.pseudoSynchronizedText
-        layoutStableText = layout.layoutStableText
-        hasPseudoSyllables = layout.hasPseudoSyllables
-        timedPlaybackRange = layout.timedPlaybackRange
-        romanizationRows = layout.romanizationRows
-        primaryTrailingVisualOverflow = layout.primaryTrailingVisualOverflow
     }
 
     var body: some View {
@@ -223,7 +170,6 @@ struct SynchronizedLyricText: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
-        .lyricTextAttributes()
     }
 
     private var primaryContent: some View {
@@ -237,14 +183,16 @@ struct SynchronizedLyricText: View {
             translationBottomPadding: translationBottomPadding
         ) {
             primaryLyric
-                .animation(
-                    accessibilityReduceMotion ? nil : .easeInOut(duration: 0.28),
-                    value: legacyTimedLyricAnimationValue
-                )
                 .lyricSupplementalTextRole(.primary)
 
-            if hasIncludedRomanization, !romanizationRows.isEmpty {
-                romanizationLyric
+            if hasIncludedRomanization, let romanization = line.romanization {
+                Text(verbatim: romanization)
+                    .font(.system(size: romanizationFontSize, weight: fontWeight.swiftUIWeight))
+                    .foregroundStyle(primaryColor.opacity(staticRomanizationRelativeOpacity))
+                    .multilineTextAlignment(alignment.textAlignment)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
                     .opacity(displaysRomanization ? 1 : 0)
                     .offset(
                         y: supplementalVerticalOffset(
@@ -345,9 +293,7 @@ struct SynchronizedLyricText: View {
                 ),
                 isPlaybackLine: false,
                 isVocalActive: isVocalActive,
-                isAnimationActive: isAnimationActive,
                 playbackFocusProgress: nil,
-                usesPseudoTiming: false,
                 fontSize: backgroundVocalFontSize,
                 romanizationFontSize:
                     backgroundVocalRomanizationFontSize,
@@ -365,26 +311,7 @@ struct SynchronizedLyricText: View {
                 promotedLayoutScale: promotedLayoutScale,
                 layoutWidth: layoutWidth,
                 motionProfile: motionProfile,
-                suppressesTimedGlyphBlur: suppressesTimedGlyphBlur,
                 isBackgroundVocalPresentation: true
-            )
-        }
-    }
-
-    private var romanizationLyric: some View {
-        TimelineView(
-            .animation(
-                minimumInterval: effectiveLyricsRefreshRate.timelineMinimumInterval,
-                paused: !presentsTimedRomanization || !player.isPlaying
-                    || !isAnimationActive || !displaysRomanization
-            )
-        ) { timeline in
-            rubyText(
-                at: player.estimatedProgress(at: timeline.date)
-                    + settings.wordByWordLyricsAdvanceTime + player.songLyricOffset
-                    + (motionProfile?.animationHeadstart ?? 0),
-                appliesTimingEffects: supportsTimedLyrics,
-                timingEffectsStrength: timedLyricPresentationProgress
             )
         }
     }
@@ -428,215 +355,16 @@ struct SynchronizedLyricText: View {
         )
     }
 
-    @ViewBuilder
     private var primaryLyric: some View {
-        // A timed line keeps the same Text and renderer through promotion and
-        // demotion. Exchanging a plain white copy for a timed overlay exposes
-        // an intermediate all-white/all-dim frame under the row's animation.
-        if supportsTimedLyrics {
-            synchronizedPrimaryLyric
-        } else {
-            stablePrimaryLyric
-        }
-    }
-
-    private var stablePrimaryLyric: some View {
-        layoutStableText
+        Text(verbatim: line.text)
             .font(primaryFont)
             .foregroundStyle(primaryColor)
             .multilineTextAlignment(alignment.textAlignment)
             .lineLimit(nil)
-            .fixedSize(
-                horizontal:
-                    primaryLayoutWidth != nil
-                        && alignment == .leading,
-                vertical: true
-            )
-            .textRenderer(
-                lyricTextRenderer(
-                    at: timedPlaybackRange?.lowerBound ?? 0,
-                    appliesTimingEffects: false
-                )
-            )
-            .frame(
-                width: primaryLayoutWidth,
-                alignment: alignment.frameAlignment
-            )
-            .frame(
-                maxWidth: .infinity,
-                alignment: alignment.frameAlignment
-            )
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
     }
 
-    private var synchronizedPrimaryLyric: some View {
-        TimelineView(
-            .animation(
-                minimumInterval: effectiveLyricsRefreshRate.timelineMinimumInterval,
-                paused: !presentsTimedLyrics
-                    || !player.isPlaying || !isAnimationActive
-            )
-        ) { timeline in
-            let playbackTime = player.estimatedProgress(at: timeline.date)
-                + settings.wordByWordLyricsAdvanceTime + player.songLyricOffset
-                + (motionProfile?.animationHeadstart ?? 0)
-
-            activeSynchronizedText
-                .font(primaryFont)
-                .foregroundStyle(primaryColor)
-                .multilineTextAlignment(alignment.textAlignment)
-                .lineLimit(nil)
-                .fixedSize(
-                    horizontal: alignment == .leading,
-                    vertical: true
-                )
-                .textRenderer(
-                    lyricTextRenderer(
-                        at: playbackTime,
-                        timingEffectsStrength:
-                            timedLyricPresentationProgress
-                    )
-                )
-                .transaction { $0.animation = nil }
-                .frame(
-                    width: timedLayoutWidth,
-                    alignment: alignment.frameAlignment
-                )
-                .frame(
-                    maxWidth: .infinity,
-                    alignment: alignment.frameAlignment
-                )
-                .scaleEffect(
-                    playbackPresentationScale(at: playbackTime),
-                    anchor: .center
-                )
-        }
-    }
-
-    private func lyricTextRenderer(
-        at playbackTime: TimeInterval,
-        appliesTimingEffects: Bool = true,
-        timingEffectsStrength: Double = 1
-    ) -> LyricGlowTextRenderer {
-        LyricGlowTextRenderer(
-            playbackTime: playbackTime,
-            style: lyricRendererStyle,
-            layoutConfiguration: .init(
-                width: rendererLayoutWidth,
-                centersLines: alignment == .center,
-                trailingVisualOverflow:
-                    primaryTrailingVisualOverflow
-            ),
-            appliesTimingEffects: appliesTimingEffects,
-            timingEffectsStrength: timingEffectsStrength
-        )
-    }
-
-    private var lyricRendererStyle: LyricGlowTextRenderer.Style {
-        .init(
-            glowRadius: glowRadius,
-            glowOpacity: glowOpacity,
-            glowsLongSyllablesOnly:
-                motionProfile == nil
-                    ? settings.lyricsGlowLongSyllablesOnly
-                    : false,
-            longSyllableDetectionMode:
-                motionProfile == nil
-                    ? settings.lyricsLongSyllableDetectionMode
-                    : .character,
-            longSyllableDurationThreshold:
-                motionProfile == nil
-                    ? settings.lyricsLongSyllableDurationThreshold
-                    : settings.lyricsLongSyllableDurationThreshold,
-            unplayedOpacity: unplayedOpacity,
-            focusOpacityEndpoints: focusOpacityEndpoints,
-            maximumUnplayedBlurRadius: maximumUnplayedBlurRadius,
-            playedRise: playedRise,
-            maximumLongSyllableScale: maximumLongSyllableScale,
-            longSyllableExpansionPadding: longSyllableExpansionPadding,
-            highlightGradientWidth: CGFloat(
-                motionProfile == nil
-                    ? settings.lyricsHighlightGradientWidth
-                    : 1
-            ),
-            lineProgressionGradientFeather:
-                motionProfile.map {
-                    CGFloat($0.lineProgressionGradientFeather)
-                },
-            highlightGradientReduction: CGFloat(
-                motionProfile == nil
-                    ? settings.lyricsHighlightGradientReduction
-                    : 0
-            ),
-            lineFinishProgressAnimationDuration:
-                motionProfile?
-                    .lineFinishProgressAnimationDuration,
-            liftMode:
-                motionProfile == nil
-                    ? settings.lyricsLiftMode
-                    : .character
-        )
-    }
-
-    private func rubyText(
-        at playbackTime: TimeInterval,
-        appliesTimingEffects: Bool,
-        timingEffectsStrength: Double = 1
-    ) -> some View {
-        LyricRubyText(
-            rows: romanizationRows,
-            romanizationFontSize: romanizationFontSize,
-            fontWeight:
-                supplementalTextProfile == nil ? fontWeight : .bold,
-            primaryColor: primaryColor,
-            romanizationOpacity: romanizationRelativeOpacity,
-            staticRomanizationOpacity:
-                staticRomanizationRelativeOpacity,
-            alignment: alignment,
-            lineHeightAdjustment: CGFloat(
-                supplementalTextProfile?.transliterationSpacing
-                    ?? 0
-            ),
-            playbackTime: playbackTime,
-            rendererStyle: lyricRendererStyle,
-            appliesTimingEffects: appliesTimingEffects,
-            timingEffectsStrength: timingEffectsStrength
-        )
-    }
-
-    private var primaryLayoutWidth: CGFloat? {
-        supportsTimedLyrics ? timedLayoutWidth : normalizedLayoutWidth
-    }
-
-    private var rendererLayoutWidth: CGFloat? {
-        supportsTimedLyrics ? timedLayoutWidth : normalizedLayoutWidth
-    }
-
-    private var supportsTimedLyrics: Bool {
-        (settings.lyricsWordByWord && line.isSyllableSynced)
-            || (usesPseudoTiming && hasPseudoSyllables)
-    }
-
-    private var usesTimedLyrics: Bool {
-        isVocalActive && supportsTimedLyrics
-    }
-
-    private var timedLyricPresentationProgress: Double {
-        guard supportsTimedLyrics else { return 0 }
-        // Independent duet vocals have no focus transition of their own.
-        // Keep the focused row's timing opacity on the same continuous
-        // presentation clock as its outer opacity.
-        if isVocalActive && !isPlaybackLine,
-           line.agent?.alignment == .flipped { return 1 }
-        if let playbackFocusProgress {
-            return Double(min(max(playbackFocusProgress, 0), 1))
-        }
-        return usesTimedLyrics ? 1 : 0
-    }
-
-    /// Supplemental text follows the row's focus state even when the primary
-    /// lyric has no word-level timing. Translation is a static label in Apple
-    /// Music, so tying its color to `supportsTimedLyrics` makes LRC lines use
-    /// the selected-text color instead of the selected-upcoming color.
     private var supplementalFocusProgress: Double {
         if isVocalActive && !isPlaybackLine,
            line.agent?.alignment == .flipped { return 1 }
@@ -644,26 +372,6 @@ struct SynchronizedLyricText: View {
             return Double(min(max(playbackFocusProgress, 0), 1))
         }
         return isPlaybackLine ? 1 : 0
-    }
-
-    private var presentsTimedLyrics: Bool {
-        supportsTimedLyrics
-            && (isVocalActive || timedLyricPresentationProgress > 0)
-    }
-
-    private var presentsTimedRomanization: Bool {
-        presentsTimedLyrics
-            && romanizationRows.contains { $0.hasTimedContent }
-    }
-
-    private var legacyTimedLyricAnimationValue: Bool {
-        playbackFocusProgress == nil && usesTimedLyrics
-    }
-
-    private var activeSynchronizedText: Text {
-        line.isSyllableSynced
-            ? synchronizedText
-            : pseudoSynchronizedText
     }
 
     private var primaryFont: Font {
@@ -698,7 +406,7 @@ struct SynchronizedLyricText: View {
                 weight: .bold
             )
         }
-        return displaysRomanization && !romanizationRows.isEmpty
+        return displaysRomanization
             ? .callout.bold()
             : .title3.bold()
     }
@@ -799,12 +507,6 @@ struct SynchronizedLyricText: View {
         )
     }
 
-    private var romanizationRelativeOpacity: Double {
-        motionProfile == nil
-            ? settings.lyricsRomanizationOpacity
-            : 1
-    }
-
     private var staticRomanizationRelativeOpacity: Double {
         motionProfile == nil
             ? settings.lyricsRomanizationOpacity
@@ -818,25 +520,6 @@ struct SynchronizedLyricText: View {
             )
         }
         return settings.lyricsTranslationOpacity
-    }
-
-    private var glowRadius: CGFloat {
-        if let profile = motionProfile {
-            return CGFloat(profile.glowRadius)
-        }
-        guard settings.lyricsGlowEnabled else { return 0 }
-        return CGFloat(
-            Double(fontSize)
-                * 0.2
-                * settings.lyricsGlowIntensity
-        )
-    }
-
-    private var unplayedOpacity: Double {
-        guard let motionProfile else { return 0.3 }
-        return colorSchemeContrast == .increased
-            ? motionProfile.increasedContrastSelectedUpcomingTextOpacity
-            : motionProfile.selectedUpcomingTextOpacity
     }
 
     private var focusOpacityEndpoints: LyricFocusOpacityEndpoints? {
@@ -859,56 +542,6 @@ struct SynchronizedLyricText: View {
         )
     }
 
-    private var glowOpacity: Double {
-        if motionProfile != nil {
-            return 0.4
-        }
-        guard settings.lyricsGlowEnabled else { return 0 }
-        return min(settings.lyricsGlowIntensity, 1)
-    }
-
-    private var maximumUnplayedBlurRadius: CGFloat {
-        if suppressesTimedGlyphBlur {
-            return 0
-        }
-        if motionProfile != nil {
-            // Line blur is handled by the outer Apple Music row layer. Keep
-            // the glyph reveal crisp so hidden custom intensity values cannot
-            // leak into the reconstructed preset.
-            return 0
-        }
-        return CGFloat(settings.lyricsBlurIntensity) * 0.55 * fontScale
-    }
-
-    private var playedRise: CGFloat {
-        guard !accessibilityReduceMotion else { return 0 }
-        if let profile = motionProfile {
-            return CGFloat(profile.syllableLift)
-        }
-        return min(max(fontSize * 0.1, 1.5), 6)
-    }
-
-    private var maximumLongSyllableScale: CGFloat {
-        guard !accessibilityReduceMotion else { return 1 }
-        if let motionProfile {
-            // The authored syllable duration decides whether the long-tone
-            // motion profile applies; no separate emphasis metadata exists.
-            return CGFloat(
-                motionProfile.emphasisScaleRange.upperBound
-            )
-        }
-        if let playbackScaleRange {
-            return playbackScaleRange.upperBound
-        }
-        return 1 + CGFloat(settings.lyricsLongToneExpansionAmount)
-    }
-
-    private var longSyllableExpansionPadding: CGFloat {
-        fontSize
-            * (maximumLongSyllableScale - 1)
-            * CGFloat(1.2)
-    }
-
     private var effectivePromotedLayoutScale: CGFloat {
         guard promotedLayoutScale.isFinite else { return 1 }
         return max(promotedLayoutScale, 1)
@@ -919,65 +552,44 @@ struct SynchronizedLyricText: View {
         return max(visualScale, 1)
     }
 
-    private var timedLayoutWidth: CGFloat? {
-        guard let normalizedLayoutWidth,
-              let maximumScale = playbackScaleRange?.upperBound else {
-            return normalizedLayoutWidth
-        }
-        return normalizedLayoutWidth / max(maximumScale, 1)
-    }
-
     private var normalizedLayoutWidth: CGFloat? {
         layoutWidth.map {
             $0 / effectivePromotedLayoutScale
         }
     }
+}
 
-    private func playbackScale(at playbackTime: TimeInterval) -> CGFloat {
-        guard !accessibilityReduceMotion,
-              let playbackScaleRange,
-              let timedPlaybackRange else {
-            return 1
-        }
+private struct LyricFocusOpacityEndpoints: Equatable, Sendable {
+    let deselected: Double
+    let selected: Double
+    let selectedUpcoming: Double
 
-        let glowTailDuration = (motionProfile != nil
-            || settings.lyricsGlowEnabled)
-            ? LyricGlowTextRenderer.glowTailDuration
-            : 0
-        let playbackScaleEndTime = timedPlaybackRange.upperBound
-            + glowTailDuration
-        let fullDuration = playbackScaleEndTime
-            - timedPlaybackRange.lowerBound
-        guard fullDuration > 0 else { return playbackScaleRange.upperBound }
-
-        let minimumContinuationDuration = min(fullDuration * 0.35, 0.25)
-        let maximumStartDelay = max(
-            fullDuration - minimumContinuationDuration,
-            0
+    func relativeUpcomingOpacity(at progress: Double) -> Double {
+        let progress = Self.unitProgress(progress)
+        let outerOpacity = Self.interpolate(
+            from: deselected,
+            to: selected,
+            progress: progress
         )
-        let effectiveStartTime = timedPlaybackRange.lowerBound
-            + min(max(playbackScaleStartDelay, 0), maximumStartDelay)
-        let continuationDuration = playbackScaleEndTime
-            - effectiveStartTime
-        guard continuationDuration > 0 else {
-            return playbackScaleRange.upperBound
-        }
-
-        let rawProgress = (playbackTime - effectiveStartTime)
-            / continuationDuration
-        let progress = min(max(rawProgress, 0), 1)
-        let easedProgress = progress * progress * (3 - 2 * progress)
-        return playbackScaleRange.lowerBound
-            + (playbackScaleRange.upperBound - playbackScaleRange.lowerBound)
-                * CGFloat(easedProgress)
+        let absoluteUpcomingOpacity = Self.interpolate(
+            from: deselected,
+            to: selectedUpcoming,
+            progress: progress
+        )
+        guard outerOpacity > 0 else { return 0 }
+        return Self.unitProgress(absoluteUpcomingOpacity / outerOpacity)
     }
 
-    private func playbackPresentationScale(
-        at playbackTime: TimeInterval
-    ) -> CGFloat {
-        let activeScale = playbackScale(at: playbackTime)
-        return 1
-            + (activeScale - 1)
-                * CGFloat(timedLyricPresentationProgress)
+    private static func interpolate(
+        from start: Double,
+        to end: Double,
+        progress: Double
+    ) -> Double {
+        start + (end - start) * progress
+    }
+
+    private static func unitProgress(_ value: Double) -> Double {
+        guard value.isFinite else { return 0 }
+        return min(max(value, 0), 1)
     }
 }

@@ -49,13 +49,6 @@ struct LyricsInteractionSettingsView: View {
                     valueText:
                         L10n.format("ui.common.seconds_decimal", settings.lyricsAdvanceTime)
                 )
-
-                Toggle(
-                    "ui.settings.lyrics.interaction.advance_word_by_word",
-                    isOn:
-                        $settings
-                            .lyricsAdvanceTimeAppliesToWordByWord
-                )
             } header: {
                 Text("ui.settings.lyrics.interaction.section.sync")
             }

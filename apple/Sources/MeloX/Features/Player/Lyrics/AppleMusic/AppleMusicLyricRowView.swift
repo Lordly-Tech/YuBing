@@ -22,7 +22,6 @@ struct AppleMusicLyricRowView: View, Equatable {
     let visualHighlightedLyricID: LyricLine.ID?
     let movementPhase: LyricMovementPhase
     let focusTransition: LyricFocusColorTransition?
-    let usesPseudoTiming: Bool
     let fontSize: CGFloat
     let romanizationFontSize: CGFloat
     let fontWeight: LyricsFontWeight
@@ -77,7 +76,6 @@ struct AppleMusicLyricRowView: View, Equatable {
             && lhs.visualHighlightedLyricID == rhs.visualHighlightedLyricID
             && lhs.movementPhase == rhs.movementPhase
             && lhs.focusTransition == rhs.focusTransition
-            && lhs.usesPseudoTiming == rhs.usesPseudoTiming
             && lhs.fontSize == rhs.fontSize
             && lhs.romanizationFontSize == rhs.romanizationFontSize
             && lhs.fontWeight == rhs.fontWeight
@@ -270,9 +268,7 @@ struct AppleMusicLyricRowView: View, Equatable {
                 line: line,
                 isPlaybackLine: isPlaybackLine,
                 isVocalActive: isActualPlaybackLine,
-                isAnimationActive: isActive,
                 playbackFocusProgress: focusColorProgress,
-                usesPseudoTiming: usesPseudoTiming,
                 fontSize: fontSize,
                 romanizationFontSize: romanizationFontSize,
                 fontWeight: fontWeight,
@@ -294,9 +290,7 @@ struct AppleMusicLyricRowView: View, Equatable {
                 visualScaleAnimation: visualScaleAnimation,
                 promotedLayoutScale: promotedLayoutScale,
                 layoutWidth: lyricLayoutWidth,
-                motionProfile: motionProfile,
-                suppressesTimedGlyphBlur:
-                    motionProfile != nil && usesIncreasedContrast
+                motionProfile: motionProfile
             )
         }
     }

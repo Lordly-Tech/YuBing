@@ -46,8 +46,18 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_smb._tcp</string>
+		<string>_webdav._tcp</string>
+		<string>_webdavs._tcp</string>
+		<string>_http._tcp</string>
+		<string>_https._tcp</string>
+		<string>_navidrome._tcp</string>
+		<string>_subsonic._tcp</string>
+	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>用于连接局域网中的音乐服务器、浏览和播放共享音乐，以及通过 Wi-Fi 传输文件。</string>
+	<string>用于发现和连接局域网中的音乐服务器、浏览和播放共享音乐，以及通过 Wi-Fi 传输文件。</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.music</string>
 	<key>LSRequiresIPhoneOS</key>

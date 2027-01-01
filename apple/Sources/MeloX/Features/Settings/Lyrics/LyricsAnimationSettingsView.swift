@@ -198,10 +198,6 @@ struct LyricsAnimationSettingsView: View {
                         L10n.string("ui.settings.lyrics.animation.line_change_spring"),
                         value: "1 / 100 / 18"
                     )
-                    LabeledContent(
-                        L10n.string("ui.settings.lyrics.animation.precise_word_line"),
-                        value: L10n.string("ui.settings.lyrics.animation.dynamic_line_interval")
-                    )
                 } header: {
                     Text("ui.settings.lyrics.animation.section.apple_music_parameters")
                 }

@@ -38,12 +38,12 @@ private nonisolated struct ServiceCatalog: Sendable {
         return catalog
     }
 
-    static func scan(_ service: MusicService, password: String, previous: ServiceCatalog?) async throws -> ServiceCatalog {
+    static func scan(_ service: MusicService, password: String, previous: ServiceCatalog?, limit: ServiceImportLimit?) async throws -> ServiceCatalog {
         var records: [ServiceTrack]
         if service.kind.isFileServer {
-            records = try await MusicShare(service, password: password).catalog()
+            records = try await MusicShare(service, password: password).catalog(limit: limit)
         } else {
-            records = try await MusicServerAPI(service, password: password).catalog()
+            records = try await MusicServerAPI(service, password: password).catalog(limit: limit)
         }
         try Task.checkCancellation()
         if let previous {
@@ -82,7 +82,7 @@ final class NetworkMusicStore {
     private(set) var catalogRevision = 0
     private(set) var busy = Set<UUID>()
     private var catalogs: [UUID: ServiceCatalog] = [:]
-    @ObservationIgnored private var restored = false
+    @ObservationIgnored private var restoration: Task<Void, Never>?
     @ObservationIgnored private var clients: [UUID: MusicServerAPI] = [:]
     @ObservationIgnored private var transfers: [Int: Task<LocalMusicTrack, Error>] = [:]
     @ObservationIgnored private var images: [URL: Task<Data, Error>] = [:]
@@ -117,18 +117,38 @@ final class NetworkMusicStore {
         UserDefaults.standard.set(selectedID?.uuidString, forKey: Self.activeKey)
     }
     func restore() async {
-        guard !restored else { return }
-        restored = true
-        for service in services {
-            let catalog = await ServiceCatalog.read(service)
-            if services.contains(service), catalogs[service.id] == nil { catalogs[service.id] = catalog }
+        if let restoration { return await restoration.value }
+        let task = Task {
+            for service in services {
+                let catalog = await ServiceCatalog.read(service)
+                if services.contains(service), catalogs[service.id] == nil { catalogs[service.id] = catalog }
+            }
+        }
+        restoration = task
+        await task.value
+    }
+
+    var totalCount: Int { services.reduce(0) { $0 + count($1.id) } }
+
+    func restoredCounts() async -> [UUID: Int] {
+        await restore()
+        return catalogs.mapValues { $0.songs.count }
+    }
+
+    func connect(_ service: MusicService, password: String, local: LocalMusicLibrary, activate: Bool = true) async throws {
+        guard busy.insert(service.id).inserted else { throw ServiceError.incomplete }
+        defer { busy.remove(service.id) }
+        await restore()
+        let limit = try await local.serviceLimit(for: service.id)
+        try Task.checkCancellation()
+        let catalog = try await ServiceCatalog.scan(service, password: password, previous: catalogs[service.id], limit: limit)
+        try await local.commitService(id: service.id, count: catalog.songs.count) {
+            try await self.save(catalog, password: password, activate: activate)
         }
     }
 
-    func connect(_ service: MusicService, password: String, activate: Bool = true) async throws {
-        guard busy.insert(service.id).inserted else { throw ServiceError.incomplete }
-        defer { busy.remove(service.id) }
-        let catalog = try await ServiceCatalog.scan(service, password: password, previous: catalogs[service.id])
+    private func save(_ catalog: ServiceCatalog, password: String, activate: Bool) async throws {
+        let service = catalog.service
         try Task.checkCancellation()
         let old = try? MusicCredentials.password(service.id)
         try MusicCredentials.save(password, for: service.id)
@@ -151,9 +171,9 @@ final class NetworkMusicStore {
         catalogRevision += 1
     }
 
-    func refresh(_ service: MusicService) async throws {
+    func refresh(_ service: MusicService, local: LocalMusicLibrary) async throws {
         guard services.contains(service), !busy.contains(service.id) else { return }
-        try await connect(service, password: MusicCredentials.password(service.id), activate: false)
+        try await connect(service, password: MusicCredentials.password(service.id), local: local, activate: false)
     }
 
     func remove(_ service: MusicService) throws {

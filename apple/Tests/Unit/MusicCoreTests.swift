@@ -1220,6 +1220,128 @@ final class MusicCoreTests: XCTestCase {
         withUnsafeBytes(of: &value) { data.append(contentsOf: $0) }
     }
 
+    @MainActor private final class SavedServiceCounts {
+        var values: [UUID: Int] = [:]
+    }
+
+    func testServiceLimitCountsOnlyReplacementOnce() throws {
+        let id = UUID()
+        let empty = ServiceImportLimit(local: 0, counts: [:], serviceID: id)
+        XCTAssertNoThrow(try empty.check(10))
+        XCTAssertThrowsError(try empty.check(11))
+        let saved = [id: 3, UUID(): 2]
+        let new = ServiceImportLimit(local: 3, counts: saved, serviceID: UUID())
+        XCTAssertFalse(new.replacing)
+        XCTAssertEqual(new.remaining, 2)
+        XCTAssertNoThrow(try new.check(2))
+        XCTAssertThrowsError(try new.check(3))
+        let refresh = ServiceImportLimit(local: 3, counts: saved, serviceID: id)
+        XCTAssertTrue(refresh.replacing)
+        XCTAssertEqual(refresh.remaining, 2)
+        XCTAssertNoThrow(try refresh.check(5))
+        XCTAssertThrowsError(try refresh.check(6))
+    }
+
+    @MainActor
+    func testServiceLimitBlocksWholeBatchAndPreservesSavedCatalog() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let box = SavedServiceCounts()
+        let id = UUID()
+        let store = root.appending(path: "Store")
+        let free = LocalMusicLibrary(root: store, serviceCounts: { await box.values }, proAccess: { false })
+        let audio = root.appending(path: "Local.wav")
+        try makeWaveFile(seconds: 1).write(to: audio)
+        try await free.importFile(audio)
+        try await free.commitService(id: id, count: 9) { box.values[id] = 9 }
+        for service in [UUID(), id] {
+            do {
+                try await free.commitService(id: service, count: 10) { box.values[service] = 10 }
+                XCTFail("Over-limit service was published")
+            } catch let limit as ServiceImportLimit {
+                XCTAssertEqual(limit.remaining, 0)
+                XCTAssertEqual(limit.replacing, service == id)
+            }
+        }
+        XCTAssertEqual(box.values, [id: 9])
+        let extra = root.appending(path: "Extra.wav")
+        try makeWaveFile(seconds: 2).write(to: extra)
+        do { try await free.importFile(extra); XCTFail("Local import ignored remote catalog") }
+        catch is ImportLimitReached {}
+        try await free.commitService(id: id, count: 8) { box.values[id] = 8 }
+        try await free.importFile(extra)
+        let tracks = try await free.tracks()
+        XCTAssertEqual(tracks.count, 2)
+        let pro = LocalMusicLibrary(root: store, serviceCounts: { await box.values }, proAccess: { true })
+        try await pro.commitService(id: id, count: 200) { box.values[id] = 200 }
+        XCTAssertEqual(box.values[id], 200)
+    }
+
+    @MainActor
+    func testConcurrentServiceImportsRecheckAtCommit() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let box = SavedServiceCounts()
+        let library = LocalMusicLibrary(root: root, serviceCounts: { await box.values }, proAccess: { false })
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for _ in 0..<4 {
+                let id = UUID()
+                group.addTask {
+                    do {
+                        try await library.commitService(id: id, count: 5) {
+                            await Task.yield()
+                            box.values[id] = 5
+                        }
+                    } catch is ServiceImportLimit {}
+                }
+            }
+            try await group.waitForAll()
+        }
+        XCTAssertEqual(box.values.count, 2)
+    }
+
+    func testNearbyServicesAndEditablePrefixes() throws {
+        for kind in MusicServiceKind.allCases {
+            let prefix = kind.addressPrefix
+            XCTAssertEqual(prefix, kind == .smb ? "smb://" : "https://")
+            XCTAssertThrowsError(try MusicService.make(id: UUID(), kind: kind, name: "", address: prefix,
+                                                       port: "", https: true, username: "user", domain: ""))
+            let service = try MusicService.make(id: UUID(), kind: kind, name: "", address: prefix + prefix + "music.local",
+                                                port: "", https: true, username: "user", domain: "")
+            XCTAssertEqual(service.url.host, "music.local")
+        }
+        XCTAssertEqual(MusicServiceKind.navidrome.normalizedAddress("https://http://demo.local:4533"), "http://demo.local:4533")
+        let smb = NearbyMusicService.resolve(type: "_smb._tcp.", name: "NAS", host: "NAS.local.", port: 445, txt: [:])
+        XCTAssertEqual(smb?.url.absoluteString, "smb://nas.local:445")
+        let web = NearbyMusicService.resolve(type: "_webdavs._tcp.", name: "fnOS", host: "nas.local.", port: 8443, txt: ["path": "/dav"])
+        XCTAssertEqual(web?.kind, .fnDrive)
+        XCTAssertEqual(web?.url.absoluteString, "https://nas.local:8443/dav")
+        XCTAssertEqual(NearbyMusicService.resolve(type: "_http._tcp", name: "Navidrome", host: "nas.local", port: 4533, txt: [:])?.kind, .navidrome)
+        XCTAssertNil(NearbyMusicService.resolve(type: "_http._tcp", name: "Printer", host: "printer.local", port: 8080, txt: [:]))
+        XCTAssertNil(NearbyMusicService.resolve(type: "_smb._tcp", name: "Invalid", host: "user@host", port: 445, txt: [:]))
+    }
+
+    func testSMBInitialReadRebuildsConnectionOnlyForTransientErrors() async throws {
+        var attempts = [Bool]()
+        let result = try await MusicShare.firstSMBRead { retry in
+            attempts.append(retry)
+            if !retry { throw POSIXError(.EPERM) }
+            return "Music"
+        }
+        XCTAssertEqual(result, "Music")
+        XCTAssertEqual(attempts, [false, true])
+        attempts = []
+        do {
+            try await MusicShare.firstSMBRead { retry -> Void in
+                attempts.append(retry)
+                throw POSIXError(.EACCES)
+            }
+            XCTFail("Authentication errors must propagate")
+        } catch let error as POSIXError { XCTAssertEqual(error.code, .EACCES) }
+        XCTAssertEqual(attempts, [false])
+    }
+
     func testFreeImportsCountVisibleSongsAcrossConcurrentRequests() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

@@ -15,6 +15,12 @@ struct SimulatorMusicFixture {
         try embedMetadata(in: url, lyrics: lyrics)
     }
 
+    nonisolated static var simulatedService: NearbyMusicService? {
+        let args = ProcessInfo.processInfo.arguments
+        guard args.contains("-yubing-ui-fixture"), args.contains("-yubing-ui-service") else { return nil }
+        return NearbyMusicService.resolve(type: "_webdavs._tcp.", name: "Test Music", host: "fixture.invalid.", port: 443, txt: [:])
+    }
+
     static func prepare() -> Self? {
         let flags = ProcessInfo.processInfo.arguments
         guard flags.contains("-yubing-ui-fixture") else { return nil }

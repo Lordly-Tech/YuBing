@@ -1100,9 +1100,7 @@ final class PlayerStore {
     ) {
         guard let song = currentSong else { return }
         let lyrics = currentSongLyrics
-        let advanceTime = settings.effectiveLyricsAdvanceTime(
-            for: lyrics
-        ) + songLyricOffset
+        let advanceTime = settings.effectiveLyricsAdvanceTime + songLyricOffset
         let highlightedLyricID = settings.systemNowPlayingLyricsEnabled
             ? LyricPlaybackTimeline.position(
                 at: estimatedProgress() + advanceTime,

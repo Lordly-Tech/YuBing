@@ -353,7 +353,6 @@ final class FloatingLyricsController: NSObject {
                 fallbackText: L10n.string("ui.floating_lyrics.play_to_show"),
                 playbackTime: 0,
                 isPlaying: false,
-                usesPseudoTiming: false,
                 showsTranslation: false,
                 backgroundOpacity: settings.floatingLyrics.backgroundOpacity,
                 fontScale: settings.floatingLyrics.fontScale
@@ -363,14 +362,8 @@ final class FloatingLyricsController: NSObject {
         let lyrics = lyricsStore.songID == song.id
             ? lyricsStore.lyrics
             : []
-        let hasSyllableSyncedLyrics = lyrics.contains(
-            where: \.isSyllableSynced
-        )
         let playbackTime = player.estimatedProgress() + player.songLyricOffset
-            + settings.effectiveLyricsAdvanceTime(
-                hasSyllableSyncedLyrics:
-                    hasSyllableSyncedLyrics
-            )
+            + settings.effectiveLyricsAdvanceTime
         let position = LyricPlaybackTimeline.position(
             at: playbackTime,
             in: lyrics
@@ -402,8 +395,6 @@ final class FloatingLyricsController: NSObject {
             fallbackText = "♪"
         }
 
-        let usesPseudoTiming = settings.lyricsPseudoWordByWord
-            && !hasSyllableSyncedLyrics
         return FloatingLyricsPresentation(
             songID: song.id,
             title: song.name,
@@ -413,7 +404,6 @@ final class FloatingLyricsController: NSObject {
             fallbackText: fallbackText,
             playbackTime: playbackTime,
             isPlaying: player.isPlaying,
-            usesPseudoTiming: usesPseudoTiming,
             showsTranslation: settings.lyricsTranslationEnabled
                 && settings.floatingLyrics.showsTranslation,
             backgroundOpacity: settings.floatingLyrics.backgroundOpacity,

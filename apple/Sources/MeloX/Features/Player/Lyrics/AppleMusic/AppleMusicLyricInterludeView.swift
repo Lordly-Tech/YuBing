@@ -167,7 +167,7 @@ struct AppleMusicLyricsFocusCoordinator: View {
     }
 
     private var advanceTime: TimeInterval {
-        settings.effectiveLyricsAdvanceTime(for: lyrics) + player.songLyricOffset
+        settings.effectiveLyricsAdvanceTime + player.songLyricOffset
     }
 }
 

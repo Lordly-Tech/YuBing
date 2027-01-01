@@ -24,7 +24,6 @@ struct AppleMusicLyricsView: View {
         let precedingFocusLyricID: LyricLine.ID?
         let followingFocusLyricID: LyricLine.ID?
         let retainedCascadeLyricIDs: Set<LyricLine.ID>
-        let usesPseudoTiming: Bool
         let romanizationFontSize: CGFloat
         let reservesAnnotationSpace: Bool
         let currentLineScale: CGFloat
@@ -83,7 +82,6 @@ struct AppleMusicLyricsView: View {
     let onInterfaceVisibilityChange: ((Bool) -> Void)?
     let onInitialFocusPrepared: (() -> Void)?
     private let lyricIndexByID: [LyricLine.ID: Int]
-    private let hasSyllableSyncedLyrics: Bool
     private let hasTranslations: Bool
     private let hasRomanizations: Bool
     private let interludeCandidates: [LyricInterlude]
@@ -146,9 +144,6 @@ struct AppleMusicLyricsView: View {
                 (line.id, index)
             }
         )
-        hasSyllableSyncedLyrics = lyrics.contains {
-            $0.isSyllableSynced
-        }
         hasTranslations = lyrics.contains { $0.hasTranslation }
         hasRomanizations = lyrics.contains { $0.hasRomanization }
         interludeCandidates = LyricInterludeTimeline.candidates(in: lyrics)
@@ -247,8 +242,6 @@ struct AppleMusicLyricsView: View {
             let visualScaleFocusLyricID =
                 seekFeedback?.previousFocusLyricID
                 ?? visualCascadeFocusLyricID
-            let usesPseudoTiming = settings.lyricsPseudoWordByWord
-                && !hasSyllableSyncedLyrics
             let appleMusicMotionProfile =
                 settings.appleMusicLyrics.usesAppleMusic26Motion
                     ? AppleMusicLyricsMotionProfile.iOS26_6
@@ -373,24 +366,7 @@ struct AppleMusicLyricsView: View {
                 ? 0
                 : dimAmount
             let currentLineScale = lyricsCurrentLineScale
-            let usesPresetGlow = appleMusicMotionProfile != nil
-            let glowOverflow = Self.lyricGlowOverflow(
-                isEnabled: (usesPresetGlow || settings.lyricsGlowEnabled)
-                    && (
-                        (settings.lyricsWordByWord && hasSyllableSyncedLyrics)
-                            || usesPseudoTiming
-                    ),
-                fontSize: resolvedLyricsFontSize,
-                intensity:
-                    usesPresetGlow
-                        ? 1
-                        : settings.lyricsGlowIntensity
-            )
-            let horizontalVisualOverflow = max(
-                glowOverflow,
-                SynchronizedLyricText
-                    .interactionBackgroundVisualOverflow
-            )
+            let horizontalVisualOverflow = SynchronizedLyricText.interactionBackgroundVisualOverflow
 
             GeometryReader { proxy in
                 let focus = lyricsFocusLayout(for: proxy.size.height)
@@ -416,7 +392,6 @@ struct AppleMusicLyricsView: View {
                     precedingFocusLyricID: focusNeighborIDs.preceding,
                     followingFocusLyricID: focusNeighborIDs.following,
                     retainedCascadeLyricIDs: retainedCascadeLyricIDs,
-                    usesPseudoTiming: usesPseudoTiming,
                     romanizationFontSize: romanizationFontSize,
                     reservesAnnotationSpace: reservesAnnotationSpace,
                     currentLineScale: currentLineScale,
@@ -581,7 +556,6 @@ struct AppleMusicLyricsView: View {
             visualHighlightedLyricID: visualHighlightedLyricID,
             movementPhase: movementPhase,
             focusTransition: lyricFocusColorTransition,
-            usesPseudoTiming: context.usesPseudoTiming,
             fontSize: CGFloat(resolvedLyricsFontSize),
             romanizationFontSize: context.romanizationFontSize,
             fontWeight: resolvedLyricsFontWeight,
@@ -694,7 +668,6 @@ struct AppleMusicLyricsView: View {
                     dimAmount: context.row.dimAmount,
                     distanceDimAmount: context.row.distanceDimAmount,
                     currentLineScale: context.row.currentLineScale,
-                    usesPseudoTiming: context.row.usesPseudoTiming,
                     motionProfile: context.row.motionProfile,
                     focusEffectAnimation:
                         context.row.focusEffectAnimation
@@ -1053,7 +1026,6 @@ struct AppleMusicLyricsView: View {
         dimAmount: Double,
         distanceDimAmount: Double,
         currentLineScale: CGFloat,
-        usesPseudoTiming: Bool,
         motionProfile: AppleMusicLyricsMotionProfile?,
         focusEffectAnimation: Animation?
     ) -> some View {
@@ -1100,9 +1072,7 @@ struct AppleMusicLyricsView: View {
                         SynchronizedLyricText(
                             line: line,
                             isPlaybackLine: isPlaybackLine,
-                            isAnimationActive: isActive,
                             playbackFocusProgress: focusColorProgress,
-                            usesPseudoTiming: usesPseudoTiming,
                             fontSize: CGFloat(
                                 resolvedLyricsFontSize
                             ),
@@ -1874,9 +1844,7 @@ struct AppleMusicLyricsView: View {
     }
 
     private var effectiveLyricsAdvanceTime: TimeInterval {
-        settings.effectiveLyricsAdvanceTime(
-            hasSyllableSyncedLyrics: hasSyllableSyncedLyrics
-        ) + player.songLyricOffset
+        settings.effectiveLyricsAdvanceTime + player.songLyricOffset
     }
 
     private func remainingFocusDuration(
@@ -2003,14 +1971,6 @@ struct AppleMusicLyricsView: View {
         let movementFocusLyricID = lyricMovementTransition?.focusID
             ?? visualCascadeFocusLyricID
             ?? scrollPositionID
-        // Apple's manual/forced (kind 1) caller supplies a zero curve input
-        // and resolves to the fixed line-change spring.
-        let timedWordTransitionSourceDuration = isManualSeekTransition
-            ? nil
-            : appleMusicTimedWordTransitionSourceDuration(
-                from: movementFocusLyricID,
-                to: highlightedLyricID
-            )
         let focusPosition = lyricsFocusPosition(for: viewportHeight)
         let viewportAnchorY = viewportHeight * focusPosition
         let isAlreadyAlignedForManualSeek: Bool = {
@@ -2356,8 +2316,6 @@ struct AppleMusicLyricsView: View {
                 positionPlan,
                 to: highlightedLyricID,
                 profile: profile,
-                timedWordTransitionSourceDuration:
-                    timedWordTransitionSourceDuration,
                 isManualSeekTransition: isManualSeekTransition,
                 transition: preparedMovementTransition
             )
@@ -2747,7 +2705,6 @@ struct AppleMusicLyricsView: View {
         ],
         to highlightedLyricID: LyricLine.ID,
         profile: AppleMusicLyricsMotionProfile,
-        timedWordTransitionSourceDuration: TimeInterval?,
         isManualSeekTransition: Bool,
         transition: LyricMovementTransition
     ) async {
@@ -2765,15 +2722,7 @@ struct AppleMusicLyricsView: View {
             ]
             let movementDistance = destinationOffset - initialOffset
             guard movementDistance != 0 else { return }
-            let spring = timedWordTransitionSourceDuration.map(
-                profile.dynamicSpring(sourceDuration:)
-            ) ?? profile.lineChangeSpring
-            // Apple derives the timed-word source from the final selected
-            // line's start minus the previous next-line's authored end. LRC
-            // and missing-duration rows cannot represent that contract, so
-            // they fall back to the observed fixed line-change spring.
-            // No binary evidence supports carrying a presentation velocity
-            // into this descriptor, therefore its initial velocity is zero.
+            let spring = profile.lineChangeSpring
             animations[lyricID] = LyricMovementAnimationConfiguration(
                 delay: line.delay,
                 duration: 0,
@@ -2825,32 +2774,6 @@ struct AppleMusicLyricsView: View {
         guard !Task.isCancelled,
               lyricMovementTransition?.id == transition.id else { return }
         completeCascadeMovement(to: highlightedLyricID)
-    }
-
-    private func appleMusicTimedWordTransitionSourceDuration(
-        from previousLyricID: LyricLine.ID?,
-        to highlightedLyricID: LyricLine.ID
-    ) -> TimeInterval? {
-        guard hasSyllableSyncedLyrics,
-              let previousLyricID,
-              let previousIndex = lyricIndexByID[previousLyricID],
-              let highlightedIndex = lyricIndexByID[highlightedLyricID] else {
-            return nil
-        }
-        let previousLine = lyrics[previousIndex]
-        let highlightedLine = lyrics[highlightedIndex]
-        guard previousLine.timingKind == .precise,
-              highlightedLine.timingKind == .precise,
-              previousLine.isSyllableSynced,
-              highlightedLine.isSyllableSynced,
-              let previousDuration = previousLine.duration,
-              previousDuration.isFinite,
-              previousDuration >= 0 else {
-            return nil
-        }
-        let sourceDuration = highlightedLine.time
-            - (previousLine.time + previousDuration)
-        return sourceDuration.isFinite ? sourceDuration : nil
     }
 
     private func lyricFocusCascadeBounce(
@@ -3374,15 +3297,6 @@ struct AppleMusicLyricsView: View {
         )
         return unfocusedOpacity
             + (1 - unfocusedOpacity) * normalizedFocusProgress
-    }
-
-    nonisolated private static func lyricGlowOverflow(
-        isEnabled: Bool,
-        fontSize: Double,
-        intensity: Double
-    ) -> CGFloat {
-        guard isEnabled else { return 0 }
-        return CGFloat(min(max(fontSize * intensity * 0.75, 16), 32))
     }
 
     private func schedulePlaybackFollowing() {

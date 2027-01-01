@@ -2,6 +2,9 @@ import SwiftUI
 
 struct MusicServicesView: View {
     @Environment(LibraryStore.self) private var library
+    @State private var discovery = MusicServiceDiscovery()
+    @State private var visible = false
+    @Environment(\.scenePhase) private var phase
     @State private var removing: MusicService?
     @State private var message: String?
     private var network: NetworkMusicStore { library.network }
@@ -14,6 +17,35 @@ struct MusicServicesView: View {
                     savedRow(service)
                 }
             }
+            heading("ui.service.nearby")
+            if discovery.results.isEmpty {
+                HStack(spacing: 12) {
+                    if discovery.searching { ProgressView() }
+                    Text(discovery.denied ? "ui.service.local_denied" : (discovery.searching ? "ui.service.searching" : "ui.service.none"))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    if !discovery.searching {
+                        Button("ui.service.retry") { discovery.start() }.foregroundStyle(.tint)
+                    }
+                }.padding(18).serviceCard()
+            }
+            ForEach(discovery.results) { device in
+                NavigationLink {
+                    MusicConnectionView(kind: device.kind, nearby: device)
+                } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: device.kind.icon).font(.title3).foregroundStyle(.tint).frame(width: 30)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(device.name).font(.body.weight(.semibold)).lineLimit(1)
+                            Text(verbatim: "\(device.kind.title)  \(device.url.absoluteString)")
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary)
+                    }.padding(18).serviceCard()
+                }
+                .accessibilityIdentifier("nearby-" + device.kind.rawValue)
+            }
             heading("ui.service.add")
             ForEach(MusicServiceKind.allCases) { kind in
                 NavigationLink {
@@ -23,6 +55,13 @@ struct MusicServicesView: View {
                         .serviceCard()
                 }
             }
+        }
+        .onAppear { visible = true; discovery.start() }
+        .onDisappear { visible = false; discovery.stop() }
+        .onChange(of: phase) { _, next in
+            guard visible else { return }
+            if next == .background { discovery.stop() }
+            else if next == .active { discovery.start() }
         }
         .confirmationDialog("ui.service.confirm_remove", isPresented: Binding(
             get: { removing != nil }, set: { if !$0 { removing = nil } }
@@ -68,7 +107,8 @@ struct MusicServicesView: View {
                     } label: { Label("ui.service.edit", systemImage: "pencil") }
                     Button("ui.service.refresh", systemImage: "arrow.clockwise") {
                         Task {
-                            do { try await network.refresh(service) }
+                            do { try await network.refresh(service, local: library.localMusic) }
+                            catch let limit as ServiceImportLimit { library.reportError(limit) }
                             catch { message = error.localizedDescription }
                         }
                     }
@@ -104,24 +144,25 @@ private struct MusicConnectionView: View {
     @State private var job: Task<Void, Never>?
     @FocusState private var focused: Bool
 
-    init(kind: MusicServiceKind, existing: MusicService? = nil) {
+    init(kind: MusicServiceKind, existing: MusicService? = nil, nearby: NearbyMusicService? = nil) {
         self.kind = kind
         self.existing = existing
         _id = State(initialValue: existing?.id ?? UUID())
-        _name = State(initialValue: existing?.name ?? "")
+        _name = State(initialValue: existing?.name ?? nearby?.name ?? "")
         _username = State(initialValue: existing?.username ?? "")
         _domain = State(initialValue: existing?.domain ?? "")
         _folder = State(initialValue: existing?.folder ?? [])
-        _https = State(initialValue: existing?.url.scheme != "http")
-        _port = State(initialValue: kind == .smb ? existing?.url.port.map { String($0) } ?? "" : "")
-        let url = existing?.url
-        _address = State(initialValue: (kind == .smb ? url?.host : url?.absoluteString) ?? "")
+        let url = existing?.url ?? nearby?.url
+        _https = State(initialValue: url?.scheme != "http")
+        _port = State(initialValue: kind == .smb ? url?.port.map { String($0) } ?? "" : "")
+        let address = kind == .smb ? url?.host.map { "smb://" + $0 } : url?.absoluteString
+        _address = State(initialValue: address ?? kind.addressPrefix)
     }
 
     private var feiniu: Bool { kind == .fnMusic || kind == .fnDrive }
     private var canConnect: Bool {
-        !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        (kind == .smb || kind == .webDAV || !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        (try? MusicService.make(id: id, kind: kind, name: name, address: address, port: port,
+                                https: https, username: username, domain: domain)) != nil
     }
 
     var body: some View {
@@ -139,7 +180,7 @@ private struct MusicConnectionView: View {
                     Label(existing == nil ? "ui.service.connect" : "ui.service.save", systemImage: "checkmark")
                         .font(.body.weight(.semibold)).foregroundStyle(.tint)
                         .frame(maxWidth: .infinity, minHeight: 58).serviceCard()
-                }.disabled(!canConnect)
+                }.disabled(!canConnect).accessibilityIdentifier("service-connect")
             } else {
                 HStack(spacing: 12) {
                     ProgressView()
@@ -162,10 +203,13 @@ private struct MusicConnectionView: View {
             field("ui.service.name") { TextField("ui.service.optional", text: $name) }
             divider
             field(kind == .smb ? "ui.service.host" : "ui.service.address") {
-                TextField(kind == .smb ? "smb://nas.local" : (feiniu ? "ui.service.fn_host" : "https://nas.local"), text: $address)
+                TextField(kind.addressPrefix, text: $address)
+                    .accessibilityIdentifier("service-address")
                     .keyboardType(.URL)
                     .onChange(of: address) { _, value in
                         folder = []
+                        let normalized = kind.normalizedAddress(value)
+                        if value != normalized { address = normalized; return }
                         if value.lowercased().hasPrefix("https://") { https = true }
                         if value.lowercased().hasPrefix("http://") { https = false }
                     }
@@ -266,8 +310,10 @@ private struct MusicConnectionView: View {
             job = Task {
                 defer { job = nil }
                 do {
-                    try await library.network.connect(service, password: secret)
+                    try await library.network.connect(service, password: secret, local: library.localMusic)
                     dismiss()
+                } catch let limit as ServiceImportLimit {
+                    if !Task.isCancelled { library.reportError(limit) }
                 } catch {
                     if !Task.isCancelled { message = error.localizedDescription }
                 }
@@ -285,6 +331,7 @@ private struct MusicFolderPicker: View {
     @State private var folders: [String] = []
     @State private var loading = true
     @State private var failure: String?
+    @State private var attempt = UUID()
 
     init(service: MusicService, password: String, choose: @escaping ([String]) -> Void) {
         self.service = service
@@ -302,7 +349,10 @@ private struct MusicFolderPicker: View {
                     }
                 }
                 if loading { ProgressView().frame(maxWidth: .infinity) }
-                else if let failure { Text(failure).foregroundStyle(.secondary) }
+                else if let failure {
+                    Text(failure).foregroundStyle(.secondary)
+                    Button("ui.service.retry") { changePath(path) }
+                }
                 else if folders.isEmpty { Text("ui.service.no_folders").foregroundStyle(.secondary) }
                 else {
                     ForEach(folders, id: \.self) { folder in
@@ -321,7 +371,7 @@ private struct MusicFolderPicker: View {
                         .disabled(loading || failure != nil || (service.kind == .smb && path.isEmpty))
                 }
             }
-            .task(id: path) {
+            .task(id: attempt) {
                 do {
                     let items = try await MusicShare(service, password: password).entries(path)
                     try Task.checkCancellation()
@@ -341,6 +391,7 @@ private struct MusicFolderPicker: View {
         failure = nil
         folders = []
         path = next
+        attempt = UUID()
     }
 }
 

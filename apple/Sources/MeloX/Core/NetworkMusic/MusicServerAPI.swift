@@ -81,7 +81,7 @@ actor MusicServerAPI {
         return (rows, body["total"] as? Int)
     }
 
-    func catalog() async throws -> [ServiceTrack] {
+    func catalog(limit: ServiceImportLimit? = nil) async throws -> [ServiceTrack] {
         var tracks: [ServiceTrack] = []
         var seen = Set<String>()
         var offset = 0
@@ -136,6 +136,7 @@ actor MusicServerAPI {
                         isDSD: LocalAudioDecoder.dsdExtensions.contains(ext),
                         isLossless: TrackAudioDetails.losslessHint(for: ext))
                 }
+                try limit?.check(tracks.count + 1)
                 tracks.append(track)
             }
             guard seen.count > before else { throw ServiceError.incomplete }

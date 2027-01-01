@@ -123,8 +123,8 @@
 "ui.settings.catalog.player_appearance.subtitle" = "Background, artwork feedback, and keeping the screen awake";
 "ui.settings.catalog.player_appearance.keywords" = "blur|color|saturation|pause|auto-lock";
 "ui.settings.catalog.lyrics.title" = "Lyrics";
-"ui.settings.catalog.lyrics.subtitle" = "Apple Music-style lyrics, instrumental gaps, word timing, and interactions";
-"ui.settings.catalog.lyrics.keywords" = "Apple Music|font|YRC|LRC|intro|interlude|romanization|translation|word timing|glow";
+"ui.settings.catalog.lyrics.subtitle" = "Line sync, translation, romanization, and interludes";
+"ui.settings.catalog.lyrics.keywords" = "Apple Music|font|YRC|LRC|intro|interlude|romanization|translation|line sync";
 "ui.settings.catalog.system_lyrics.title" = "Lock Screen & Control Center";
 "ui.settings.catalog.system_lyrics.subtitle" = "Now Playing information and synchronized lyrics";
 "ui.settings.catalog.system_lyrics.keywords" = "Control Center|system lyrics|notification|banner|Live Activity|title|subtitle|artwork|progress|Lock Screen";
@@ -227,7 +227,7 @@
 "ui.settings.lyrics.title" = "Lyrics";
 "ui.settings.lyrics.section.portrait" = "Portrait Lyrics";
 "ui.settings.lyrics.appearance.title" = "Appearance & Layout";
-"ui.settings.lyrics.content.title" = "Translation & Word-by-Word";
+"ui.settings.lyrics.content.title" = "Translation & Pronunciation";
 "ui.settings.lyrics.interaction.title" = "Interaction & Sync";
 "ui.settings.lyrics.animation.title" = "Animation & Performance";
 "ui.settings.lyrics.interaction.tap_to_seek" = "Tap Lyrics to Seek";
@@ -237,12 +237,11 @@
 "ui.settings.lyrics.interaction.follow_delay" = "Resume Follow Delay";
 "ui.settings.lyrics.interaction.section.browse_seek" = "Browsing & Seeking";
 "ui.settings.lyrics.interaction.advance_time" = "Lyrics Lead Time";
-"ui.settings.lyrics.interaction.advance_word_by_word" = "Also Apply to Word-by-Word Lyrics";
 "ui.settings.lyrics.interaction.section.sync" = "Synchronization";
 "ui.settings.lyrics.interaction.controls_auto_hide" = "Controls Auto-Hide";
 "ui.settings.lyrics.interaction.scroll_hide_threshold" = "Scroll-to-Hide UI Threshold";
 "ui.settings.lyrics.interaction.section.apple_music_interface" = "Apple Music Interface";
-"ui.settings.lyrics.animation.refresh_rate" = "Word Highlight & Timeline Refresh Rate";
+"ui.settings.lyrics.animation.refresh_rate" = "Lyrics Refresh Rate";
 "ui.settings.lyrics.animation.section.performance" = "Performance";
 "ui.settings.lyrics.animation.performance.footer" = "Low Power Mode limits animations to 30 fps.";
 "ui.settings.lyrics.animation.base_cascade_delay" = "Base Cascade Delay";
@@ -264,8 +263,6 @@
 "ui.settings.lyrics.animation.forward_line_delay" = "Forward Per-Line Delay";
 "ui.settings.lyrics.animation.reverse_line_delay" = "Reverse Per-Line Delay";
 "ui.settings.lyrics.animation.line_change_spring" = "Line-Change Spring";
-"ui.settings.lyrics.animation.precise_word_line" = "Precisely Timed Word Line";
-"ui.settings.lyrics.animation.dynamic_line_interval" = "Responds Dynamically to Line Interval";
 "ui.settings.lyrics.animation.section.apple_music_parameters" = "Apple Music 26 Parameters";
 "ui.common.from_top_percent" = "%ld%% from Top";
 "ui.common.character_widths" = "%.1f Character Widths";
@@ -310,26 +307,6 @@
 "ui.settings.lyrics.content.duet_layout" = "Split Duet Lyrics";
 "ui.settings.lyrics.content.section.performer_layout" = "Performer Layout";
 "ui.settings.lyrics.content.duet_layout.footer" = "Left and right alignment requires singer tags in the lyrics.";
-"ui.settings.lyrics.content.official_word_by_word" = "Use Local Word Timing";
-"ui.settings.lyrics.content.pseudo_word_by_word" = "Estimate Missing Word Timing";
-"ui.settings.lyrics.content.section.word_by_word" = "Word-by-Word Lyrics";
-"ui.settings.lyrics.content.highlight_gradient" = "Highlight Gradient";
-"ui.settings.lyrics.content.syllable_lift" = "Syllable Lift";
-"ui.settings.lyrics.content.glow_radius" = "Glow Radius";
-"ui.settings.lyrics.content.long_tone_maximum_emphasis" = "Maximum Long-Tone Emphasis";
-"ui.settings.lyrics.content.yrc_long_tone_threshold" = "YRC Long-Tone Threshold";
-"ui.settings.lyrics.content.section.apple_music_word_by_word" = "Apple Music 26 Word-by-Word";
-"ui.settings.lyrics.content.lift_mode" = "Lift Mode";
-"ui.settings.lyrics.content.highlight_gradient_width" = "Highlight Gradient Width";
-"ui.settings.lyrics.content.gradient_reduction" = "Gradient Reduction";
-"ui.settings.lyrics.content.section.highlight" = "Highlight";
-"ui.settings.lyrics.content.long_tone_detection" = "Long-Tone Detection";
-"ui.settings.lyrics.content.long_tone_threshold" = "Long-Tone Threshold";
-"ui.settings.lyrics.content.long_tone_expansion" = "Long-Tone Expansion";
-"ui.settings.lyrics.content.glow_effect" = "Word-by-Word Glow";
-"ui.settings.lyrics.content.glow_long_tones_only" = "Glow Long Tones Only";
-"ui.settings.lyrics.content.glow_intensity" = "Word Glow Intensity";
-"ui.settings.lyrics.content.section.long_tone_glow" = "Long Tones & Glow";
 "ui.common.unknown_error" = "Unknown error";
 "ui.common.song_count" = "%ld Songs";
 "ui.common.done" = "Done";
@@ -641,7 +618,6 @@
 "ui.service.optional" = "Optional";
 "ui.service.host" = "Host";
 "ui.service.address" = "URL";
-"ui.service.fn_host" = "Host and port";
 "ui.service.port" = "Port";
 "ui.service.protocol" = "Protocol";
 "ui.service.user" = "Username";
@@ -670,6 +646,12 @@
 "ui.metadata.remote_note" = "Only this song on the server will be updated.";
 "ui.metadata.library_note" = "Saved in YuBing until you remove this connection.";
 "ui.service.unsafe_write" = "This server cannot verify file versions. Turn off writing to the server to save in YuBing.";
+"ui.service.nearby" = "Local network";
+"ui.service.local_denied" = "Allow local network access for YuBing in Settings.";
+"ui.service.retry" = "Retry";
+"ui.service.smb_connection" = "Unable to connect to SMB. Check local network access and the share address, then retry.";
+"ui.service.searching" = "Looking for devices…";
+"ui.service.none" = "No devices found. Add a service manually below.";
 "ui.service.recovery" = "Replacement interrupted. Check the original folder for the backup %@.";
 
 "ui.privacy.title" = "Privacy Policy";
@@ -680,9 +662,9 @@
 "ui.privacy.servers.title" = "Your music servers";
 "ui.privacy.servers.body" = "When you connect to SMB, WebDAV, Navidrome or a Feiniu service, YuBing sends authentication and file requests to the server you specify. It may log your IP address, account and requested content. Connection settings stay on the device and passwords are stored in its Keychain. Playback caches audio locally. If you enable write-back, edited tags and artwork are sent to the server. Use trusted services and HTTPS where available.";
 "ui.privacy.wifi.title" = "Local network and Wi-Fi transfer";
-"ui.privacy.wifi.body" = "Your device may request local network access for local servers and Wi-Fi transfer. The upload page receives files over unencrypted HTTP. Anyone on the network who knows the address can upload files. Use a trusted network and close the transfer screen when finished. You can revoke access in system settings.";
+"ui.privacy.wifi.body" = "The Services screen uses Bonjour to find services advertised on your local network. Discovery does not send account names or passwords. Your device may request local network access for discovery, local servers and Wi-Fi transfer. The upload page receives files over unencrypted HTTP. Anyone on the network who knows the address can upload files. Use a trusted network and close the transfer screen when finished. You can revoke access in system settings.";
 "ui.privacy.devices.title" = "Apple Watch and system playback";
-"ui.privacy.devices.body" = "A paired watch can receive the catalog, artwork, playlists, favorites, queue, playback status and lyrics. Favorite changes sync back to the phone. Offline transfers store audio and related details on the watch. The Lock Screen and system playback controls can display track details and artwork. AirPlay sends audio to the device you select.";
+"ui.privacy.devices.body" = "A paired watch can receive the catalog, artwork, playlists, favorites and lyrics. Favorite changes sync back to the phone. Offline transfers store audio and related details on the watch. The Lock Screen and system playback controls can display track details and artwork. AirPlay sends audio to the device you select.";
 "ui.privacy.purchase.title" = "In-app purchases";
 "ui.privacy.purchase.body" = "Apple processes payments and provides transaction records for YuBing Pro purchases and restores. YuBing verifies access on your device. It does not receive your card details or send your library to Apple to verify purchases.";
 "ui.privacy.removal.title" = "Managing and deleting data";
@@ -690,12 +672,12 @@
 "ui.privacy.website.title" = "Website visits";
 "ui.privacy.website.body" = "The website uses no tracking cookies or third-party analytics. To serve and secure the site, the host may log IP addresses, request times, paths and browser details. External sites and TestFlight process data under their own privacy policies.";
 "ui.privacy.contact.title" = "Contact and changes";
-"ui.privacy.contact.body" = "Use the button below to email us with privacy questions. We use your email address and message to respond to your request. QQ and GitHub process data under their own privacy policies. GitHub issues are public, so please omit personal details. Changes will appear on the website and in the app’s About screen.";
+"ui.privacy.contact.body" = "For privacy questions, use Contact Us in the app’s About screen. We use your email address and message to respond to your request. QQ and GitHub process data under their own privacy policies. GitHub issues are public, so please omit personal details. Changes will appear on the website and in the app’s About screen.";
 
 "ui.pro.name" = "YuBing Pro";
 "ui.pro.keywords" = "buy|purchase|restore|unlock|Pro|Free";
 "ui.pro.unlimited" = "Unlimited songs";
-"ui.pro.sources" = "Import files, folders and Wi-Fi transfers";
+"ui.pro.sources" = "Files, folders, Wi-Fi and connected music services";
 "ui.pro.once" = "One purchase, lifetime access";
 "ui.pro.devices" = "For iPhone, iPad, and Apple Watch";
 "ui.pro.active" = "All features unlocked";
@@ -710,4 +692,8 @@
 "ui.pro.failed" = "Couldn’t complete your purchase. Try again later.";
 "ui.pro.missing" = "No purchases to restore for this Apple Account.";
 "ui.pro.restoreFailed" = "Couldn’t restore your purchase. Try again later.";
+"ui.pro.service_limit_title" = "Free song limit exceeded";
+"ui.pro.service_limit" = "Free includes up to %d songs across your device and all music services. You can add %d more. No songs were imported and the connection was not saved.";
+"ui.pro.service_refresh_limit" = "Free includes up to %d songs across your device and all music services. You can add %d more. Your library and connection were left unchanged.";
+"ui.pro.unlock" = "Unlock YuBing Pro";
 "ui.pro.limit" = "Free allows %d songs. Remove songs or unlock YuBing Pro in Settings.";

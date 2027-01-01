@@ -123,8 +123,8 @@
 "ui.settings.catalog.player_appearance.subtitle" = "背景、封面反馈与屏幕常亮";
 "ui.settings.catalog.player_appearance.keywords" = "模糊|色彩|饱和度|暂停|自动锁屏";
 "ui.settings.catalog.lyrics.title" = "歌词";
-"ui.settings.catalog.lyrics.subtitle" = "Apple Music 风格歌词、间奏、逐字时间与交互";
-"ui.settings.catalog.lyrics.keywords" = "Apple Music|字体|YRC|LRC|前奏|间奏|音译|翻译|逐字|辉光";
+"ui.settings.catalog.lyrics.subtitle" = "逐句同步、翻译、罗马音与间奏";
+"ui.settings.catalog.lyrics.keywords" = "Apple Music|字体|YRC|LRC|前奏|间奏|罗马音|翻译|逐句|同步";
 "ui.settings.catalog.system_lyrics.title" = "锁定屏幕与控制中心";
 "ui.settings.catalog.system_lyrics.subtitle" = "播放信息与同步歌词";
 "ui.settings.catalog.system_lyrics.keywords" = "控制中心|系统歌词|通知|横幅|灵动岛|标题|副标题|封面|进度|锁屏";
@@ -227,7 +227,7 @@
 "ui.settings.lyrics.title" = "歌词";
 "ui.settings.lyrics.section.portrait" = "竖屏歌词";
 "ui.settings.lyrics.appearance.title" = "外观与排版";
-"ui.settings.lyrics.content.title" = "翻译与逐字";
+"ui.settings.lyrics.content.title" = "翻译与发音";
 "ui.settings.lyrics.interaction.title" = "交互与同步";
 "ui.settings.lyrics.animation.title" = "动画与性能";
 "ui.settings.lyrics.interaction.tap_to_seek" = "单击歌词跳转";
@@ -237,12 +237,11 @@
 "ui.settings.lyrics.interaction.follow_delay" = "恢复跟随等待";
 "ui.settings.lyrics.interaction.section.browse_seek" = "浏览与跳转";
 "ui.settings.lyrics.interaction.advance_time" = "歌词提前量";
-"ui.settings.lyrics.interaction.advance_word_by_word" = "同时应用于逐字歌词";
 "ui.settings.lyrics.interaction.section.sync" = "同步";
 "ui.settings.lyrics.interaction.controls_auto_hide" = "控制栏自动隐藏";
 "ui.settings.lyrics.interaction.scroll_hide_threshold" = "滚动隐藏 UI 阈值";
 "ui.settings.lyrics.interaction.section.apple_music_interface" = "Apple Music 界面";
-"ui.settings.lyrics.animation.refresh_rate" = "逐字与时间轴刷新率";
+"ui.settings.lyrics.animation.refresh_rate" = "歌词刷新率";
 "ui.settings.lyrics.animation.section.performance" = "性能";
 "ui.settings.lyrics.animation.performance.footer" = "低电量模式下最高 30 帧/秒。";
 "ui.settings.lyrics.animation.base_cascade_delay" = "基础拖尾延迟";
@@ -264,8 +263,6 @@
 "ui.settings.lyrics.animation.forward_line_delay" = "正向逐行延迟";
 "ui.settings.lyrics.animation.reverse_line_delay" = "反向逐行延迟";
 "ui.settings.lyrics.animation.line_change_spring" = "行变更弹簧";
-"ui.settings.lyrics.animation.precise_word_line" = "精确逐字行";
-"ui.settings.lyrics.animation.dynamic_line_interval" = "随行间隔动态响应";
 "ui.settings.lyrics.animation.section.apple_music_parameters" = "Apple Music 26 参数";
 "ui.common.from_top_percent" = "距顶部 %ld%%";
 "ui.common.character_widths" = "%.1f 个字宽";
@@ -310,26 +307,6 @@
 "ui.settings.lyrics.content.duet_layout" = "双人歌词分列显示";
 "ui.settings.lyrics.content.section.performer_layout" = "演唱者布局";
 "ui.settings.lyrics.content.duet_layout.footer" = "仅按歌词中的演唱者标记左右分栏。";
-"ui.settings.lyrics.content.official_word_by_word" = "使用本地逐字歌词";
-"ui.settings.lyrics.content.pseudo_word_by_word" = "缺少逐字时间时模拟高亮";
-"ui.settings.lyrics.content.section.word_by_word" = "逐字歌词";
-"ui.settings.lyrics.content.highlight_gradient" = "高光渐变";
-"ui.settings.lyrics.content.syllable_lift" = "音节抬升";
-"ui.settings.lyrics.content.glow_radius" = "辉光半径";
-"ui.settings.lyrics.content.long_tone_maximum_emphasis" = "长音最大强调";
-"ui.settings.lyrics.content.yrc_long_tone_threshold" = "YRC 长音阈值";
-"ui.settings.lyrics.content.section.apple_music_word_by_word" = "Apple Music 26 逐字";
-"ui.settings.lyrics.content.lift_mode" = "抬升方式";
-"ui.settings.lyrics.content.highlight_gradient_width" = "高光渐变宽度";
-"ui.settings.lyrics.content.gradient_reduction" = "渐变削减程度";
-"ui.settings.lyrics.content.section.highlight" = "高光";
-"ui.settings.lyrics.content.long_tone_detection" = "长音识别方式";
-"ui.settings.lyrics.content.long_tone_threshold" = "长音判定阈值";
-"ui.settings.lyrics.content.long_tone_expansion" = "长音膨胀大小";
-"ui.settings.lyrics.content.glow_effect" = "逐字歌词光效";
-"ui.settings.lyrics.content.glow_long_tones_only" = "仅长音显示辉光";
-"ui.settings.lyrics.content.glow_intensity" = "逐字光效强度";
-"ui.settings.lyrics.content.section.long_tone_glow" = "长音与光效";
 "ui.common.unknown_error" = "未知错误";
 "ui.common.song_count" = "%ld 首歌曲";
 "ui.common.done" = "完成";
@@ -641,7 +618,6 @@
 "ui.service.optional" = "选填";
 "ui.service.host" = "主机";
 "ui.service.address" = "地址";
-"ui.service.fn_host" = "IP 或域名和端口";
 "ui.service.port" = "端口";
 "ui.service.protocol" = "协议版本";
 "ui.service.user" = "用户名";
@@ -670,6 +646,12 @@
 "ui.metadata.remote_note" = "仅修改服务器上的这首歌。";
 "ui.metadata.library_note" = "仅保存在鱼饼中，移除连接后清除。";
 "ui.service.unsafe_write" = "服务器不支持版本校验。请关闭「写回服务器原文件」后保存。";
+"ui.service.nearby" = "局域网设备";
+"ui.service.local_denied" = "请在系统设置中允许鱼饼访问本地网络。";
+"ui.service.retry" = "重试";
+"ui.service.smb_connection" = "无法连接 SMB。请检查本地网络权限和共享地址后重试。";
+"ui.service.searching" = "正在查找设备…";
+"ui.service.none" = "未发现设备，可手动添加";
 "ui.service.recovery" = "替换中断，请检查原目录中的备份 %@。";
 
 "ui.privacy.title" = "隐私政策";
@@ -680,9 +662,9 @@
 "ui.privacy.servers.title" = "你的音乐服务器";
 "ui.privacy.servers.body" = "连接 SMB、WebDAV、Navidrome 或飞牛服务时，鱼饼会向你指定的服务器发送登录验证和文件请求。服务器可能记录 IP 地址、账号和访问内容。连接信息保存在本机，密码存入本机钥匙串。播放时会缓存音频。选择写回后，修改的标签和封面会发送到服务器。请使用可信服务，并在支持时启用 HTTPS。";
 "ui.privacy.wifi.title" = "局域网与 Wi-Fi 传输";
-"ui.privacy.wifi.body" = "连接局域网服务器或开启 Wi-Fi 传输时，系统可能请求本地网络权限。传输页面通过 HTTP 接收文件，不加密，同一网络中知道地址的人也能上传。请只在可信网络使用，传完后关闭传输页。可在系统设置中撤销权限。";
+"ui.privacy.wifi.body" = "打开服务页时，鱼饼通过 Bonjour 查找局域网内主动广播的服务。发现设备时不会发送账号或密码。发现或连接设备、开启 Wi-Fi 传输时，系统可能请求本地网络权限。传输页面通过 HTTP 接收文件，不加密，同一网络中知道地址的人也能上传。请只在可信网络使用，传完后关闭传输页。可在系统设置中撤销权限。";
 "ui.privacy.devices.title" = "Apple Watch 与系统播放";
-"ui.privacy.devices.body" = "配对的手表可接收歌曲目录、封面、歌单、收藏、队列、播放状态和歌词。手表上的收藏变更会同步回手机。选择离线传输时，音频和相关信息会保存在手表上。锁屏和系统播放控件可显示歌曲信息与封面。使用 AirPlay 时，音频会发送到你选择的设备。";
+"ui.privacy.devices.body" = "配对的手表可接收歌曲目录、封面、歌单、收藏和歌词。手表上的收藏变更会同步回手机。选择离线传输时，音频和相关信息会保存在手表上。锁屏和系统播放控件可显示歌曲信息与封面。使用 AirPlay 时，音频会发送到你选择的设备。";
 "ui.privacy.purchase.title" = "App 内购买";
 "ui.privacy.purchase.body" = "购买和恢复鱼饼 Pro 时，Apple 负责处理付款并提供购买凭证。鱼饼在设备上验证购买状态，不接收你的银行卡信息，也不会把曲库发送给 Apple 用于购买验证。";
 "ui.privacy.removal.title" = "管理与删除";
@@ -690,12 +672,12 @@
 "ui.privacy.website.title" = "访问官网";
 "ui.privacy.website.body" = "官网不使用跟踪 Cookie 或第三方统计。为提供网页和保障安全，托管方可能记录 IP 地址、访问时间、请求路径和浏览器信息。访问外部链接或使用 TestFlight 时，相关服务按各自的隐私政策处理数据。";
 "ui.privacy.contact.title" = "联系与更新";
-"ui.privacy.contact.body" = "如有隐私问题，可通过下方按钮发送邮件。我们会使用你的邮箱和来信内容处理并回复问题。QQ 和 GitHub 按各自的隐私政策处理信息。GitHub 上的反馈公开可见，请勿发布私人信息。政策更新后会在官网和应用的「关于」页面公布。";
+"ui.privacy.contact.body" = "如有隐私问题，可通过「关于」页面的「联系我们」发送邮件。我们会使用你的邮箱和来信内容处理并回复问题。QQ 和 GitHub 按各自的隐私政策处理信息。GitHub 上的反馈公开可见，请勿发布私人信息。政策更新后会在官网和应用的「关于」页面公布。";
 
 "ui.pro.name" = "鱼饼 Pro";
 "ui.pro.keywords" = "买断|升级|付费|内购|恢复购买|解锁|Pro|Free";
 "ui.pro.unlimited" = "不限歌曲数量";
-"ui.pro.sources" = "文件、文件夹和 Wi-Fi 导入";
+"ui.pro.sources" = "本地文件、文件夹、Wi-Fi 和音乐服务";
 "ui.pro.once" = "一次购买，永久解锁";
 "ui.pro.devices" = "iPhone、iPad 和 Apple Watch 通用";
 "ui.pro.active" = "已解锁全部功能";
@@ -710,4 +692,8 @@
 "ui.pro.failed" = "购买未完成，请稍后重试。";
 "ui.pro.missing" = "此 Apple 账户暂无可恢复的购买。";
 "ui.pro.restoreFailed" = "恢复购买失败，请稍后再试。";
-"ui.pro.limit" = "Free 版最多导入 %d 首歌曲。移除部分歌曲或在设置中解锁鱼饼 Pro。";
+"ui.pro.service_limit_title" = "超出免费导入上限";
+"ui.pro.service_limit" = "免费版最多可导入 %d 首歌曲（含本地和所有音乐服务），还可添加 %d 首。本次未导入歌曲，也未保存连接。";
+"ui.pro.service_refresh_limit" = "免费版最多可导入 %d 首歌曲（含本地和所有音乐服务），还可添加 %d 首。本次未更新，原有曲库和连接保持不变。";
+"ui.pro.unlock" = "解锁鱼饼 Pro";
+"ui.pro.limit" = "本地和所有音乐服务合计最多可免费导入 %d 首歌曲。移除部分歌曲或在设置中解锁鱼饼 Pro。";

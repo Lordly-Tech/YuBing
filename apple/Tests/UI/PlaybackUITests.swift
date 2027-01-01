@@ -2,6 +2,35 @@ import XCTest
 
 final class PlaybackUITests: XCTestCase {
     @MainActor
+    func testServiceOverLimitStopsAndOffersPro() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-yubing-ui-service",
+                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        XCTAssertTrue(app.buttons["home-shelf-0"].waitForExistence(timeout: 25))
+        app.tabBars.buttons["设置"].tap()
+        for id in ["settings-services", "services-music", "nearby-webDAV", "service-connect"] {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.waitForExistence(timeout: 10), id)
+            button.tap()
+        }
+        let notice = app.alerts["超出免费导入上限"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 10))
+        let detail = notice.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "还可添加 8 首", "本次未导入")).firstMatch
+        XCTAssertTrue(detail.exists)
+        capture(app, name: "Service import limit")
+        notice.buttons["取消"].tap()
+        XCTAssertTrue(app.buttons["service-connect"].wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertFalse(app.staticTexts["正在读取曲库…"].exists)
+        app.buttons["service-connect"].tap()
+        XCTAssertTrue(notice.waitForExistence(timeout: 10))
+        notice.buttons["解锁鱼饼 Pro"].tap()
+        XCTAssertTrue(app.navigationBars["鱼饼 Pro"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "已导入 2 首")).firstMatch.exists)
+    }
+
+    @MainActor
     func testPrivacyPolicyFromAbout() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -26,6 +55,7 @@ final class PlaybackUITests: XCTestCase {
         policy.tap()
         XCTAssertTrue(app.navigationBars["隐私政策"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["曲库与播放记录"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["about-email"].firstMatch.exists)
         app.navigationBars["隐私政策"].buttons.firstMatch.tap()
         XCTAssertTrue(policy.waitForExistence(timeout: 5))
         let copyright = app.staticTexts["© 2027 Lordly Tech · 鱼饼本体版权所有"]

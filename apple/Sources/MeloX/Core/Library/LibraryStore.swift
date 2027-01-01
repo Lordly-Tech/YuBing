@@ -21,12 +21,13 @@ final class LibraryStore {
 
     func refreshSelectedSource() async {
         guard let service = network.selected else { return await refresh() }
-        do { try await network.refresh(service) }
+        do { try await network.refresh(service, local: localMusic) }
         catch { reportError(error) }
     }
 
     private(set) var recentlyAdded: [Song] = []
     private(set) var phase: LoadingPhase = .loading
+    var serviceLimitNotice: ServiceImportLimit?
     private(set) var errorMessage: String?
     private var contents: Contents
     private var folderTracks = Set<Int>()
@@ -284,6 +285,7 @@ final class LibraryStore {
 
     func reportError(_ error: Error) {
         guard (error as NSError).code != NSUserCancelledError, !(error is CancellationError) else { return }
+        if let limit = error as? ServiceImportLimit { serviceLimitNotice = limit; return }
         errorMessage = error.localizedDescription
     }
 

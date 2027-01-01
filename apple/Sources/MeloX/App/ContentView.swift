@@ -11,6 +11,7 @@ struct ContentView: View {
     @Environment(LyricsStore.self) private var lyrics
 
     @State private var selectedTab: AppTab
+    @State private var showingPro = false
     @State private var searchFocusRequest = 0
     @State private var navigationPaths = [AppTab: [MusicRoute]]()
     @State private var playerPresentation: PlayerPresentation?
@@ -85,6 +86,24 @@ struct ContentView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active { player.flushPlaybackSnapshot() }
+            }
+            .alert("ui.pro.service_limit_title", isPresented: Binding(
+                get: { library.serviceLimitNotice != nil },
+                set: { if !$0 { library.serviceLimitNotice = nil } }
+            ), presenting: library.serviceLimitNotice) { _ in
+                Button("ui.pro.unlock") { showingPro = true }
+                Button("ui.common.cancel", role: .cancel) {}
+            } message: { limit in
+                Text(limit.localizedDescription)
+            }
+            .sheet(isPresented: $showingPro) {
+                NavigationStack {
+                    ProView().toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("ui.common.done") { showingPro = false }
+                        }
+                    }
+                }
             }
             .alert("ui.error.playback.title", isPresented: Binding(
                 get: { player.playbackIssue != nil },

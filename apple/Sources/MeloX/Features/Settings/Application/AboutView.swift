@@ -146,10 +146,6 @@ private struct PrivacyPolicyView: View {
                         Text(verbatim: L10n.string("ui.privacy.\(section).body", locale: locale))
                     }
                 }
-                ContactLink()
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: 48)
-                    .background { SettingsCardBackground() }
             }
             .lineSpacing(5)
             .textSelection(.enabled)

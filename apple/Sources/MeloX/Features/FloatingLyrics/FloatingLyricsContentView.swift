@@ -10,7 +10,6 @@ struct FloatingLyricsPresentation: Equatable {
     let fallbackText: String
     let playbackTime: TimeInterval
     let isPlaying: Bool
-    let usesPseudoTiming: Bool
     let showsTranslation: Bool
     let backgroundOpacity: Double
     let fontScale: Double
@@ -169,15 +168,12 @@ struct FloatingLyricsContentView: View {
             SynchronizedLyricText(
                 line: line,
                 isPlaybackLine: true,
-                usesPseudoTiming: presentation.usesPseudoTiming,
                 fontSize: 46 * presentation.fontScale,
                 fontScale: presentation.fontScale,
                 primaryColor: .white,
                 showsTranslation: presentation.showsTranslation,
                 showsRomanization: false,
-                layoutWidth: 648,
-                playbackScaleRange: 1...1.035,
-                playbackScaleStartDelay: 0.08
+                layoutWidth: 648
             )
             .scaleEffect(
                 0.97 + 0.03 * focusEntryProgress,

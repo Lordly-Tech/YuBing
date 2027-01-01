@@ -7,6 +7,30 @@ nonisolated struct ImportLimitReached: LocalizedError {
     var errorDescription: String? { L10n.format("ui.pro.limit", Self.freeLimit) }
 }
 
+// Only the selected service is being replaced. The remaining slots shown in
+// the alert refer to new songs, not the tracks already in the saved catalog.
+nonisolated struct ServiceImportLimit: LocalizedError, Sendable {
+    let capacity: Int
+    let remaining: Int
+    let replacing: Bool
+
+    init(local: Int, counts: [UUID: Int], serviceID: UUID) {
+        let used = local + counts.values.reduce(0, +)
+        remaining = max(0, ImportLimitReached.freeLimit - used)
+        capacity = max(0, ImportLimitReached.freeLimit - used + (counts[serviceID] ?? 0))
+        replacing = counts[serviceID] != nil
+    }
+
+    func check(_ count: Int) throws {
+        if count > capacity { throw self }
+    }
+
+    var errorDescription: String? {
+        L10n.format(replacing ? "ui.pro.service_refresh_limit" : "ui.pro.service_limit",
+                    ImportLimitReached.freeLimit, remaining)
+    }
+}
+
 @MainActor @Observable
 final class ProStore {
     static let shared = ProStore()

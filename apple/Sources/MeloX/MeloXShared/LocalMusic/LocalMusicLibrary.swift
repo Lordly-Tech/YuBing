@@ -58,7 +58,9 @@ nonisolated struct LocalMusicTrack: Codable, Identifiable, Sendable {
 }
 
 actor LocalMusicLibrary {
-    static let shared = LocalMusicLibrary()
+    static let shared = LocalMusicLibrary(serviceCounts: {
+        await NetworkMusicStore.shared.restoredCounts()
+    })
     // Reserve a separate identity range for app-managed files in persisted queues.
     nonisolated static let identifiers = Int.min / 2 ..< Int.min / 4
     nonisolated let root: URL
@@ -67,6 +69,7 @@ actor LocalMusicLibrary {
     private var importIndex: [TrackKey: [Int]]?
     private var audioIdentities: [Int: Data] = [:]
     private var duplicateIDs: [Int: Int] = [:]
+    private let serviceCounts: @Sendable () async -> [UUID: Int]
     private let proAccess: @Sendable () async -> Bool
 
     // An actor can admit another scan while awaiting AVFoundation metadata.
@@ -90,19 +93,42 @@ actor LocalMusicLibrary {
 
     init(root: URL = URL.applicationSupportDirectory.appending(path: "LocalMusic"),
          legacyRoot: URL = URL.documentsDirectory.appending(path: "YuBing Library"),
+         serviceCounts: @escaping @Sendable () async -> [UUID: Int] = { [:] },
          proAccess: @escaping @Sendable () async -> Bool = { await ProStore.shared.hasAccess() }) {
         self.root = root
         self.legacyRoot = legacyRoot
+        self.serviceCounts = serviceCounts
         self.proAccess = proAccess
     }
 
-    // Only called while holding the scan turn. Count visible songs, including
-    // folder references, but never remote catalogs, sidecars or hidden aliases.
-    func checkNewSong() async throws {
-        if await proAccess() { return }
+    private func localCount() throws -> Int {
         if importIndex == nil { _ = try librarySnapshot() }
         let count = importIndex?.values.reduce(0) { $0 + $1.count } ?? 0
-        guard count - duplicateIDs.count < ImportLimitReached.freeLimit else { throw ImportLimitReached() }
+        return max(0, count - duplicateIDs.count)
+    }
+
+    func checkNewSong() async throws {
+        if await proAccess() { return }
+        let remote = await serviceCounts().values.reduce(0, +)
+        guard try localCount() + remote < ImportLimitReached.freeLimit else { throw ImportLimitReached() }
+    }
+
+    func serviceLimit(for id: UUID) async throws -> ServiceImportLimit? {
+        if await proAccess() { return nil }
+        let counts = await serviceCounts()
+        return ServiceImportLimit(local: try localCount(), counts: counts, serviceID: id)
+    }
+
+    // Don't lock local imports while a NAS is being enumerated. Serialize just
+    // the final check and publication with other services and local imports.
+    func commitService(id: UUID, count: Int, save: @MainActor @Sendable () async throws -> Void) async throws {
+        await beginScan()
+        defer { endScan() }
+        try Task.checkCancellation()
+        let limit = try await serviceLimit(for: id)
+        try Task.checkCancellation()
+        try limit?.check(count)
+        try await save()
     }
 
     var folders: LocalMusicFolders {

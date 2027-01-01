@@ -20,9 +20,7 @@ struct NowPlayingLyricSynchronizer: View {
     }
 
     private var synchronizationTrigger: LyricSynchronizationTrigger {
-        let advanceTime = settings.effectiveLyricsAdvanceTime(
-            for: lyrics
-        ) + player.songLyricOffset
+        let advanceTime = settings.effectiveLyricsAdvanceTime + player.songLyricOffset
         return LyricSynchronizationTrigger(
             songID: player.currentSong?.id,
             seekRevision: player.seekRevision,
@@ -37,9 +35,7 @@ struct NowPlayingLyricSynchronizer: View {
     }
 
     private func synchronizeImmediately() {
-        let advanceTime = settings.effectiveLyricsAdvanceTime(
-            for: lyrics
-        ) + player.songLyricOffset
+        let advanceTime = settings.effectiveLyricsAdvanceTime + player.songLyricOffset
         let position = LyricPlaybackTimeline.position(
             at: player.estimatedProgress() + advanceTime,
             in: lyrics
@@ -49,9 +45,7 @@ struct NowPlayingLyricSynchronizer: View {
 
     private func synchronizeAtLyricTransitions() async {
         let synchronizedLyrics = lyrics
-        let advanceTime = settings.effectiveLyricsAdvanceTime(
-            for: synchronizedLyrics
-        ) + player.songLyricOffset
+        let advanceTime = settings.effectiveLyricsAdvanceTime + player.songLyricOffset
 
         while !Task.isCancelled {
             let adjustedProgress = player.estimatedProgress() + advanceTime

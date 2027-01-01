@@ -6,6 +6,17 @@ nonisolated enum MusicServiceKind: String, Codable, CaseIterable, Identifiable, 
     case smb, webDAV, navidrome, fnMusic, fnDrive
     var id: Self { self }
     var isFileServer: Bool { self == .smb || self == .webDAV || self == .fnDrive }
+    var addressPrefix: String { self == .smb ? "smb://" : "https://" }
+
+    func normalizedAddress(_ value: String) -> String {
+        // A pasted URL may follow the editable prefix already in the field.
+        let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let first = value.range(of: "://") else { return value }
+        let rest = String(value[first.upperBound...])
+        let schemes = self == .smb ? ["smb://"] : ["http://", "https://"]
+        return schemes.contains(where: { rest.lowercased().hasPrefix($0) }) ? rest : value
+    }
+
     var title: String {
         switch self {
         case .smb: "SMB"
@@ -37,7 +48,7 @@ nonisolated struct MusicService: Codable, Identifiable, Equatable, Sendable {
 
     static func make(id: UUID, kind: MusicServiceKind, name: String, address: String, port: String,
                      https: Bool, username: String, domain: String) throws -> Self {
-        let address = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        let address = kind.normalizedAddress(address)
         let scheme = kind == .smb ? "smb" : (https ? "https" : "http")
         let input = address.contains("://") ? address : "\(scheme)://\(address)"
         guard var parts = URLComponents(string: input),
@@ -73,10 +84,11 @@ nonisolated struct MusicService: Codable, Identifiable, Equatable, Sendable {
 }
 
 nonisolated enum ServiceError: LocalizedError {
-    case address, authentication, reenter, response, keychain, folder, tooLarge, incomplete, disconnected
+    case smbConnection, address, authentication, reenter, response, keychain, folder, tooLarge, incomplete, disconnected
     case http(Int), unsafeWrite, recovery(String)
     var errorDescription: String? {
         switch self {
+        case .smbConnection: L10n.string("ui.service.smb_connection")
         case .address: L10n.string("ui.service.invalid_address")
         case .authentication: L10n.string("ui.service.invalid_login")
         case .reenter: L10n.string("ui.service.reenter")

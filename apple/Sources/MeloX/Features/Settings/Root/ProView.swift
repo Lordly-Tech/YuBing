@@ -40,7 +40,7 @@ struct ProView: View {
                 .font(.headline).foregroundStyle(.white)
             Spacer(minLength: 46)
             if !store.isPro {
-                let count = library.localSongs.count
+                let count = library.localSongs.count + library.network.totalCount
                 let limit = ImportLimitReached.freeLimit
                 Text(L10n.format("ui.pro.count", count, limit))
                     .font(.footnote.weight(.medium).monospacedDigit())

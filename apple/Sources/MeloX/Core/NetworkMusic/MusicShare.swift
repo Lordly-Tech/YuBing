@@ -12,7 +12,8 @@ nonisolated struct ShareEntry: Sendable {
 // gets a separate connection so browsing cannot switch the active tree.
 final class MusicShare {
     let service: MusicService
-    private let smb: SMB2Manager?
+    private var smb: SMB2Manager?
+    private let makeSMB: (() throws -> SMB2Manager)?
     private var share: String?
     private let http: ServiceHTTP?
 
@@ -20,13 +21,18 @@ final class MusicShare {
         self.service = service
         if service.kind == .smb {
             let credentials = service.username.isEmpty ? nil : URLCredential(user: service.username, password: password, persistence: .none)
-            guard let manager = SMB2Manager(url: service.url, domain: service.domain, credential: credentials) else {
-                throw ServiceError.address
+            let factory = { () throws -> SMB2Manager in
+                guard let manager = SMB2Manager(url: service.url, domain: service.domain, credential: credentials) else {
+                    throw ServiceError.address
+                }
+                manager.timeout = 30
+                return manager
             }
-            manager.timeout = 30
-            smb = manager
+            makeSMB = factory
+            smb = try factory()
             http = nil
         } else {
+            makeSMB = nil
             smb = nil
             http = ServiceHTTP(service, password: password)
         }
@@ -50,19 +56,21 @@ final class MusicShare {
 
     func entries(_ path: [String]) async throws -> [ShareEntry] {
         try Task.checkCancellation()
-        if let smb {
-            if path.isEmpty {
-                let shares = try await smb.listShares()
-                return shares.compactMap { MusicService.validName($0.name) ? ShareEntry(name: $0.name, directory: true) : nil }
-            }
-            let relative = try await connect(smb, path: path)
-            let rows = try await smb.contentsOfDirectory(atPath: relative)
-            return rows.compactMap { row in
-                guard let name = row[.nameKey] as? String, MusicService.validName(name),
-                      row[.isSymbolicLinkKey] as? Bool != true else { return nil }
-                let size = (row[.fileSizeKey] as? NSNumber)?.int64Value ?? 0
-                let date = (row[.contentModificationDateKey] as? Date)?.timeIntervalSince1970 ?? 0
-                return ShareEntry(name: name, directory: row[.isDirectoryKey] as? Bool == true, revision: "\(size):\(date)")
+        #if DEBUG
+        if let simulated = SimulatorMusicFixture.simulatedService, service.url.host == simulated.url.host {
+            return (1...9).map { ShareEntry(name: "Track \($0).flac", directory: false) }
+        }
+        #endif
+        if let makeSMB {
+            // Local network authorization may still be settling on first use.
+            // Retry only initial directory reads, never writes or a bad login.
+            guard share == nil else { return try await smbEntries(path) }
+            return try await Self.firstSMBRead { retry in
+                if retry {
+                    self.smb = try makeSMB()
+                    self.share = nil
+                }
+                return try await self.smbEntries(path)
             }
         }
         guard let http else { throw ServiceError.address }
@@ -77,6 +85,36 @@ final class MusicShare {
         """.utf8)
         let data = try await http.data(request)
         return try WebDAVListing(folder: folder).parse(data)
+    }
+
+    static func firstSMBRead<T>(_ read: (_ retry: Bool) async throws -> T) async throws -> T {
+        for attempt in 0...2 {
+            try Task.checkCancellation()
+            do { return try await read(attempt > 0) }
+            catch let error as POSIXError where [.EPERM, .ENETUNREACH, .EHOSTUNREACH, .ENETDOWN].contains(error.code) {
+                try Task.checkCancellation()
+                guard attempt < 2 else { throw ServiceError.smbConnection }
+                try await Task.sleep(for: .milliseconds(attempt == 0 ? 400 : 1200))
+            }
+        }
+        throw ServiceError.smbConnection
+    }
+
+    private func smbEntries(_ path: [String]) async throws -> [ShareEntry] {
+        guard let smb else { throw ServiceError.disconnected }
+        if path.isEmpty {
+            let shares = try await smb.listShares()
+            return shares.compactMap { MusicService.validName($0.name) ? ShareEntry(name: $0.name, directory: true) : nil }
+        }
+        let relative = try await connect(smb, path: path)
+        let rows = try await smb.contentsOfDirectory(atPath: relative)
+        return rows.compactMap { row in
+            guard let name = row[.nameKey] as? String, MusicService.validName(name),
+                  row[.isSymbolicLinkKey] as? Bool != true else { return nil }
+            let size = (row[.fileSizeKey] as? NSNumber)?.int64Value ?? 0
+            let date = (row[.contentModificationDateKey] as? Date)?.timeIntervalSince1970 ?? 0
+            return ShareEntry(name: name, directory: row[.isDirectoryKey] as? Bool == true, revision: "\(size):\(date)")
+        }
     }
 
     func download(_ key: String, to destination: URL) async throws {
@@ -145,10 +183,11 @@ final class MusicShare {
         return try await current().revision
     }
 
-    func catalog() async throws -> [ServiceTrack] {
+    func catalog(limit: ServiceImportLimit? = nil) async throws -> [ServiceTrack] {
         if service.kind == .smb && service.folder.isEmpty { throw ServiceError.folder }
         var pending = [service.folder]
         var visited = Set<[String]>()
+        var seen = Set<Int>()
         var tracks: [ServiceTrack] = []
         while let path = pending.popLast() {
             guard visited.insert(path).inserted else { continue }
@@ -172,7 +211,9 @@ final class MusicShare {
                     title: title, artist: artist, album: path.count > service.folder.count ? path.last : nil,
                     cover: cover.map { (path + [$0.name]).joined(separator: "/") },
                     sidecar: sidecar.map { (path + [$0.name]).joined(separator: "/") })
+                guard seen.insert(track.id).inserted else { continue }
                 track.fileRevision = item.revision
+                try limit?.check(tracks.count + 1)
                 tracks.append(track)
             }
         }

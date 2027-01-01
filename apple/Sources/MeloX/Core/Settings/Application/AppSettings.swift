@@ -76,18 +76,6 @@ final class AppSettings {
     static let defaultLyricsRomanizationOpacity = 0.9
     static let defaultLyricsTranslationFontScale = 0.65
     static let defaultLyricsTranslationOpacity = 0.9
-    static let defaultLyricsLiftMode: LyricsLiftMode = .character
-    static let defaultLyricsLongSyllableDetectionMode:
-        LyricsLongSyllableDetectionMode = .character
-    static let defaultLyricsGlowLongSyllablesOnly = true
-    static let defaultLyricsLongSyllableDurationThreshold = 0.95
-    static let lyricsLongSyllableDurationThresholdRange = 0.3...1.5
-    static let defaultLyricsLongToneExpansionAmount = 0.05
-    static let lyricsLongToneExpansionAmountRange = 0.0...0.15
-    static let defaultLyricsHighlightGradientWidth = 0.7
-    static let lyricsHighlightGradientWidthRange = 0.4...3.0
-    static let defaultLyricsHighlightGradientReduction = 0.65
-    static let lyricsHighlightGradientReductionRange = 0.0...1.0
     private enum Key {
         static let systemFavoriteCommandEnabled = "systemFavoriteCommandEnabled"
         static let lockScreenFullScreenArtworkEnabled =
@@ -143,24 +131,7 @@ final class AppSettings {
         static let lyricsDimAmount = "lyricsDimAmount"
         static let lyricsTapToSeek = "lyricsTapToSeek"
         static let lyricsLongPressToShare = "lyricsLongPressToShare"
-        static let lyricsWordByWord = "lyricsWordByWord"
-        static let lyricsPseudoWordByWord = "lyricsPseudoWordByWord"
         static let lyricsDuetLayoutEnabled = "lyricsDuetLayoutEnabled"
-        static let lyricsLiftMode = "lyricsLiftMode"
-        static let lyricsHighlightGradientWidth =
-            "lyricsHighlightGradientWidth"
-        static let lyricsHighlightGradientReduction =
-            "lyricsHighlightGradientReduction"
-        static let lyricsGlowEnabled = "lyricsGlowEnabled"
-        static let lyricsLongSyllableDetectionMode =
-            "lyricsLongSyllableDetectionMode"
-        static let lyricsGlowLongSyllablesOnly =
-            "lyricsGlowLongSyllablesOnly"
-        static let lyricsLongSyllableDurationThreshold =
-            "lyricsLongSyllableDurationThreshold"
-        static let lyricsLongToneExpansionAmount =
-            "lyricsLongToneExpansionAmount"
-        static let lyricsGlowIntensity = "lyricsGlowIntensity"
         static let lyricsRomanizationEnabled = "lyricsRomanizationEnabled"
         static let lyricsRomanizationFontScale =
             "lyricsRomanizationFontScale"
@@ -198,8 +169,6 @@ final class AppSettings {
             "lyricsFocusCascadeMinimumBounceDuration"
         static let lyricsFocusColorLeadTime = "lyricsFocusColorLeadTime"
         static let lyricsAdvanceTime = "lyricsAdvanceTime"
-        static let lyricsAdvanceTimeAppliesToWordByWord =
-            "lyricsAdvanceTimeAppliesToWordByWord"
         static let lyricsRefreshRate = "lyricsRefreshRate"
         static let playerScreenAwakeMode = "playerScreenAwakeMode"
         static let legacyLyricsKeepsScreenAwake = "lyricsKeepsScreenAwake"
@@ -538,14 +507,6 @@ final class AppSettings {
         }
     }
 
-    var lyricsWordByWord: Bool {
-        didSet { defaults.set(lyricsWordByWord, forKey: Key.lyricsWordByWord) }
-    }
-
-    var lyricsPseudoWordByWord: Bool {
-        didSet { defaults.set(lyricsPseudoWordByWord, forKey: Key.lyricsPseudoWordByWord) }
-    }
-
     var lyricsDuetLayoutEnabled: Bool {
         didSet {
             defaults.set(
@@ -553,78 +514,6 @@ final class AppSettings {
                 forKey: Key.lyricsDuetLayoutEnabled
             )
         }
-    }
-
-    var lyricsLiftMode: LyricsLiftMode {
-        didSet {
-            defaults.set(
-                lyricsLiftMode.rawValue,
-                forKey: Key.lyricsLiftMode
-            )
-        }
-    }
-
-    var lyricsHighlightGradientWidth: Double {
-        didSet {
-            defaults.set(
-                lyricsHighlightGradientWidth,
-                forKey: Key.lyricsHighlightGradientWidth
-            )
-        }
-    }
-
-    var lyricsHighlightGradientReduction: Double {
-        didSet {
-            defaults.set(
-                lyricsHighlightGradientReduction,
-                forKey: Key.lyricsHighlightGradientReduction
-            )
-        }
-    }
-
-    var lyricsGlowEnabled: Bool {
-        didSet { defaults.set(lyricsGlowEnabled, forKey: Key.lyricsGlowEnabled) }
-    }
-
-    var lyricsLongSyllableDetectionMode:
-        LyricsLongSyllableDetectionMode {
-        didSet {
-            defaults.set(
-                lyricsLongSyllableDetectionMode.rawValue,
-                forKey: Key.lyricsLongSyllableDetectionMode
-            )
-        }
-    }
-
-    var lyricsGlowLongSyllablesOnly: Bool {
-        didSet {
-            defaults.set(
-                lyricsGlowLongSyllablesOnly,
-                forKey: Key.lyricsGlowLongSyllablesOnly
-            )
-        }
-    }
-
-    var lyricsLongSyllableDurationThreshold: Double {
-        didSet {
-            defaults.set(
-                lyricsLongSyllableDurationThreshold,
-                forKey: Key.lyricsLongSyllableDurationThreshold
-            )
-        }
-    }
-
-    var lyricsLongToneExpansionAmount: Double {
-        didSet {
-            defaults.set(
-                lyricsLongToneExpansionAmount,
-                forKey: Key.lyricsLongToneExpansionAmount
-            )
-        }
-    }
-
-    var lyricsGlowIntensity: Double {
-        didSet { defaults.set(lyricsGlowIntensity, forKey: Key.lyricsGlowIntensity) }
     }
 
     var lyricsRomanizationEnabled: Bool {
@@ -851,40 +740,11 @@ final class AppSettings {
         didSet { defaults.set(lyricsAdvanceTime, forKey: Key.lyricsAdvanceTime) }
     }
 
-    var lyricsAdvanceTimeAppliesToWordByWord: Bool {
-        didSet {
-            defaults.set(
-                lyricsAdvanceTimeAppliesToWordByWord,
-                forKey: Key.lyricsAdvanceTimeAppliesToWordByWord
-            )
-        }
-    }
-
     // Current output route only. Keep the listener’s manual offset independent of hardware.
     var airPlayLyricsLatency: TimeInterval = 0
 
-    var wordByWordLyricsAdvanceTime: TimeInterval {
-        (lyricsAdvanceTimeAppliesToWordByWord ? lyricsAdvanceTime : 0) - airPlayLyricsLatency
-    }
-
-    func effectiveLyricsAdvanceTime(
-        hasSyllableSyncedLyrics: Bool
-    ) -> TimeInterval {
-        let usesWordByWordPresentation = hasSyllableSyncedLyrics
-            ? lyricsWordByWord
-            : lyricsPseudoWordByWord
-        return usesWordByWordPresentation
-            ? wordByWordLyricsAdvanceTime
-            : lyricsAdvanceTime - airPlayLyricsLatency
-    }
-
-    func effectiveLyricsAdvanceTime(
-        for lyrics: [LyricLine]
-    ) -> TimeInterval {
-        effectiveLyricsAdvanceTime(
-            hasSyllableSyncedLyrics:
-                lyrics.contains(where: \.isSyllableSynced)
-        )
+    var effectiveLyricsAdvanceTime: TimeInterval {
+        lyricsAdvanceTime - airPlayLyricsLatency
     }
 
     var lyricsRefreshRate: LyricsRefreshRate {
@@ -1116,65 +976,9 @@ final class AppSettings {
         lyricsLongPressToShare = defaults.object(
             forKey: Key.lyricsLongPressToShare
         ) as? Bool ?? true
-        lyricsWordByWord = defaults.object(forKey: Key.lyricsWordByWord) as? Bool ?? true
-        lyricsPseudoWordByWord = defaults.object(forKey: Key.lyricsPseudoWordByWord) as? Bool ?? false
         lyricsDuetLayoutEnabled = defaults.object(
             forKey: Key.lyricsDuetLayoutEnabled
         ) as? Bool ?? true
-        lyricsLiftMode = LyricsLiftMode(
-            rawValue: defaults.string(forKey: Key.lyricsLiftMode) ?? ""
-        ) ?? Self.defaultLyricsLiftMode
-        let storedLyricsHighlightGradientWidth = defaults.object(
-            forKey: Key.lyricsHighlightGradientWidth
-        ) as? Double ?? Self.defaultLyricsHighlightGradientWidth
-        lyricsHighlightGradientWidth = min(
-            max(
-                storedLyricsHighlightGradientWidth,
-                Self.lyricsHighlightGradientWidthRange.lowerBound
-            ),
-            Self.lyricsHighlightGradientWidthRange.upperBound
-        )
-        let storedLyricsHighlightGradientReduction = defaults.object(
-            forKey: Key.lyricsHighlightGradientReduction
-        ) as? Double ?? Self.defaultLyricsHighlightGradientReduction
-        lyricsHighlightGradientReduction = min(
-            max(
-                storedLyricsHighlightGradientReduction,
-                Self.lyricsHighlightGradientReductionRange.lowerBound
-            ),
-            Self.lyricsHighlightGradientReductionRange.upperBound
-        )
-        lyricsGlowEnabled = defaults.object(forKey: Key.lyricsGlowEnabled) as? Bool ?? true
-        lyricsLongSyllableDetectionMode =
-            LyricsLongSyllableDetectionMode(
-                rawValue: defaults.string(
-                    forKey: Key.lyricsLongSyllableDetectionMode
-                ) ?? ""
-            ) ?? Self.defaultLyricsLongSyllableDetectionMode
-        lyricsGlowLongSyllablesOnly = defaults.object(
-            forKey: Key.lyricsGlowLongSyllablesOnly
-        ) as? Bool ?? Self.defaultLyricsGlowLongSyllablesOnly
-        let storedLongSyllableDurationThreshold = defaults.object(
-            forKey: Key.lyricsLongSyllableDurationThreshold
-        ) as? Double ?? Self.defaultLyricsLongSyllableDurationThreshold
-        lyricsLongSyllableDurationThreshold = min(
-            max(
-                storedLongSyllableDurationThreshold,
-                Self.lyricsLongSyllableDurationThresholdRange.lowerBound
-            ),
-            Self.lyricsLongSyllableDurationThresholdRange.upperBound
-        )
-        let storedLyricsLongToneExpansionAmount = defaults.object(
-            forKey: Key.lyricsLongToneExpansionAmount
-        ) as? Double ?? Self.defaultLyricsLongToneExpansionAmount
-        lyricsLongToneExpansionAmount = min(
-            max(
-                storedLyricsLongToneExpansionAmount,
-                Self.lyricsLongToneExpansionAmountRange.lowerBound
-            ),
-            Self.lyricsLongToneExpansionAmountRange.upperBound
-        )
-        lyricsGlowIntensity = defaults.object(forKey: Key.lyricsGlowIntensity) as? Double ?? 1
         lyricsRomanizationEnabled = defaults.object(
             forKey: Key.lyricsRomanizationEnabled
         ) as? Bool ?? true
@@ -1342,10 +1146,6 @@ final class AppSettings {
             Self.lyricsFocusColorLeadTimeRange.upperBound
         )
         lyricsAdvanceTime = defaults.object(forKey: Key.lyricsAdvanceTime) as? Double ?? 0
-        lyricsAdvanceTimeAppliesToWordByWord =
-            defaults.object(
-                forKey: Key.lyricsAdvanceTimeAppliesToWordByWord
-            ) as? Bool ?? false
         lyricsRefreshRate = LyricsRefreshRate(
             rawValue: defaults.object(forKey: Key.lyricsRefreshRate) as? Int ?? 0
         ) ?? .defaultValue
@@ -1462,24 +1262,7 @@ final class AppSettings {
         lyricsDimAmount = Self.defaultLyricsDimAmount
         lyricsTapToSeek = true
         lyricsLongPressToShare = true
-        lyricsWordByWord = true
-        lyricsPseudoWordByWord = false
         lyricsDuetLayoutEnabled = true
-        lyricsLiftMode = Self.defaultLyricsLiftMode
-        lyricsHighlightGradientWidth =
-            Self.defaultLyricsHighlightGradientWidth
-        lyricsHighlightGradientReduction =
-            Self.defaultLyricsHighlightGradientReduction
-        lyricsGlowEnabled = true
-        lyricsLongSyllableDetectionMode =
-            Self.defaultLyricsLongSyllableDetectionMode
-        lyricsGlowLongSyllablesOnly =
-            Self.defaultLyricsGlowLongSyllablesOnly
-        lyricsLongSyllableDurationThreshold =
-            Self.defaultLyricsLongSyllableDurationThreshold
-        lyricsLongToneExpansionAmount =
-            Self.defaultLyricsLongToneExpansionAmount
-        lyricsGlowIntensity = 1
         lyricsRomanizationEnabled = true
         lyricsRomanizationFontScale =
             Self.defaultLyricsRomanizationFontScale
@@ -1514,7 +1297,6 @@ final class AppSettings {
         lyricsFocusSnapThreshold = Self.defaultLyricsFocusSnapThreshold
         lyricsFocusColorLeadTime = Self.defaultLyricsFocusColorLeadTime
         lyricsAdvanceTime = 0
-        lyricsAdvanceTimeAppliesToWordByWord = false
         lyricsRefreshRate = .defaultValue
         playerScreenAwakeMode = .lyrics
         rememberNowPlayingPage = false
