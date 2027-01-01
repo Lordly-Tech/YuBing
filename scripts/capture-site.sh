@@ -1,6 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
-id=$(xcrun simctl create "YuBing $1" "com.apple.CoreSimulator.SimDeviceType.$2" com.apple.CoreSimulator.SimRuntime.iOS-27-2)
+id=""
+if [[ $1 == tablet ]]; then
+    kinds=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys
+models = json.load(sys.stdin)["devicetypes"]
+for category in ["iPad Pro 13", "iPad Pro", "iPad Air", "iPad"]:
+    for item in reversed(models):
+        if item["name"].startswith(category): print(item["identifier"])')
+else
+    kinds=com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro-Max
+fi
+for kind in $kinds; do
+    if id=$(xcrun simctl create "YuBing $1" "$kind" com.apple.CoreSimulator.SimRuntime.iOS-27-2); then
+        echo "Selected $kind"
+        break
+    fi
+done
+[[ -n $id ]]
 trap 'xcrun simctl shutdown "$id" || true; xcrun simctl delete "$id"' EXIT
 xcrun simctl bootstatus "$id" -b > /dev/null
 xcrun simctl status_bar "$id" override --time '9:41' --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true

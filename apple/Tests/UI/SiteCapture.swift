@@ -6,9 +6,9 @@ final class SiteCapture: XCTestCase {
     var tablet: Bool { UIDevice.current.userInterfaceIdiom == .pad }
     func open() {
         continueAfterFailure = false
-        XCUIDevice.shared.orientation = tablet ? .landscapeLeft : .portrait
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
+        XCUIDevice.shared.orientation = tablet ? .landscapeLeft : .portrait
         XCTAssertTrue(app.buttons["home-shelf-0"].waitForExistence(timeout: 50))
     }
     func snap(_ name: String) {
@@ -28,28 +28,18 @@ final class SiteCapture: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 15), id)
         button.tap()
     }
-    func testAlbums() {
-        open()
-        snap("shelf")
-        let shelf = app.buttons["home-shelf-0"]
-        for i in 1...3 {
-            shelf.swipeLeft()
-            snap("shelf-\(i)")
-        }
-        shelf.tap()
-        snap("album")
-    }
     func testLibrary() {
         open()
+        if tablet { snap("shelf") }
         tab("音乐库")
         let tracks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'local-track-'"))
         XCTAssertTrue(tracks.element(boundBy: 5).waitForExistence(timeout: 25))
         snap("library")
         XCTAssertEqual(tracks.count, 6)
-        tap("local-track-Beat It")
+        XCTAssertTrue(app.buttons["local-track-Trouble I'm In"].exists)
+        tap(tablet ? "local-track-Beat It" : "local-track-Trouble I'm In")
         Thread.sleep(forTimeInterval: 2)
-        tab("首页")
-        snap("playing-shelf")
+        if !tablet { tab("首页"); snap("playing-shelf") }
         tap(tablet ? "tablet-mini-lyrics" : "mini-player-open")
         let slider = app.sliders["player-progress"]
         XCTAssertTrue(slider.waitForExistence(timeout: 12))
@@ -57,10 +47,12 @@ final class SiteCapture: XCTestCase {
         snap("player")
         if !tablet { tap("player-page-lyrics") }
         snap("lyrics")
+        if !tablet { XCTAssertTrue(app.buttons["player-lyric-line-1"].waitForExistence(timeout: 10)) }
         tap(tablet ? "tablet-page-queue" : "player-page-queue")
         snap("queue")
     }
     func testStarboy() {
+        if !tablet { return }
         open()
         tab("音乐库")
         tap("local-track-Die For You")
@@ -82,7 +74,7 @@ final class SiteCapture: XCTestCase {
         XCTAssertFalse(app.buttons["问题反馈"].exists)
         XCTAssertFalse(app.buttons["鱼饼 GitHub 仓库"].exists)
         tap("about-privacy")
-        XCTAssertTrue(app.staticTexts["曲库与播放记录"].waitForExistence(timeout: 5))
         snap("privacy")
+        XCTAssertTrue(app.staticTexts["曲库与播放记录"].waitForExistence(timeout: 5))
     }
 }

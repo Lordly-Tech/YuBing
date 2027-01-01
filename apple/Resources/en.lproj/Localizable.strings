@@ -665,7 +665,7 @@
 "ui.service.recovery" = "Replacement interrupted. Check the original folder for the backup %@.";
 
 "ui.privacy.title" = "Privacy Policy";
-"ui.privacy.date" = "Updated January 1, 2027";
+"ui.privacy.date" = "Updated December 13, 2026";
 "ui.privacy.intro" = "YuBing is developed by tiger. Local playback requires no account. YuBing does not upload your library or listening history to the developer, sell personal information, or use advertising trackers or third-party analytics.";
 "ui.privacy.library.title" = "Library and playback";
 "ui.privacy.library.body" = "YuBing reads the files, folders and cover images you select to organize and play your music. Track details, lyrics, artwork, file access permissions, favorites, playlists, playback and transfer history, and preferences are stored on your device. Backups and cloud file syncing depend on your device and file provider settings.";
@@ -676,7 +676,7 @@
 "ui.privacy.devices.title" = "Apple Watch and system playback";
 "ui.privacy.devices.body" = "A paired watch can receive track lists, the queue, playback status and lyrics. Offline transfers store audio and related details on the watch. The Lock Screen and system playback controls can display track details and artwork. AirPlay sends audio to the device you select.";
 "ui.privacy.removal.title" = "Managing and deleting data";
-"ui.privacy.removal.body" = "Removing an imported song deletes the app copy. Removing a scanned song hides the entry. Editing tags or artwork may change the original file. Removing a server clears its password, index, cache and local edits. Remove connections before deleting the app to clear its local data. Manage watch copies, external originals, server logs and system backups separately.";
+"ui.privacy.removal.body" = "Removing an imported song deletes the app copy. Removing a scanned song hides the entry. Editing tags or artwork may change the original file. Transfer Progress & History keeps the last 300 finished tasks. Use Clear History to delete them. Removing a server clears its password, index, cache and local edits. Remove connections before deleting the app to clear its local data. Manage watch copies, external originals, server logs and system backups separately.";
 "ui.privacy.website.title" = "Website visits";
 "ui.privacy.website.body" = "The website uses no tracking cookies or third-party analytics. To serve and secure the site, the host may log IP addresses, request times, paths and browser details. External sites and TestFlight process data under their own privacy policies.";
 "ui.privacy.contact.title" = "Contact and changes";

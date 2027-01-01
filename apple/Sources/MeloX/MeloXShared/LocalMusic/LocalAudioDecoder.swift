@@ -6,11 +6,12 @@ enum LocalAudioDecoder {
         "aac", "aif", "aiff", "aifc", "caf", "flac", "m4a", "m4b",
         "m4r", "mp3", "mp4", "wav", "wave", "alac"
     ]
-    static let additionalExtensions: Set<String> = [
-        "ape", "ogg", "oga", "opus", "wma", "asf", "dsf", "dff",
+    static let oggExtensions: Set<String> = ["ogg", "oga", "opus"]
+    static let additionalExtensions = oggExtensions.union([
+        "ape", "wma", "asf", "dsf", "dff",
         "dsd", "au", "snd", "wv", "wavpack", "tta", "mpc", "mp+",
         "mpp", "tak", "aifc", "mka", "ac3", "eac3", "dts"
-    ]
+    ])
     static let dsdExtensions: Set<String> = ["dsf", "dff", "dsd"]
 
     static func decodeIfNeeded(_ source: URL, into directory: URL) async throws -> URL {
@@ -20,7 +21,7 @@ enum LocalAudioDecoder {
         let values = try source.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
         guard let size = values.fileSize, size > 0 else { throw CocoaError(.fileReadCorruptFile) }
         let modified = values.contentModificationDate?.timeIntervalSince1970 ?? 0
-        let key = "\(source.lastPathComponent)-\(size)-\(modified)"
+        let key = "\(source.lastPathComponent)-\(size)-\(modified)" + (oggExtensions.contains(ext) ? "-tags-v2" : "")
         let name = "decoded-\(key.utf8.reduce(UInt64(14695981039346656037)) { ($0 ^ UInt64($1)) &* 1099511628211 }).flac"
         let output = directory.appending(path: name)
         if FileManager.default.fileExists(atPath: output.path) { return output }

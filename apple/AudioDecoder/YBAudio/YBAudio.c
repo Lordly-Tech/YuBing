@@ -11,7 +11,7 @@
 static void copy_tag(AVDictionary *metadata, const char *key, char *out, int capacity) {
     if (!out || capacity < 1) return;
     out[0] = 0;
-    AVDictionaryEntry *item = av_dict_get(metadata, key, NULL, AV_DICT_MATCH_CASE);
+    AVDictionaryEntry *item = av_dict_get(metadata, key, NULL, 0);
     if (item) snprintf(out, (size_t)capacity, "%s", item->value);
 }
 
@@ -24,6 +24,10 @@ int yb_probe(const char *path, double *duration, char *title, int titleCapacity,
     if (result >= 0) {
         if (duration) *duration = format->duration == AV_NOPTS_VALUE ? 0 :
             (double)format->duration / AV_TIME_BASE;
+        const int audio = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
+        if (audio >= 0) {
+            av_dict_copy(&format->metadata, format->streams[audio]->metadata, AV_DICT_DONT_OVERWRITE);
+        }
         copy_tag(format->metadata, "title", title, titleCapacity);
         copy_tag(format->metadata, "artist", artist, artistCapacity);
         copy_tag(format->metadata, "album", album, albumCapacity);
@@ -209,6 +213,7 @@ static int convert_audio(const char *input, const char *path, int watchAAC) {
     result = avcodec_parameters_from_context(stream->codecpar, encoder);
     if (result < 0) goto done;
     av_dict_copy(&output->metadata, source->metadata, 0);
+    av_dict_copy(&output->metadata, source->streams[streamIndex]->metadata, AV_DICT_DONT_OVERWRITE);
     if (!(output->oformat->flags & AVFMT_NOFILE)) {
         result = avio_open(&output->pb, path, AVIO_FLAG_WRITE);
         if (result < 0) goto done;

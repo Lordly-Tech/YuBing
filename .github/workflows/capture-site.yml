@@ -48,10 +48,10 @@ jobs:
           JS
       - id: phone
         name: Capture iPhone
-        run: bash scripts/capture-site.sh phone iPhone-15-Pro-Max
+        run: bash scripts/capture-site.sh phone
       - name: Capture iPad
         if: always() && steps.phone.outcome != 'skipped'
-        run: bash scripts/capture-site.sh tablet iPad-Pro-13-inch-M4
+        run: bash scripts/capture-site.sh tablet
       - name: Remove staging files
         if: always()
         run: rm -rf "$RUNNER_TEMP/library" "$RUNNER_TEMP/input.bin"

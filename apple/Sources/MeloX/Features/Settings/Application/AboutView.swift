@@ -78,6 +78,7 @@ private struct DeveloperCard: View {
 }
 
 private struct PrivacyPolicyView: View {
+    @Environment(\.locale) private var locale
     private let sections = ["library", "servers", "wifi", "devices", "removal", "website", "contact"]
 
     var body: some View {
@@ -87,10 +88,10 @@ private struct PrivacyPolicyView: View {
                 Text("ui.privacy.intro")
                 ForEach(sections, id: \.self) { section in
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(LocalizedStringKey("ui.privacy.\(section).title"))
+                        Text(verbatim: L10n.string("ui.privacy.\(section).title", locale: locale))
                             .font(.headline)
                             .accessibilityAddTraits(.isHeader)
-                        Text(LocalizedStringKey("ui.privacy.\(section).body"))
+                        Text(verbatim: L10n.string("ui.privacy.\(section).body", locale: locale))
                     }
                 }
             }

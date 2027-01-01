@@ -3,6 +3,7 @@ import Foundation
 import CryptoKit
 import UniformTypeIdentifiers
 import YBAudio
+@preconcurrency import SFBAudioEngine
 
 nonisolated struct LocalMusicTrack: Codable, Identifiable, Sendable {
     let id: Int
@@ -254,22 +255,40 @@ actor LocalMusicLibrary {
     nonisolated static func readMetadata(at url: URL, fallbackTitle: String, id: Int,
                                         location: LocalMusicLocation?, artworkDirectory: URL,
                                         fileExtension: String? = nil) async throws -> LocalMusicTrack {
+        func nonempty(_ text: String?) -> String? {
+            guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+            return text
+        }
+        func cacheArtwork(_ data: Data?) throws -> String? {
+            guard let data, let image = ArtworkThumbnailEncoder.jpegData(from: data, maximumPixelSize: 1024) else { return nil }
+            let hash = SHA256.hash(data: image).prefix(8).map { String(format: "%02x", $0) }.joined()
+            let name = "cover-\(hash).jpg"
+            try FileManager.default.createDirectory(at: artworkDirectory, withIntermediateDirectories: true)
+            try image.write(to: artworkDirectory.appending(path: name), options: .atomic)
+            return name
+        }
+        let extensionName = url.pathExtension.lowercased()
+        // Ogg keeps Vorbis comments and embedded pictures on the audio stream.
+        let ogg = LocalAudioDecoder.oggExtensions.contains(extensionName)
+            ? try? AudioFile(readingPropertiesAndMetadataFrom: url).metadata : nil
         let asset = AVURLAsset(url: url)
         if (try? await asset.loadTracks(withMediaType: .audio).isEmpty) != false {
             guard let decoded = LocalAudioDecoder.metadata(url) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
             return LocalMusicTrack(
-                id: id, title: decoded.title ?? fallbackTitle, artist: decoded.artist,
-                album: decoded.album, durationMS: decoded.duration.isFinite
+                id: id, title: nonempty(ogg?.title) ?? decoded.title ?? fallbackTitle,
+                artist: nonempty(ogg?.artist) ?? decoded.artist,
+                album: nonempty(ogg?.albumTitle) ?? decoded.album, durationMS: decoded.duration.isFinite
                     ? Int(min(max(decoded.duration, 0), 365 * 86_400) * 1_000) : 0,
                 fileExtension: fileExtension ?? url.pathExtension.lowercased(), location: location,
+                albumArtist: nonempty(ogg?.albumArtist), trackNumber: ogg?.trackNumber, discNumber: ogg?.discNumber,
+                artworkName: try cacheArtwork(ogg?.attachedPictures.first?.imageData),
                 addedAt: Date(), audioInfo: LocalAudioDecoder.audioInfo(url)
             )
         }
         let metadata = (try? await asset.load(.commonMetadata)) ?? []
         let extraMetadata = (try? await asset.load(.metadata)) ?? []
-        let extensionName = url.pathExtension.lowercased()
         let flac = extensionName == "flac" ? try? FLACTags.read(from: url, includeArtwork: true) : nil
         func value(for key: AVMetadataKey) async -> String? {
             let item = AVMetadataItem.metadataItems(from: metadata, withKey: key, keySpace: .common).first
@@ -295,26 +314,16 @@ actor LocalMusicLibrary {
         let discNumber = await rawValue(["itsk/disk", "id3/TPOS"])
         let cover = AVMetadataItem.metadataItems(from: metadata, withKey: AVMetadataKey.commonKeyArtwork, keySpace: .common).first
         let assetArtwork = try? await cover?.load(.dataValue)
-        var cachedArtworkName: String?
-        if let artwork = flac?.artwork ?? assetArtwork,
-           let image = ArtworkThumbnailEncoder.jpegData(from: artwork, maximumPixelSize: 1024) {
-            let hash = SHA256.hash(data: image).prefix(8).map { String(format: "%02x", $0) }.joined()
-            let name = "cover-\(hash).jpg"
-            try FileManager.default.createDirectory(at: artworkDirectory, withIntermediateDirectories: true)
-            try image.write(to: artworkDirectory.appending(path: name), options: .atomic)
-            cachedArtworkName = name
-        }
-        func nonempty(_ text: String?) -> String? {
-            guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
-            return text
-        }
+        let cachedArtworkName = try cacheArtwork(flac?.artwork ?? ogg?.attachedPictures.first?.imageData ?? assetArtwork)
         return LocalMusicTrack(
-            id: id, title: nonempty(flac?["TITLE"]) ?? nonempty(title) ?? fallbackTitle,
-            artist: nonempty(flac?["ARTIST"]) ?? nonempty(artist), album: nonempty(flac?["ALBUM"]) ?? nonempty(album),
+            id: id, title: nonempty(flac?["TITLE"]) ?? nonempty(ogg?.title) ?? nonempty(title) ?? fallbackTitle,
+            artist: nonempty(flac?["ARTIST"]) ?? nonempty(ogg?.artist) ?? nonempty(artist),
+            album: nonempty(flac?["ALBUM"]) ?? nonempty(ogg?.albumTitle) ?? nonempty(album),
             durationMS: duration.isFinite ? Int(min(max(duration, 0), 365 * 86_400) * 1_000) : 0,
             fileExtension: fileExtension ?? extensionName, location: location,
-            albumArtist: nonempty(flac?["ALBUMARTIST"]) ?? nonempty(flac?["ALBUM ARTIST"]) ?? nonempty(albumArtist),
-            trackNumber: ordinal(flac?["TRACKNUMBER"] ?? trackNumber), discNumber: ordinal(flac?["DISCNUMBER"] ?? discNumber),
+            albumArtist: nonempty(flac?["ALBUMARTIST"]) ?? nonempty(flac?["ALBUM ARTIST"]) ?? nonempty(ogg?.albumArtist) ?? nonempty(albumArtist),
+            trackNumber: ogg?.trackNumber ?? ordinal(flac?["TRACKNUMBER"] ?? trackNumber),
+            discNumber: ogg?.discNumber ?? ordinal(flac?["DISCNUMBER"] ?? discNumber),
             artworkName: cachedArtworkName, addedAt: Date(),
             audioInfo: LocalAudioDecoder.audioInfo(url)
         )
