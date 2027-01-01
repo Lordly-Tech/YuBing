@@ -3,8 +3,6 @@ import SwiftUI
 struct WatchPlayerAppearanceSettingsView: View {
     @AppStorage(WatchPreferenceKey.shrinksPausedArtwork)
     private var shrinksPausedArtwork = false
-    @AppStorage(WatchPreferenceKey.showsArtist)
-    private var showsArtist = true
     @AppStorage(WatchPreferenceKey.playerBackgroundBlur)
     private var backgroundBlur = 18.0
     @AppStorage(WatchPreferenceKey.playerBackgroundDim)
@@ -43,10 +41,6 @@ struct WatchPlayerAppearanceSettingsView: View {
                     .accessibilityLabel("ui.settings.player_appearance.saturation")
 
                 Toggle("ui.settings.player_appearance.shrink_paused_artwork", isOn: $shrinksPausedArtwork)
-            }
-
-            Section("ui.watch.appearance.information") {
-                Toggle("ui.watch.appearance.show_artist", isOn: $showsArtist)
             }
         }
         .navigationTitle("ui.settings.catalog.player_appearance.title")

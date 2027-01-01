@@ -49,8 +49,6 @@
 "ui.watch.account.import_iphone" = "从 iPhone 导入";
 "ui.watch.appearance.dim_accessibility" = "背景变暗程度";
 "ui.watch.appearance.dim_amount" = "变暗程度";
-"ui.watch.appearance.information" = "信息";
-"ui.watch.appearance.show_artist" = "显示歌手";
 "ui.watch.lyrics.empty.description" = "开始播放歌曲后会在这里显示歌词。";
 "ui.watch.lyrics.empty.title" = "暂无歌词";
 "ui.watch.lyrics.focus_from_top" = "距顶部 %@";
@@ -79,8 +77,14 @@
 "ui.watch.search.clear" = "清除搜索";
 "ui.watch.search.noResults" = "没有找到歌曲";
 "ui.watch.settings.player" = "播放器";
-"ui.watch.settings.reverse_crown_volume" = "反转表冠音量方向";
-"ui.watch.transfer.sent" = "已请求同步";
+"ui.watch.settings.lyrics_always_on" = "歌词页常亮";
+"ui.watch.transfer.title" = "传输进度";
+"ui.watch.transfer.preparing" = "正在准备";
+"ui.watch.transfer.sending" = "正在传输";
+"ui.watch.transfer.saving" = "正在保存";
+"ui.watch.transfer.complete" = "传输完成";
+"ui.watch.transfer.retry" = "重试失败的 %ld 首";
+"ui.watch.transfer.failed" = "传输失败";
 "ui.watch.transfer.waiting" = "等待连接 iPhone";
 "ui.watch.albums" = "专辑";
 "ui.watch.artists" = "艺人";
@@ -115,7 +119,7 @@
 "ui.settings.player_appearance.blur" = "背景模糊";
 "ui.settings.player_appearance.saturation" = "背景色彩";
 "ui.settings.title" = "设置";
-"ui.watch.import.recent" = "iPhone 最近播放 · 最多 30 首";
+"ui.watch.import.recent" = "iPhone最近播放（30首）";
 "ui.watch.import.select" = "全选";
 "ui.watch.import.clear" = "取消全选";
 "ui.watch.import.sync" = "同步 %ld 首";

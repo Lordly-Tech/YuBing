@@ -4,6 +4,8 @@ struct WatchLyricsPage: View {
     @EnvironmentObject private var coordinator: WatchPlaybackCoordinator
     @EnvironmentObject private var lyricsStore: WatchLyricsStore
 
+    @Environment(\.isLuminanceReduced) private var isDimmed
+    @AppStorage(WatchPreferenceKey.lyricsAlwaysOn) private var lyricsAlwaysOn = false
     @AppStorage(WatchPreferenceKey.showsTranslation)
     private var showsTranslation = true
     @AppStorage(WatchPreferenceKey.showsRomanization)
@@ -33,7 +35,7 @@ struct WatchLyricsPage: View {
 
     var body: some View {
         Group {
-            if !isActive {
+            if !isActive || (isDimmed && !lyricsAlwaysOn) {
                 Color.black
             } else if lyricsStore.isLoading {
                 ProgressView("ui.watch.lyrics.loading")
@@ -48,6 +50,23 @@ struct WatchLyricsPage: View {
                             )
                     )
                 )
+            } else if isDimmed {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    let elapsed = coordinator.isPlaying ? max(0, context.date.timeIntervalSinceNow) : 0
+                    let time = coordinator.position(at: context.date) + elapsed + advanceTime
+                    if let line = lyricsStore.lyrics.last(where: { $0.time <= time }) ?? lyricsStore.lyrics.first {
+                        VStack(spacing: 5) {
+                            Text(verbatim: line.text).font(.headline)
+                            if showsTranslation, let translation = line.translation, !translation.isEmpty {
+                                Text(verbatim: translation).font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                        .multilineTextAlignment(.center)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 20)
+                    }
+                }
             } else {
                 activeLyrics
             }

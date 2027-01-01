@@ -7,7 +7,7 @@ enum WatchPreferenceKey {
     static let restoresLastSession = "melox.watch.restoresLastSession"
     static let resumesAfterInterruption = "melox.watch.resumesAfterInterruption"
     static let volume = "melox.watch.volume"
-    static let reverseCrownVolume = "yubing.watch.reverseCrownVolume"
+    static let lyricsAlwaysOn = "yubing.watch.lyricsAlwaysOn"
 
     static let showsTranslation = "melox.watch.showsTranslation"
     static let showsRomanization = "melox.watch.showsRomanization"
@@ -26,7 +26,6 @@ enum WatchPreferenceKey {
         "melox.watch.lyricRomanizationOpacity"
 
     static let shrinksPausedArtwork = "melox.watch.shrinksPausedArtwork"
-    static let showsArtist = "melox.watch.showsArtist"
     static let playerBackgroundBlur = "melox.watch.playerBackgroundBlur"
     static let playerBackgroundDim = "melox.watch.playerBackgroundDim"
     static let playerBackgroundSaturation =
@@ -168,7 +167,7 @@ enum WatchPreferenceDefaults {
                 WatchPreferenceKey.restoresLastSession: true,
                 WatchPreferenceKey.resumesAfterInterruption: true,
                 WatchPreferenceKey.volume: 1.0,
-                WatchPreferenceKey.reverseCrownVolume: false,
+                WatchPreferenceKey.lyricsAlwaysOn: false,
                 WatchPreferenceKey.showsTranslation: true,
                 WatchPreferenceKey.showsRomanization: false,
                 WatchPreferenceKey.lyricAdvanceTime: 0.2,
@@ -183,7 +182,6 @@ enum WatchPreferenceDefaults {
                 WatchPreferenceKey.lyricRomanizationFontScale: 0.65,
                 WatchPreferenceKey.lyricRomanizationOpacity: 0.9,
                 WatchPreferenceKey.shrinksPausedArtwork: false,
-                WatchPreferenceKey.showsArtist: true,
                 WatchPreferenceKey.playerBackgroundBlur: 18.0,
                 WatchPreferenceKey.playerBackgroundDim: 0.62,
                 WatchPreferenceKey.playerBackgroundSaturation: 1.15

@@ -99,13 +99,25 @@ private struct WatchPhoneImportView: View {
     @State private var selected = Set<Int64>()
     @State private var pendingLibrary: [Int64]?
     @State private var refreshFailed = false
+    @State private var showsProgress = false
 
     private var tracks: [WatchRecentTrack] { api.phoneRecent ?? [] }
     private var available: [Int64] { api.missingDownloads(tracks.map(\.id)) }
     private var chosen: [Int64] { available.filter { selected.contains($0) } }
 
+    private func start(_ ids: [Int64]) {
+        guard api.requestDownloads(ids) else { return }
+        selected.removeAll()
+        showsProgress = true
+    }
+
     var body: some View {
         List {
+            if !api.downloads.isEmpty {
+                Button { showsProgress = true } label: {
+                    Label("ui.watch.transfer.title", systemImage: "arrow.down.circle")
+                }
+            }
             Section {
                 if !api.isPhoneReachable {
                     Label("ui.watch.unreachable", systemImage: "iphone.slash")
@@ -139,6 +151,7 @@ private struct WatchPhoneImportView: View {
                 }
             } header: {
                 Text("ui.watch.import.recent").accessibilityIdentifier("watch-import-recent")
+                    .textCase(nil)
             }
             if api.canSync {
                 Section {
@@ -150,10 +163,11 @@ private struct WatchPhoneImportView: View {
             }
         }
         .navigationTitle("ui.watch.account.import_iphone")
+        .navigationDestination(isPresented: $showsProgress) { WatchImportProgressView(api: api) }
         .safeAreaInset(edge: .bottom) {
             if !chosen.isEmpty {
                 Button {
-                    if api.requestDownloads(chosen) { selected.removeAll() }
+                    start(chosen)
                 } label: {
                     Text(L10n.format("ui.watch.import.sync", chosen.count))
                         .frame(maxWidth: .infinity)
@@ -167,7 +181,7 @@ private struct WatchPhoneImportView: View {
                                                  set: { if !$0 { pendingLibrary = nil } }),
                             titleVisibility: .visible, presenting: pendingLibrary) { ids in
             Button("ui.watch.import.library") {
-                if api.requestDownloads(ids) { selected.removeAll() }
+                start(ids)
             }
             Button("ui.watch.import.cancel", role: .cancel) {}
         }
@@ -184,6 +198,7 @@ private struct WatchPhoneImportView: View {
 
     private func trackRow(_ track: WatchRecentTrack) -> some View {
         let downloaded = api.offlineTracks[track.id] != nil
+        let pending = !downloaded && !available.contains(track.id)
         let checked = selected.contains(track.id)
         return Button {
             if !selected.insert(track.id).inserted { selected.remove(track.id) }
@@ -206,14 +221,77 @@ private struct WatchPhoneImportView: View {
                 }
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: downloaded ? "checkmark.icloud" : checked ? "checkmark.circle.fill" : "circle")
+                Image(systemName: downloaded ? "checkmark.icloud" : pending ? "clock" : checked ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(checked && !downloaded ? Color.accentColor : Color.secondary)
                     .accessibilityHidden(true)
             }
         }
-        .disabled(downloaded)
+        .disabled(downloaded || pending)
         .accessibilityValue(downloaded ? Text("ui.watch.import.downloaded") : Text(""))
         .accessibilityAddTraits(checked ? .isSelected : [])
         .accessibilityIdentifier("watch-import-track-\(track.id)")
+    }
+}
+
+private struct WatchImportProgressView: View {
+    @ObservedObject var api: WatchConnectivityStore
+
+    private func title(_ id: Int64) -> String {
+        api.phoneRecent?.first { $0.id == id }?.title
+            ?? api.catalog.tracks.first { $0.id == id }?.title
+            ?? api.offlineTracks[id]?.track.title ?? String(id)
+    }
+
+    private func status(_ phase: WatchTransferUpdate.Phase) -> String {
+        switch phase {
+        case .waiting: return L10n.string(api.isPhoneReachable ? "ui.watch.transfer.preparing" : "ui.watch.transfer.waiting")
+        case .preparing: return L10n.string("ui.watch.transfer.preparing")
+        case .sending: return L10n.string("ui.watch.transfer.sending")
+        case .saving: return L10n.string("ui.watch.transfer.saving")
+        case .installed: return L10n.string("ui.watch.transfer.complete")
+        case .failed: return L10n.string("ui.watch.transfer.failed")
+        }
+    }
+
+    var body: some View {
+        let items = api.downloads.values
+        let done = items.filter { $0.phase == .installed }.count
+        let failed = items.filter { $0.phase == .failed }
+        let progress = items.reduce(0.0) { $0 + $1.fraction } / Double(max(items.count, 1))
+        let active = items.filter { $0.phase != .installed && $0.phase != .failed && $0.phase != .waiting }
+        List {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(verbatim: "\(done) / \(items.count)")
+                    Spacer()
+                    Text(verbatim: "\(Int(progress * 100))%").foregroundStyle(Color.accentColor)
+                }
+                .monospacedDigit()
+                ProgressView(value: progress).progressViewStyle(.linear).tint(Color.accentColor)
+                if active.isEmpty {
+                    Text(status(done == items.count ? .installed : done + failed.count == items.count ? .failed : .waiting))
+                        .font(.footnote)
+                }
+            }
+            .accessibilityIdentifier("watch-transfer-progress")
+            ForEach(active.sorted { $0.id < $1.id }, id: \.id) { item in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: title(item.id)).lineLimit(1)
+                    Text(status(item.phase)).font(.caption2).foregroundStyle(.secondary)
+                    if item.phase == .sending {
+                        ProgressView(value: item.fraction).progressViewStyle(.linear)
+                    }
+                }
+            }
+            if !failed.isEmpty {
+                Button(L10n.format("ui.watch.transfer.retry", failed.count)) {
+                    api.requestDownloads(failed.map(\.id))
+                }
+                ForEach(failed, id: \.id) { item in
+                    Label(title(item.id), systemImage: "exclamationmark.circle").foregroundStyle(.red)
+                }
+            }
+        }
+        .navigationTitle("ui.watch.transfer.title")
     }
 }

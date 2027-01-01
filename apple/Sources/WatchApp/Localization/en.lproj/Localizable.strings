@@ -49,8 +49,6 @@
 "ui.watch.account.import_iphone" = "Import from iPhone";
 "ui.watch.appearance.dim_accessibility" = "Background Dim Amount";
 "ui.watch.appearance.dim_amount" = "Dim Amount";
-"ui.watch.appearance.information" = "Information";
-"ui.watch.appearance.show_artist" = "Show Artist";
 "ui.watch.lyrics.empty.description" = "Lyrics will appear here after you start playing a song.";
 "ui.watch.lyrics.empty.title" = "No Lyrics";
 "ui.watch.lyrics.focus_from_top" = "%@ from Top";
@@ -79,8 +77,14 @@
 "ui.watch.search.clear" = "Clear Search";
 "ui.watch.search.noResults" = "No songs found";
 "ui.watch.settings.player" = "Player";
-"ui.watch.settings.reverse_crown_volume" = "Reverse Crown Volume";
-"ui.watch.transfer.sent" = "Sync requested";
+"ui.watch.settings.lyrics_always_on" = "Always On Lyrics";
+"ui.watch.transfer.title" = "Transfer Progress";
+"ui.watch.transfer.preparing" = "Preparing";
+"ui.watch.transfer.sending" = "Transferring";
+"ui.watch.transfer.saving" = "Saving";
+"ui.watch.transfer.complete" = "Transfer Complete";
+"ui.watch.transfer.retry" = "Retry %ld Failed";
+"ui.watch.transfer.failed" = "Transfer Failed";
 "ui.watch.transfer.waiting" = "Waiting for iPhone";
 "ui.watch.albums" = "Albums";
 "ui.watch.artists" = "Artists";
@@ -115,7 +119,7 @@
 "ui.settings.player_appearance.blur" = "Background Blur";
 "ui.settings.player_appearance.saturation" = "Background Color";
 "ui.settings.title" = "Settings";
-"ui.watch.import.recent" = "Recently played on iPhone · Up to 30";
+"ui.watch.import.recent" = "Recently Played on iPhone (30)";
 "ui.watch.import.select" = "Select All";
 "ui.watch.import.clear" = "Deselect All";
 "ui.watch.import.sync" = "Sync (%ld)";

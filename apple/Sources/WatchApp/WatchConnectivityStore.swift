@@ -11,6 +11,8 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     private var phoneRecentDate: TimeInterval = 0
     @Published var message: String?
     @Published private(set) var offlineTracks: [Int64: WatchOfflineTrack] = [:]
+    @Published private(set) var downloads: [Int64: WatchTransferUpdate] = [:]
+    private var downloadsURL: URL { musicDirectory.appendingPathComponent("downloads.json") }
     @Published private(set) var libraryRevision = 0
     @Published private(set) var lyricRevision = 0
     private static let historyKey = "watch.recentTrackIDs"
@@ -47,6 +49,14 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
             localHistory = ids
         }
         refreshDownloadedTracks()
+        if let data = try? Data(contentsOf: downloadsURL),
+           let saved = try? JSONDecoder().decode([Int64: WatchTransferUpdate].self, from: data) {
+            downloads = saved
+            for id in saved.keys where offlineTracks[id] != nil {
+                downloads[id]?.phase = .installed
+                downloads[id]?.fraction = 1
+            }
+        }
     }
 
     func activate() {
@@ -94,22 +104,50 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     }
 
     func missingDownloads(_ ids: [Int64]?) -> [Int64] {
-        (ids ?? catalog.tracks.map(\.id)).filter { offlineTracks[$0] == nil }
+        (ids ?? catalog.tracks.map(\.id)).filter {
+            offlineTracks[$0] == nil && (downloads[$0] == nil || downloads[$0]?.phase == .failed || downloads[$0]?.phase == .installed)
+        }
+    }
+
+    private func saveDownloads() {
+        try? JSONEncoder().encode(downloads).write(to: downloadsURL, options: .atomic)
+    }
+
+    private func finishDownload(_ id: Int64, success: Bool) {
+        guard var item = downloads[id], item.phase != .installed else { return }
+        item.phase = success ? .installed : .failed
+        item.fraction = success ? 1 : 0
+        downloads[id] = item
+        saveDownloads()
+    }
+
+    nonisolated private func readTransfer(_ payload: [String: Any]) {
+        guard let data = payload[WatchTransferUpdate.key] as? Data,
+              let event = try? JSONDecoder().decode(WatchTransferUpdate.self, from: data) else { return }
+        Task { @MainActor [weak self] in
+            guard let self, var item = downloads[event.id], item.requestID == event.requestID else { return }
+            item.receive(event)
+            downloads[event.id] = item
+            if event.phase == .failed { saveDownloads() }
+        }
     }
 
     @discardableResult
     func requestDownloads(_ ids: [Int64]) -> Bool {
         let missing = missingDownloads(ids)
         guard !missing.isEmpty else { return false }
+        let token = UUID()
+        var next = downloads.filter { $0.value.phase != .installed }
         for start in stride(from: 0, to: missing.count, by: 500) {
             let batch = Array(missing.dropFirst(start).prefix(500))
-            guard sendToPhone(.init(action: .syncOffline, trackIDs: batch)) else {
-                activate()
-                message = L10n.string("ui.watch.openPhone")
-                return false
+            let sent = sendToPhone(.init(action: .syncOffline, trackIDs: batch, requestID: token))
+            if !sent { activate() }
+            for id in batch {
+                next[id] = WatchTransferUpdate(requestID: token, id: id, phase: sent ? .waiting : .failed)
             }
         }
-        message = L10n.string(isPhoneReachable ? "ui.watch.transfer.sent" : "ui.watch.transfer.waiting")
+        downloads = next
+        saveDownloads()
         return true
     }
 
@@ -235,6 +273,7 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
             throw error
         }
         let previous = offlineTracks.updateValue(item, forKey: id)
+        finishDownload(id, success: true)
         rebuildQueue()
         if let previous {
             try? files.removeItem(at: musicDirectory.appendingPathComponent(previous.audioName))
@@ -273,7 +312,23 @@ extension WatchConnectivityStore: WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        readTransfer(message)
         readRecentPayload(message)
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        readTransfer(userInfo)
+    }
+
+    nonisolated func session(_ session: WCSession, didFinish userInfoTransfer: WCSessionUserInfoTransfer, error: Error?) {
+        guard error != nil, let data = userInfoTransfer.userInfo["watchMusicCommand"] as? Data,
+              let command = try? JSONDecoder().decode(WatchMusicCommand.self, from: data),
+              command.action == .syncOffline else { return }
+        Task { @MainActor [weak self] in
+            for id in command.trackIDs where self?.downloads[id]?.requestID == command.requestID {
+                self?.finishDownload(id, success: false)
+            }
+        }
     }
 
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
@@ -292,10 +347,16 @@ extension WatchConnectivityStore: WCSessionDelegate {
             try FileManager.default.moveItem(at: file.fileURL, to: destination)
             Task { @MainActor [weak self] in
                 do { try self?.installIfComplete(id, job: job) }
-                catch { self?.message = L10n.format("ui.watch.saveFailed", error.localizedDescription) }
+                catch {
+                    self?.finishDownload(id, success: false)
+                    self?.message = L10n.format("ui.watch.saveFailed", error.localizedDescription)
+                }
             }
         } catch {
-            Task { @MainActor [weak self] in self?.message = L10n.format("ui.watch.receiveFailed", error.localizedDescription) }
+            Task { @MainActor [weak self] in
+                self?.finishDownload(id, success: false)
+                self?.message = L10n.format("ui.watch.receiveFailed", error.localizedDescription)
+            }
         }
     }
 }

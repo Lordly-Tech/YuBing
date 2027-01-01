@@ -12,6 +12,9 @@ final class PhoneWatchSyncService: NSObject {
     private let player: PlayerStore
     private var jobIDs: [Int: UUID] = [:]
     private var progressByTrack: [Int: [Progress]] = [:]
+    private var watchRequests: [Int: UUID] = [:]
+    private var lastReported: [Int: Int] = [:]
+    private var failedTransfers = Set<Int>()
     private var publishTask: Task<Void, Never>?
     private var offlineSyncTask: Task<Void, Never>?
     private var pendingOfflineTrackIDs: [Int] = []
@@ -208,23 +211,47 @@ final class PhoneWatchSyncService: NSObject {
             case .recent:
                 publishRecent(requested: true)
             case .syncOffline:
-                self.startOfflineTransfer(for: command.trackIDs)
+                self.startOfflineTransfer(for: command.trackIDs, requestID: command.requestID)
             }
             self.publish()
         }
     }
 
+    private func report(_ id: Int, _ phase: WatchTransferUpdate.Phase, fraction: Double = 0) {
+        guard let token = watchRequests[id], WCSession.isSupported(),
+              WCSession.default.activationState == .activated else { return }
+        let session = WCSession.default
+        let update = WatchTransferUpdate(requestID: token, id: Int64(id), phase: phase, fraction: fraction)
+        guard let data = try? JSONEncoder().encode(update) else { return }
+        let payload = [WatchTransferUpdate.key: data]
+        if phase == .failed { session.transferUserInfo(payload) }
+        guard session.isReachable else {
+            lastReported[id] = nil
+            return
+        }
+        if phase == .sending {
+            let percent = Int(fraction * 100)
+            guard lastReported[id] != percent else { return }
+            lastReported[id] = percent
+        }
+        session.sendMessage(payload, replyHandler: nil, errorHandler: nil)
+    }
+
     private func updateTransferProgress() {
         for (id, parts) in progressByTrack {
-            guard let job = jobIDs[id] else { continue }
+            guard let job = jobIDs[id], !failedTransfers.contains(id) else { continue }
             let size = parts.reduce(Int64(0)) { $0 + max($1.totalUnitCount, 0) }
             guard size > 0 else { continue }
             let sent = parts.reduce(Int64(0)) { $0 + max($1.completedUnitCount, 0) }
-            library.transfers.update(job, .sending, fraction: min(1, Double(sent) / Double(size)))
+            let fraction = min(1, Double(sent) / Double(size))
+            library.transfers.update(job, .sending, fraction: fraction)
+            report(id, .sending, fraction: fraction)
         }
     }
 
     private func failPreparation(_ id: Int, _ message: String) {
+        report(id, .failed)
+        watchRequests[id] = nil
         if let job = jobIDs.removeValue(forKey: id) { library.transfers.update(job, .failed, detail: message) }
         scheduledOfflineTrackIDs.remove(id)
     }
@@ -255,7 +282,14 @@ final class PhoneWatchSyncService: NSObject {
         }.value
     }
 
-    private func startOfflineTransfer(for requestedTrackIDs: [Int64]) {
+    private func startOfflineTransfer(for requestedTrackIDs: [Int64], requestID: UUID? = nil) {
+        if let requestID {
+            for rawID in requestedTrackIDs {
+                guard let id = Int(exactly: rawID) else { continue }
+                watchRequests[id] = requestID
+                lastReported[id] = nil
+            }
+        }
         let newTrackIDs = requestedTrackIDs.compactMap { Int(exactly: $0) }.filter {
             scheduledOfflineTrackIDs.insert($0).inserted
         }
@@ -284,6 +318,7 @@ final class PhoneWatchSyncService: NSObject {
                 let id = self.pendingOfflineTrackIDs.removeFirst()
                 guard let job = self.jobIDs[id] else { continue }
                 self.library.transfers.update(job, .preparing)
+                self.report(id, .preparing)
                 var temporaryFiles: [URL] = []
                 do {
                     let source = try await self.library.localMusic.source(for: id)
@@ -318,6 +353,7 @@ final class PhoneWatchSyncService: NSObject {
                     ])
                     self.progressByTrack[id] = [audio.progress, info.progress]
                     self.library.transfers.update(job, .sending)
+                    self.report(id, .sending)
                 } catch {
                     self.failPreparation(id, error.localizedDescription)
                     temporaryFiles.forEach { try? FileManager.default.removeItem(at: $0) }
@@ -386,12 +422,22 @@ extension PhoneWatchSyncService: WCSessionDelegate {
         Task { @MainActor [weak self] in
             guard let self, self.jobIDs[id] == job, let remaining = self.remainingTransfers[id] else { return }
             // A failed part is terminal. A later successful part cannot undo it.
-            if let error { self.library.transfers.update(job, .failed, detail: error.localizedDescription) }
+            if let error {
+                self.failedTransfers.insert(id)
+                self.library.transfers.update(job, .failed, detail: error.localizedDescription)
+            }
             if remaining > 1 {
                 self.remainingTransfers[id] = remaining - 1
                 return
             }
-            self.library.transfers.update(job, .completed)
+            if self.failedTransfers.remove(id) != nil {
+                self.report(id, .failed)
+            } else {
+                self.library.transfers.update(job, .completed)
+                self.report(id, .saving)
+            }
+            self.watchRequests[id] = nil
+            self.lastReported[id] = nil
             self.jobIDs[id] = nil
             self.progressByTrack[id] = nil
             self.remainingTransfers[id] = nil

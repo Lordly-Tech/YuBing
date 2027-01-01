@@ -3,8 +3,8 @@ import SwiftUI
 struct WatchSettingsView: View {
     @AppStorage(AppLanguage.storageKey)
     private var appLanguage: AppLanguage = .system
-    @AppStorage(WatchPreferenceKey.reverseCrownVolume)
-    private var reverseCrownVolume = false
+    @AppStorage(WatchPreferenceKey.lyricsAlwaysOn)
+    private var lyricsAlwaysOn = false
 
     var body: some View {
         List {
@@ -34,8 +34,8 @@ struct WatchSettingsView: View {
                 }
                 .accessibilityIdentifier("watch-settings-appearance")
 
-                Toggle("ui.watch.settings.reverse_crown_volume", isOn: $reverseCrownVolume)
-                    .accessibilityIdentifier("watch-settings-reverse-crown-volume")
+                Toggle("ui.watch.settings.lyrics_always_on", isOn: $lyricsAlwaysOn)
+                    .accessibilityIdentifier("watch-settings-lyrics-always-on")
             }
 
             Section("ui.common.lyrics") {

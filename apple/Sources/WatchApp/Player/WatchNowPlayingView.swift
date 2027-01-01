@@ -6,10 +6,6 @@ struct WatchNowPlayingView: View {
 
     @AppStorage(WatchPreferenceKey.shrinksPausedArtwork)
     private var shrinksPausedArtwork = false
-    @AppStorage(WatchPreferenceKey.showsArtist)
-    private var showsArtist = true
-    @AppStorage(WatchPreferenceKey.reverseCrownVolume)
-    private var reverseCrownVolume = false
     @FocusState private var crownFocused: Bool
     @State private var volumeFeedback: Double?
 
@@ -20,17 +16,12 @@ struct WatchNowPlayingView: View {
     }
 
     // watchOS accounts for the side of the watch the Crown is on.
-    // The same transformation in both directions keeps the stored gain unchanged.
-    private func crownCoordinate(_ value: Double) -> Double {
-        reverseCrownVolume ? 1 - value : value
-    }
-
     private var crownVolume: Binding<Double> {
         Binding(
-            get: { crownCoordinate(coordinator.volume) },
+            get: { coordinator.volume },
             set: { value in
                 guard controlsVolume, value.isFinite else { return }
-                coordinator.setVolume(crownCoordinate(value))
+                coordinator.setVolume(value)
                 volumeFeedback = coordinator.volume
             }
         )
@@ -38,10 +29,7 @@ struct WatchNowPlayingView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let metrics = Metrics(
-                size: proxy.size,
-                showsArtist: showsArtist
-            )
+            let metrics = Metrics(size: proxy.size)
 
             VStack(spacing: 0) {
                 // Keep quality in the gap between the menu and the system clock.
@@ -164,7 +152,7 @@ struct WatchNowPlayingView: View {
                 .accessibilityValue(Text("ui.player.volume") + Text(" ") + Text(coordinator.volume, format: .percent.precision(.fractionLength(0))))
                 .accessibilityIdentifier("watch-title-\(coordinator.song?.id ?? 0)")
 
-            if showsArtist, let artist = coordinator.song?.artistText {
+            if let artist = coordinator.song?.artistText {
                 Text(artist)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -306,16 +294,14 @@ private extension WatchNowPlayingView {
         let metadataToControlsSpacing: CGFloat
         let bottomControlInset: CGFloat
 
-        init(size: CGSize, showsArtist: Bool) {
+        init(size: CGSize) {
             let veryCompact =
                 size.height < 220 || size.width < 185
             let compact =
                 size.height < 270 || size.width < 220
 
             horizontalPadding = veryCompact ? 6 : compact ? 8 : 10
-            titleHeight = showsArtist
-                ? (veryCompact ? 34 : compact ? 37 : 40)
-                : (veryCompact ? 21 : compact ? 23 : 25)
+            titleHeight = veryCompact ? 34 : compact ? 37 : 40
             sideControlSize = veryCompact ? 30 : compact ? 36 : 40
             centerControlSize = veryCompact ? 40 : compact ? 46 : 50
             transportHorizontalInset =

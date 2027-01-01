@@ -146,3 +146,32 @@ nonisolated struct WatchMusicCommand: Codable, Sendable {
     var requestID: UUID? = nil
     var enabled: Bool? = nil
 }
+
+nonisolated struct WatchTransferUpdate: Codable, Sendable {
+    static let key = "watchTransferUpdate"
+    enum Phase: String, Codable, Sendable {
+        case waiting, preparing, sending, saving, failed, installed
+    }
+    let requestID: UUID
+    let id: Int64
+    var phase: Phase = .waiting
+    var fraction: Double = 0
+
+    // File delivery and live messages arrive independently. Only the watch
+    // can confirm a playable file and a committed library entry.
+    mutating func receive(_ update: Self) {
+        guard requestID == update.requestID, id == update.id, phase != .installed,
+              phase != .failed, update.fraction.isFinite else { return }
+        switch update.phase {
+        case .preparing where phase == .waiting: phase = .preparing
+        case .sending where phase != .saving:
+            phase = .sending
+            fraction = max(fraction, min(0.99, update.fraction))
+        case .saving:
+            phase = .saving
+            fraction = 0.99
+        case .failed: phase = .failed
+        default: break
+        }
+    }
+}

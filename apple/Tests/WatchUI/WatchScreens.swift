@@ -180,11 +180,12 @@ extension WatchScreens {
         XCTAssertFalse(find("watch-song-11").exists)
         tapVisible("watch-song-15"); checkPlaying("15")
     }
-    private func startCrownPlayback(volume: String, reversed: Bool = false) {
-        startMenu("watch-library", arguments: [
-            "-melox.watch.volume", volume,
-            "-yubing.watch.reverseCrownVolume", reversed ? "YES" : "NO"
-        ])
+    func testLyricsAlwaysOnSetting() {
+        startMenu("watch-settings")
+        XCTAssertTrue(find("watch-settings-lyrics-always-on").waitForExistence(timeout: 5))
+    }
+    private func startCrownPlayback(volume: String) {
+        startMenu("watch-library", arguments: ["-melox.watch.volume", volume])
         tapVisible("watch-song-15")
         checkPlaying("15")
     }
@@ -217,16 +218,6 @@ extension WatchScreens {
         XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
         XCTAssertEqual(playerVolume(), quieter)
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.2)
-        XCTAssertGreaterThan(playerVolume(), quieter)
-    }
-
-    func testReversedCrownKeepsSavedVolume() {
-        startCrownPlayback(volume: "0.65", reversed: true)
-        XCTAssertEqual(playerVolume(), 65)
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
-        let quieter = playerVolume()
-        XCTAssertLessThan(quieter, 65)
-        XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
         XCTAssertGreaterThan(playerVolume(), quieter)
     }
 
