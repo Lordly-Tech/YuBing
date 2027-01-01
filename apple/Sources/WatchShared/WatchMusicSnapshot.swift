@@ -7,6 +7,9 @@ nonisolated struct WatchMusicTrack: Codable, Equatable, Identifiable, Sendable {
     var album: String? = nil
     var durationMS: Int? = nil
     var trackNumber: Int? = nil
+    var albumID: Int64? = nil
+    var disc: Int? = nil
+    var artists: [String]? = nil
 }
 
 nonisolated struct WatchMusicPlaylist: Codable, Equatable, Identifiable, Sendable {
@@ -46,6 +49,18 @@ nonisolated struct WatchMusicLyric: Codable, Equatable, Identifiable, Sendable {
     var romanization: String? = nil
     var romanizedWords: [WatchMusicWord]? = nil
     var background: WatchMusicVocal? = nil
+    var secondary: Bool? = nil
+}
+
+// The file and the player context can arrive in either order, including after a seek or track change.
+nonisolated struct WatchLyricsDocument: Codable, Equatable, Sendable {
+    let trackID: Int64
+    let token: UUID
+    let lines: [WatchMusicLyric]
+
+    func matches(_ snapshot: WatchMusicSnapshot) -> Bool {
+        trackID == snapshot.currentTrackID && token == snapshot.lyricsToken
+    }
 }
 
 nonisolated struct WatchOfflineTrack: Codable, Equatable, Sendable, Identifiable {
@@ -82,6 +97,8 @@ nonisolated struct WatchMusicSnapshot: Codable, Equatable, Sendable {
     var repeatMode: String? = nil
     var artwork: Data? = nil
     var quality: String? = nil
+
+    var lyricsToken: UUID? = nil
 
     static let empty = WatchMusicSnapshot()
 

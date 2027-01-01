@@ -39,7 +39,7 @@ jobs:
         timeout-minutes: 22
         run: bash scripts/test-ios27.sh launch
       - name: Test unit
-        if: "!cancelled() && steps.build.outcome == 'success' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios27]'))"
+        if: "!cancelled() && steps.build.outcome == 'success' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[watchunit]') || contains(github.event.head_commit.message, '[ios27]'))"
         timeout-minutes: 17
         run: bash scripts/test-ios27.sh unit
       - uses: actions/upload-artifact@v4

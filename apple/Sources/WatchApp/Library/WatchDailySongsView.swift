@@ -25,9 +25,7 @@ struct WatchDailySongsView: View {
                 List {
                     if songs.isEmpty {
                         if api.onWatch {
-                            Button { api.requestDownloads() } label: {
-                                Label("ui.watch.account.import_iphone", systemImage: "arrow.down.circle")
-                            }.disabled(!api.canSync)
+                            WatchDownloadButton(api: api)
                         }
                         Text("ui.watch.library.empty").foregroundStyle(.secondary)
                     } else {

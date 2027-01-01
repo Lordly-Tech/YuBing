@@ -13,16 +13,34 @@ enum WatchCollectionKind {
 
     @MainActor func collections(_ api: WatchConnectivityStore) -> [WatchPlaylist] {
         guard self != .playlists else { return api.userPlaylists() }
-        let groups = Dictionary(grouping: api.songs) { song -> String in
-            if self == .artists { return song.artistText }
-            if let album = song.album?.name, !album.isEmpty { return album }
-            return song.name
+        var lists: [WatchPlaylist] = []
+        if self == .artists {
+            var groups: [String: [WatchSong]] = [:]
+            for song in api.songs {
+                for artist in Set(song.artists.map(\.name)) {
+                    groups[artist, default: []].append(song)
+                }
+            }
+            for (index, name) in groups.keys.sorted().enumerated() {
+                lists.append(WatchPlaylist(id: Int64(index), name: name, tracks: groups[name] ?? []))
+            }
+        } else {
+            let albums = Dictionary(grouping: api.songs) { $0.album?.id ?? $0.id }
+            for (id, tracks) in albums {
+                guard let first = tracks.first else { continue }
+                let name = first.album?.name ?? ""
+                let sorted = tracks.sorted { lhs, rhs in
+                    if (lhs.disc ?? 1) != (rhs.disc ?? 1) { return (lhs.disc ?? 1) < (rhs.disc ?? 1) }
+                    if lhs.trackNumber != rhs.trackNumber { return (lhs.trackNumber ?? .max) < (rhs.trackNumber ?? .max) }
+                    return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+                }
+                lists.append(WatchPlaylist(id: id, name: name.isEmpty ? first.name : name, tracks: sorted))
+            }
         }
-        return groups.compactMap { name, songs -> WatchPlaylist? in
-            guard let first = songs.first else { return nil }
-            let sorted = songs.sorted { ($0.trackNumber ?? .max) < ($1.trackNumber ?? .max) }
-            return WatchPlaylist(id: first.id, name: name, tracks: sorted)
-        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return lists.sorted { a, b in
+            let order = a.name.localizedStandardCompare(b.name)
+            return order == .orderedSame ? a.id < b.id : order == .orderedAscending
+        }
     }
 }
 
@@ -127,9 +145,7 @@ private struct WatchPlaylistDetailView: View {
                     }
                     .disabled(songs.isEmpty)
                     if !api.onWatch, songs.contains(where: { api.offlineTracks[$0.id] == nil }) {
-                        Button { api.requestDownloads(songs.map(\.id)) } label: {
-                            Label("ui.watch.download", systemImage: "arrow.down.circle")
-                        }
+                        WatchDownloadButton(api: api, songs: songs)
                     }
                     ForEach(songs) { song in
                         Button {
@@ -146,7 +162,7 @@ private struct WatchPlaylistDetailView: View {
         .navigationTitle(playlist.name)
         .task(id: api.libraryRevision) {
             let current = kind.collections(api).first { item in
-                kind == .playlists ? item.id == playlist.id : item.name == playlist.name
+                kind == .artists ? item.name == playlist.name : item.id == playlist.id
             }
             phase = .loaded(current?.tracks ?? [])
         }

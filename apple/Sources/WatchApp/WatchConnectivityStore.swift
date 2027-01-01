@@ -11,7 +11,9 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     @Published var message: String?
     @Published private(set) var offlineTracks: [Int64: WatchOfflineTrack] = [:]
     @Published private(set) var libraryRevision = 0
-    private(set) var lyricRevision = 0
+    @Published private(set) var lyricRevision = 0
+    private var remoteLyrics: WatchLyricsDocument?
+    private var pendingLyrics: WatchLyricsDocument?
     private(set) var catalog = WatchCatalog()
     private(set) var localSongs: [WatchSong] = []
     private(set) var phoneQueue: [WatchSong] = []
@@ -62,8 +64,12 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         libraryRevision &+= 1
     }
 
-    func requestDownloads(_ ids: [Int64]? = nil) {
-        let missing = (ids ?? remoteTracks.map(\.id)).filter { offlineTracks[$0] == nil }
+    func missingDownloads(_ ids: [Int64]?) -> [Int64] {
+        (ids ?? remoteTracks.map(\.id)).filter { offlineTracks[$0] == nil }
+    }
+
+    func requestDownloads(_ ids: [Int64]) {
+        let missing = missingDownloads(ids)
         guard !missing.isEmpty else { return }
         for start in stride(from: 0, to: missing.count, by: 500) {
             let batch = Array(missing.dropFirst(start).prefix(500))
@@ -81,11 +87,13 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         }
         let session = WCSession.default
         let payload = ["watchMusicCommand": data]
-        if session.isReachable {
+        if command.action == .favorite {
+            session.transferUserInfo(payload)
+        } else if session.isReachable {
             session.sendMessage(payload, replyHandler: nil) { [weak self] error in
                 Task { @MainActor in self?.message = error.localizedDescription }
             }
-        } else if command.action == .syncOffline || command.action == .favorite {
+        } else if command.action == .syncOffline {
             session.transferUserInfo(payload)
         } else {
             message = "iPhone 未连接"
@@ -126,7 +134,12 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         guard let data = context["watchMusicSnapshot"] as? Data,
               let value = try? JSONDecoder().decode(WatchMusicSnapshot.self, from: data),
               value.updatedAt >= phone.updatedAt else { return }
-        if value.currentTrackID != phone.currentTrackID || value.lyrics != phone.lyrics { lyricRevision &+= 1 }
+        let changedSong = value.currentTrackID != phone.currentTrackID || value.lyricsToken != phone.lyricsToken
+        if changedSong {
+            remoteLyrics = pendingLyrics.flatMap { $0.matches(value) ? $0 : nil }
+            if remoteLyrics != nil { pendingLyrics = nil }
+        }
+        if !onWatch, changedSong || (remoteLyrics == nil && value.lyrics != phone.lyrics) { lyricRevision &+= 1 }
         if value.tracks != phone.tracks { libraryRevision &+= 1 }
         if value.queue != phone.queue || value.currentTrackID != phone.currentTrackID ||
             value.artwork != phone.artwork || value.currentTitle != phone.currentTitle {
@@ -143,6 +156,13 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
             }
         }
         phone = value
+    }
+
+    private func receiveLyrics(_ document: WatchLyricsDocument) {
+        if document.matches(phone) {
+            remoteLyrics = document
+            if !onWatch { lyricRevision &+= 1 }
+        } else { pendingLyrics = document }
     }
 
     private func receiveCatalog(_ data: Data) {
@@ -232,6 +252,12 @@ extension WatchConnectivityStore: WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        if file.metadata?["watchLyrics"] as? Bool == true {
+            guard let data = try? Data(contentsOf: file.fileURL),
+                  let document = try? JSONDecoder().decode(WatchLyricsDocument.self, from: data) else { return }
+            Task { @MainActor [weak self] in self?.receiveLyrics(document) }
+            return
+        }
         if file.metadata?["watchCatalog"] as? Bool == true {
             guard let data = try? Data(contentsOf: file.fileURL) else { return }
             Task { @MainActor [weak self] in self?.receiveCatalog(data) }
@@ -258,10 +284,12 @@ extension WatchConnectivityStore: WCSessionDelegate {
 extension WatchConnectivityStore {
     private func song(_ track: WatchMusicTrack, artwork: URL? = nil) -> WatchSong {
         let url = artwork ?? offlineTracks[track.id].map { musicDirectory.appendingPathComponent($0.artworkName) }
-        var result = WatchSong(id: track.id, name: track.title, artists: [WatchArtist(name: track.artist)],
-                         album: WatchAlbum(id: track.id, name: track.album ?? "", artworkURLString: url?.absoluteString),
+        let artists = (track.artists ?? [track.artist]).map { WatchArtist(name: $0) }
+        var result = WatchSong(id: track.id, name: track.title, artists: artists,
+                         album: WatchAlbum(id: track.albumID ?? track.id, name: track.album ?? "", artworkURLString: url?.absoluteString),
                          durationMS: track.durationMS ?? 0)
         result.trackNumber = track.trackNumber
+        result.disc = track.disc
         return result
     }
 
@@ -312,7 +340,10 @@ extension WatchConnectivityStore {
     }
 
     func lyrics(id: Int64) -> [WatchLyricLine] {
-        let lines = onWatch ? offlineTracks[id]?.lyrics : phone.currentTrackID == id ? phone.lyrics : nil
+        let lines: [WatchMusicLyric]?
+        if onWatch { lines = offlineTracks[id]?.lyrics }
+        else if phone.currentTrackID == id { lines = remoteLyrics?.lines ?? phone.lyrics }
+        else { lines = nil }
         func syllable(_ word: WatchMusicWord) -> WatchLyricSyllable {
             WatchLyricSyllable(text: word.text, startTime: word.start, endTime: word.end)
         }
@@ -325,7 +356,7 @@ extension WatchConnectivityStore {
             return WatchLyricLine(time: line.time, duration: line.duration, text: line.text,
                                   syllables: (line.words ?? []).map(syllable), romanization: line.romanization,
                                   romanizationSyllables: (line.romanizedWords ?? []).map(syllable),
-                                  translation: line.translation, backgroundVocal: background)
+                                  translation: line.translation, backgroundVocal: background, isSecondaryVocal: line.secondary)
         }
     }
 }

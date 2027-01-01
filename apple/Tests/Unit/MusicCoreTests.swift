@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreML
 import CryptoKit
 import Foundation
@@ -5,6 +6,80 @@ import XCTest
 @testable import YuBing
 
 final class MusicCoreTests: XCTestCase {
+    @MainActor
+    func testWatchExportsCalibratedLyricsAndRetainsTranslationAndHarmony() throws {
+        let name = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        let player = PlayerStore(settings: settings, library: LibraryStore(defaults: defaults))
+        let id = -9_007_199_254_740_995
+        settings.setLyricOffsetMS(350, for: id)
+        let word = LyricSyllable(text: "a", startTime: 2, endTime: 5)
+        let vocal = LyricBackgroundVocal(time: 2, duration: 3, text: "a", syllables: [word],
+                                         translation: "和声", position: .beforePrimary)
+        let line = LyricLine(time: 2, duration: 3, text: "啊", syllables: [word], romanization: "a",
+                             romanizationSyllables: [word], translation: "译文", backgroundVocal: vocal)
+        let value = player.watchLyric(line, for: id)
+        XCTAssertEqual(value.time, 1.65, accuracy: 0.00001)
+        XCTAssertEqual(value.duration, 3)
+        XCTAssertEqual(value.translation, "译文")
+        XCTAssertEqual(value.romanization, "a")
+        XCTAssertEqual(value.words, value.romanizedWords)
+        XCTAssertEqual(try XCTUnwrap(value.words?.first?.end), 4.65, accuracy: 0.00001)
+        XCTAssertEqual(value.background?.words, value.words)
+        XCTAssertEqual(value.background?.before, true)
+        XCTAssertEqual(value.background?.time, value.time)
+        XCTAssertEqual(player.watchLyric(LyricLine(time: 0.1, text: "a"), for: id).time, 0)
+        let doc = WatchLyricsDocument(trackID: Int64(id), token: UUID(), lines: [value])
+        let decoded = try JSONDecoder().decode(WatchLyricsDocument.self, from: JSONEncoder().encode(doc))
+        XCTAssertEqual(decoded, doc)
+        var snapshot = WatchMusicSnapshot(currentTrackID: Int64(id), lyricsToken: doc.token)
+        XCTAssertTrue(decoded.matches(snapshot))
+        snapshot.currentTrackID = 2
+        XCTAssertFalse(decoded.matches(snapshot))
+        snapshot.currentTrackID = Int64(id)
+        snapshot.lyricsToken = UUID()
+        XCTAssertFalse(decoded.matches(snapshot))
+    }
+
+    func testWatchCanReopenOlderDownloadsAndProjectRemoteTime() throws {
+        let legacy = Data(#"{"track":{"id":-9007199254740995,"title":"A","artist":"B"},"lyrics":[{"id":"1","time":1.5,"text":"a"}]}"#.utf8)
+        let item = try JSONDecoder().decode(WatchOfflineTrack.self, from: legacy)
+        XCTAssertEqual(item.audioName, "-9007199254740995.m4a")
+        XCTAssertEqual(item.lyrics.first?.time, 1.5)
+        var playing = WatchMusicSnapshot(isPlaying: true, progress: 10, duration: 14, updatedAt: Date())
+        XCTAssertEqual(playing.position(at: playing.updatedAt.addingTimeInterval(2)), 12)
+        XCTAssertEqual(playing.position(at: playing.updatedAt.addingTimeInterval(6)), 14)
+        playing.isPlaying = false
+        XCTAssertEqual(playing.position(at: playing.updatedAt.addingTimeInterval(6)), 10)
+    }
+
+    func testWatchKeepsOriginalPCMAndConvertsUnsupportedContainerToAAC() async throws {
+        let original = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).wav")
+        defer { try? FileManager.default.removeItem(at: original) }
+        do {
+            let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2))
+            let silence = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 44_100))
+            silence.frameLength = 44_100
+            for channel in 0..<2 { silence.floatChannelData?[channel].update(repeating: 0, count: 44_100) }
+            let file = try AVAudioFile(forWriting: original, settings: format.settings)
+            try file.write(from: silence)
+        }
+        let (pcm, quality) = try await PhoneWatchSyncService.prepareAudio(PlaybackSource(url: original, bitrate: nil, format: "wav"))
+        defer { try? FileManager.default.removeItem(at: pcm) }
+        XCTAssertEqual(pcm.pathExtension, "wav")
+        XCTAssertNotEqual(quality, "high")
+        XCTAssertEqual(try Data(contentsOf: pcm), try Data(contentsOf: original))
+        // A decoded cache can itself be lossless even if the user's original container wasn't supported.
+        let (aac, fallbackQuality) = try await PhoneWatchSyncService.prepareAudio(PlaybackSource(url: original, bitrate: nil, format: "ogg"))
+        defer { try? FileManager.default.removeItem(at: aac) }
+        XCTAssertEqual(aac.pathExtension, "m4a")
+        XCTAssertEqual(fallbackQuality, "high")
+        let format = try AVAudioFile(forReading: aac).fileFormat
+        XCTAssertEqual(format.streamDescription.pointee.mFormatID, kAudioFormatMPEG4AAC)
+    }
+
     func testHiResBadgeRequiresLosslessAudioAndKeepsFractionalRates() throws {
         let cdQuality = LocalAudioInfo(
             sampleRate: 44_100,

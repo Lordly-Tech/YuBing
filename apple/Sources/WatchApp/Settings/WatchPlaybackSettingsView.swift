@@ -8,22 +8,24 @@ struct WatchAudioSettingsView: View {
             if let quality = coordinator.effectiveStreamingQuality {
                 LabeledContent("ui.player.playback_quality", value: quality.title)
             }
-            Section("ui.player.volume") {
-                LabeledContent(
-                    "ui.watch.audio.current_volume",
-                    value: coordinator.volume.formatted(
-                        .percent.precision(.fractionLength(0)).locale(L10n.locale)
+            if coordinator.library.onWatch {
+                Section("ui.player.volume") {
+                    LabeledContent(
+                        "ui.watch.audio.current_volume",
+                        value: coordinator.volume.formatted(
+                            .percent.precision(.fractionLength(0)).locale(L10n.locale)
+                        )
                     )
-                )
 
-                Slider(
-                    value: Binding(
-                        get: { coordinator.volume },
-                        set: { coordinator.setVolume($0) }
-                    ),
-                    in: 0...1
-                )
-                .accessibilityLabel("ui.player.volume")
+                    Slider(
+                        value: Binding(
+                            get: { coordinator.volume },
+                            set: { coordinator.setVolume($0) }
+                        ),
+                        in: 0...1
+                    )
+                    .accessibilityLabel("ui.player.volume")
+                }
             }
         }
         .navigationTitle("ui.watch.settings.audio")

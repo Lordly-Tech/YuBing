@@ -27,6 +27,15 @@ final class PhoneWatchSyncService: NSObject {
     private var catalogDirty = true
     private var observingCatalog = false
     private var catalogInFlight: URL?
+    private var lyricsInFlight: URL?
+    private var lyricsKey: LyricsKey?
+    private var lyricsToken: UUID?
+
+    private struct LyricsKey: Equatable {
+        let id: Int?
+        let revision: Int
+        let offset: TimeInterval
+    }
 
     init(library: LibraryStore, player: PlayerStore) {
         self.library = library
@@ -57,7 +66,9 @@ final class PhoneWatchSyncService: NSObject {
 
     private func watchTrack(_ song: Song) -> WatchMusicTrack {
         WatchMusicTrack(id: Int64(song.id), title: song.name, artist: song.artistText,
-                        album: song.album?.name, durationMS: song.durationMS, trackNumber: song.trackNumber)
+                        album: song.album?.name, durationMS: song.durationMS, trackNumber: song.trackNumber,
+                        albumID: Int64(song.shelfAlbumID), disc: song.disc.flatMap(Int.init),
+                        artists: song.artists.count > 1 ? song.artists.map(\.name) : nil)
     }
 
     // A whole library belongs in a file, never in the frequently updated player context.
@@ -119,6 +130,22 @@ final class PhoneWatchSyncService: NSObject {
         }
     }
 
+    private func publishLyrics(_ session: WCSession) {
+        let key = LyricsKey(id: player.currentSong?.id, revision: player.lyricRevision, offset: player.songLyricOffset)
+        guard key != lyricsKey else { return }
+        lyricsToken = nil
+        guard session.isReachable, lyricsInFlight == nil else { return }
+        guard let document = player.watchLyricsDocument else { lyricsKey = key; return }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("YuBing-Lyrics-\(document.token).json")
+        do {
+            try JSONEncoder().encode(document).write(to: url, options: .atomic)
+            lyricsInFlight = url
+            lyricsToken = document.token
+            lyricsKey = key
+            session.transferFile(url, metadata: ["watchLyrics": true])
+        } catch { try? FileManager.default.removeItem(at: url) }
+    }
+
     private func makeSnapshot() -> WatchMusicSnapshot {
         let tracks = library.songs.prefix(100).map(watchTrack)
         let start = max(0, min(player.currentIndex - 10, player.queue.count - 50))
@@ -136,7 +163,7 @@ final class PhoneWatchSyncService: NSObject {
             duration: max(0, player.duration),
             updatedAt: Date(),
             isShuffled: player.isShuffled, repeatMode: player.repeatMode.rawValue,
-            artwork: artwork, quality: quality
+            artwork: artwork, quality: quality, lyricsToken: lyricsToken
         )
     }
 
@@ -147,6 +174,7 @@ final class PhoneWatchSyncService: NSObject {
               session.isPaired,
               session.isWatchAppInstalled else { return }
         publishCatalog(session)
+        publishLyrics(session)
         prepareArtwork()
         let snapshot = makeSnapshot()
         if !force, let previous = lastSnapshot,
@@ -154,7 +182,7 @@ final class PhoneWatchSyncService: NSObject {
            previous.repeatMode == snapshot.repeatMode, previous.isShuffled == snapshot.isShuffled,
            previous.tracks == snapshot.tracks,
            previous.queue == snapshot.queue,
-           previous.lyrics == snapshot.lyrics,
+           previous.lyricsToken == snapshot.lyricsToken, previous.lyrics == snapshot.lyrics,
            previous.currentTrackID == snapshot.currentTrackID,
            previous.currentTitle == snapshot.currentTitle,
            previous.currentArtist == snapshot.currentArtist,
@@ -168,6 +196,9 @@ final class PhoneWatchSyncService: NSObject {
             var data = try JSONEncoder().encode(context)
             // Retain the playback clock and active line when metadata or syllables are unusually large.
             if data.count > 60_000 { context.tracks = []; data = try JSONEncoder().encode(context) }
+            if data.count > 60_000 { context.queue = context.queue.map {
+                WatchMusicTrack(id: $0.id, title: $0.title, artist: $0.artist, durationMS: $0.durationMS)
+            }; data = try JSONEncoder().encode(context) }
             if data.count > 60_000 { context.artwork = nil; data = try JSONEncoder().encode(context) }
             if data.count > 60_000 { context.queue = []; data = try JSONEncoder().encode(context) }
             if data.count > 60_000 {
@@ -175,6 +206,7 @@ final class PhoneWatchSyncService: NSObject {
                                                                       translation: $0.translation, duration: $0.duration) }
                 data = try JSONEncoder().encode(context)
             }
+            if data.count > 60_000 { context.lyrics = []; data = try JSONEncoder().encode(context) }
             try session.updateApplicationContext(["watchMusicSnapshot": data])
             lastSnapshot = snapshot
         } catch {
@@ -207,6 +239,7 @@ final class PhoneWatchSyncService: NSObject {
                 library.setSongLiked(song, isLiked: enabled)
                 catalogDirty = true
             case .catalog:
+                if lyricsInFlight == nil { lyricsKey = nil }
                 if catalogInFlight == nil { lastCatalog = nil; catalogDirty = true }
             case .playFromQueue:
                 guard let id = command.trackID,
@@ -379,6 +412,16 @@ extension PhoneWatchSyncService: WCSessionDelegate {
         didFinish fileTransfer: WCSessionFileTransfer,
         error: Error?
     ) {
+        if fileTransfer.file.metadata?["watchLyrics"] as? Bool == true {
+            let url = fileTransfer.file.fileURL
+            try? FileManager.default.removeItem(at: url)
+            Task { @MainActor [weak self] in
+                guard let self, lyricsInFlight == url else { return }
+                lyricsInFlight = nil
+                if error != nil { lyricsKey = nil; lyricsToken = nil }
+            }
+            return
+        }
         if fileTransfer.file.metadata?["watchCatalog"] as? Bool == true {
             let url = fileTransfer.file.fileURL
             try? FileManager.default.removeItem(at: url)

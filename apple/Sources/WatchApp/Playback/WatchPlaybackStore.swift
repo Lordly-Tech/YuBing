@@ -356,7 +356,7 @@ final class WatchPlaybackStore: ObservableObject {
             forName: AVAudioSession.interruptionNotification,
             object: AVAudioSession.sharedInstance(),
             queue: .main
-        ) { notification in
+        ) { [weak self] notification in
             let rawType = notification.userInfo?[
                 AVAudioSessionInterruptionTypeKey
             ] as? UInt

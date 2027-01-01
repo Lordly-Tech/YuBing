@@ -91,15 +91,7 @@ struct WatchMenuView: View {
                     Label("ui.watch.settings.title", systemImage: "gearshape")
                 }
 
-                Button {
-                    connectivity.requestDownloads()
-                } label: {
-                    Label(
-                        "ui.watch.account.import_iphone",
-                        systemImage: "arrow.triangle.2.circlepath"
-                    )
-                }
-                .disabled(!connectivity.canSync)
+                WatchDownloadButton(api: api)
             }
         }
         .navigationTitle("鱼饼")
@@ -110,6 +102,31 @@ struct WatchMenuView: View {
         case .off: L10n.format("ui.watch.repeat.menu", L10n.string("ui.common.off"))
         case .all: L10n.format("ui.watch.repeat.menu", L10n.string("ui.watch.repeat.list"))
         case .one: L10n.format("ui.watch.repeat.menu", L10n.string("ui.watch.repeat.song"))
+        }
+    }
+}
+
+
+struct WatchDownloadButton: View {
+    @ObservedObject var api: WatchConnectivityStore
+    var songs: [WatchSong]? = nil
+    @State private var pending: [Int64] = []
+
+    var body: some View {
+        Button {
+            let ids = api.missingDownloads(songs?.map(\.id))
+            if ids.count == 1 { api.requestDownloads(ids) }
+            else { pending = ids }
+        } label: {
+            Label(songs == nil ? "ui.watch.account.import_iphone" : "ui.watch.download", systemImage: "arrow.down.circle")
+        }
+        .disabled(songs == nil && !api.canSync)
+        .confirmationDialog(
+            L10n.format("ui.common.song_count", pending.count),
+            isPresented: Binding(get: { !pending.isEmpty }, set: { if !$0 { pending = [] } }),
+            titleVisibility: .visible, presenting: pending
+        ) { ids in
+            Button("ui.watch.download") { api.requestDownloads(ids) }
         }
     }
 }
