@@ -28,19 +28,7 @@ struct WatchLyricsView: View {
                 max(CGFloat(preferences.focusPosition), 0.12),
                 0.5
             )
-            let focusAnchorY = min(
-                geometry.size.height * focusPosition
-                    + toolbarFocusClearance,
-                geometry.size.height * 0.68
-            )
-            let scrollFocusPosition = min(
-                max(
-                    focusAnchorY
-                        / max(geometry.size.height, 1),
-                    0.12
-                ),
-                0.68
-            )
+            let focusAnchorY = geometry.size.height * focusPosition
             // Lay out the largest state once. Focusing a line never changes its
             // breaks or scales text beyond the scroll view's content margins.
             let lineScale = CGFloat(min(max(preferences.currentLineScale, 1), 1.15))
@@ -57,7 +45,7 @@ struct WatchLyricsView: View {
                 : min(max(preferences.dimAmount, 0), 1)
             let scrollAnchor = UnitPoint(
                 x: 0.5,
-                y: scrollFocusPosition
+                y: focusPosition
             )
             let highlightedIndex = self.highlightedIndex
             let activeIndices = WatchLyricParser.activeIndices(
@@ -140,7 +128,7 @@ struct WatchLyricsView: View {
                                 return content
                                     .blur(
                                         radius:
-                                            isActiveIndependentVocalLine
+                                            isPrimaryFocus || isActiveIndependentVocalLine
                                             ? 0
                                             : WatchLyricsFocusEffects
                                                 .distanceBlurRadius(
@@ -232,7 +220,7 @@ struct WatchLyricsView: View {
                             ),
                             .init(
                                 color: .black,
-                                location: 0.08
+                                location: 0.035
                             ),
                             .init(
                                 color: .black,
@@ -279,6 +267,9 @@ struct WatchLyricsView: View {
                 }
             }
         }
+        // Reserve the clock and menu area even when a multi-line row nearly
+        // fills the viewport. The scroll anchor is relative to the row height.
+        .padding(.top, 42)
     }
 
     @ViewBuilder
@@ -359,10 +350,6 @@ struct WatchLyricsView: View {
 
     private var lineSpacing: CGFloat {
         16
-    }
-
-    private var toolbarFocusClearance: CGFloat {
-        min(max(lyricFontSize * 1.8, 30), 36)
     }
 
     private var estimatedLyricStride: CGFloat {
