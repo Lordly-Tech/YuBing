@@ -6,6 +6,35 @@ import XCTest
 @testable import YuBing
 
 final class MusicCoreTests: XCTestCase {
+    func testPhoneRecentsKeepOrderAcrossSourcesAndSkipMissingOrDuplicateIDs() throws {
+        let remote = -9_007_199_254_740_995
+        let library = (Array(1...50) + [remote]).map { Song(id: $0, name: String($0), artists: []) }
+        let history = [remote, 100, remote, 49, 49] + Array(1...50)
+        let recent = PhoneWatchSyncService.resolveRecent(history, from: library)
+        XCTAssertEqual(recent.map(\.id), [remote, 49] + Array(1...28))
+        XCTAssertTrue(PhoneWatchSyncService.resolveRecent([], from: library).isEmpty)
+        let tracks = recent.map {
+            WatchRecentTrack(id: Int64($0.id), title: $0.name, artist: "Artist",
+                             artwork: Data(repeating: UInt8(truncatingIfNeeded: $0.id), count: 1_400))
+        }
+        let data = try WatchRecentTrack.encodePreview(tracks)
+        XCTAssertLessThanOrEqual(data.count, 56 * 1024)
+        XCTAssertEqual(try PropertyListDecoder().decode([WatchRecentTrack].self, from: data), tracks)
+    }
+
+    func testWatchRecentPreviewBoundsOversizedMetadataAndAllowsClearingHistory() throws {
+        let tracks = (1...35).map {
+            WatchRecentTrack(id: Int64($0), title: String(repeating: "🎵", count: 700), artist: "歌手",
+                             artwork: Data(repeating: UInt8($0), count: 3_000))
+        }
+        let data = try WatchRecentTrack.encodePreview(tracks)
+        XCTAssertLessThanOrEqual(data.count, 56 * 1024)
+        let preview = try PropertyListDecoder().decode([WatchRecentTrack].self, from: data)
+        XCTAssertEqual(preview.map(\.id), tracks.prefix(30).map(\.id))
+        let empty = try WatchRecentTrack.encodePreview([])
+        XCTAssertEqual(try PropertyListDecoder().decode([WatchRecentTrack].self, from: empty), [])
+    }
+
     @MainActor
     func testWatchExportsCalibratedLyricsAndRetainsTranslationAndHarmony() throws {
         let name = UUID().uuidString

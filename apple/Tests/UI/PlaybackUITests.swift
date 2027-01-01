@@ -591,6 +591,8 @@ final class TabletPlaybackUITests: XCTestCase {
     @MainActor
     func testSplitPlayerLyricsAndQueue() {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
         let app = XCUIApplication()
         app.launchArguments = ["-yubing-ui-fixture", "-yubing-ui-fixture-reset", "-AppleLanguages", "(en)"]
         app.launch()
@@ -600,10 +602,14 @@ final class TabletPlaybackUITests: XCTestCase {
         let amber = app.buttons["local-track-Amber"]
         XCTAssertTrue(amber.waitForExistence(timeout: 12))
         amber.tap()
-        let expand = app.buttons["tablet-mini-lyrics"]
+        let expand = app.buttons["tablet-mini-open"]
         XCTAssertTrue(expand.waitForExistence(timeout: 12))
         expand.tap()
         let collapse = app.buttons["tablet-player-collapse"]
+        XCTAssertTrue(app.buttons["player-close"].waitForExistence(timeout: 10))
+        XCTAssertFalse(collapse.exists)
+        XCTAssertTrue(app.staticTexts["player-artwork-artist"].waitForExistence(timeout: 8))
+        XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(collapse.waitForExistence(timeout: 10))
         let toggle = app.buttons["player-toggle"]
         XCTAssertTrue(toggle.wait(for: \.label, toEqual: "Pause", timeout: 10))
@@ -626,6 +632,12 @@ final class TabletPlaybackUITests: XCTestCase {
         attachment.name = "iPad split lyrics and playback controls"
         attachment.lifetime = .keepAlways
         add(attachment)
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(app.buttons["player-close"].waitForExistence(timeout: 10))
+        XCTAssertFalse(collapse.exists)
+        XCTAssertTrue(app.staticTexts["player-artwork-artist"].waitForExistence(timeout: 8))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(collapse.waitForExistence(timeout: 10))
         let queue = app.buttons["tablet-page-queue"]
         XCTAssertTrue(queue.waitForExistence(timeout: 8))
         queue.tap()

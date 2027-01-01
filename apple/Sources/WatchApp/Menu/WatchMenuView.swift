@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct WatchMenuView: View {
     @EnvironmentObject private var coordinator: WatchPlaybackCoordinator
@@ -57,29 +58,6 @@ struct WatchMenuView: View {
                     Label("ui.player.queue", systemImage: "list.bullet")
                 }
 
-                Button {
-                    coordinator.toggleShuffle()
-                } label: {
-                    Label(
-                        coordinator.isShuffled
-                            ? L10n.string("ui.player.shuffle_off")
-                            : L10n.string("ui.player.shuffle_on"),
-                        systemImage: "shuffle"
-                    )
-                }
-                .accessibilityIdentifier("watch-shuffle")
-
-                Button {
-                    coordinator.cycleRepeatMode()
-                } label: {
-                    Label(
-                        repeatTitle,
-                        systemImage: coordinator.repeatMode == .one
-                            ? "repeat.1"
-                            : "repeat"
-                    )
-                }
-                .accessibilityIdentifier("watch-repeat")
                 Button { showsTimer = true } label: {
                     Label(coordinator.standalone.sleepTimer.isActive ? "ui.sleep_timer.active" : "ui.sleep_timer.title",
                           systemImage: "moon.zzz")
@@ -101,37 +79,131 @@ struct WatchMenuView: View {
         .navigationTitle("鱼饼")
         .sheet(isPresented: $showsTimer) { PlaybackSleepTimerSheet() }
     }
+}
 
-    private var repeatTitle: String {
-        switch coordinator.repeatMode {
-        case .off: L10n.format("ui.watch.repeat.menu", L10n.string("ui.common.off"))
-        case .all: L10n.format("ui.watch.repeat.menu", L10n.string("ui.watch.repeat.list"))
-        case .one: L10n.format("ui.watch.repeat.menu", L10n.string("ui.watch.repeat.song"))
+struct WatchDownloadButton: View {
+    let api: WatchConnectivityStore
+
+    var body: some View {
+        NavigationLink {
+            WatchPhoneImportView(api: api)
+        } label: {
+            Label("ui.watch.account.import_iphone", systemImage: "arrow.down.circle")
         }
+        .accessibilityIdentifier("watch-import")
     }
 }
 
-
-struct WatchDownloadButton: View {
+private struct WatchPhoneImportView: View {
     @ObservedObject var api: WatchConnectivityStore
-    var songs: [WatchSong]? = nil
-    @State private var pending: [Int64] = []
+    @State private var selected = Set<Int64>()
+    @State private var pendingLibrary: [Int64]?
+
+    private var tracks: [WatchRecentTrack] { api.phoneRecent ?? [] }
+    private var available: [Int64] { api.missingDownloads(tracks.map(\.id)) }
+    private var chosen: [Int64] { available.filter { selected.contains($0) } }
 
     var body: some View {
-        Button {
-            let ids = api.missingDownloads(songs?.map(\.id))
-            if ids.count == 1 { api.requestDownloads(ids) }
-            else { pending = ids }
+        List {
+            Section {
+                if !api.isPhoneReachable {
+                    Label("ui.watch.unreachable", systemImage: "iphone.slash")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if api.phoneRecent == nil {
+                    Text("ui.watch.openPhone").foregroundStyle(.secondary)
+                } else if tracks.isEmpty {
+                    Text("ui.library.no_history").foregroundStyle(.secondary)
+                } else {
+                    if !available.isEmpty {
+                        let allSelected = chosen.count == available.count
+                        Button {
+                            selected = allSelected ? [] : Set(available)
+                        } label: {
+                            Label(L10n.string(allSelected ? "ui.watch.import.clear" : "ui.watch.import.select"),
+                                  systemImage: allSelected ? "minus.circle" : "checkmark.circle")
+                        }
+                        .accessibilityIdentifier("watch-import-select")
+                    }
+                    ForEach(tracks) { track in
+                        trackRow(track)
+                    }
+                }
+                if api.isPhoneReachable {
+                    Button { api.refreshPhoneRecent() } label: {
+                        Label("ui.watch.import.refresh", systemImage: "arrow.clockwise")
+                    }
+                }
+            } header: {
+                Text("ui.watch.import.recent").accessibilityIdentifier("watch-import-recent")
+            }
+            if api.canSync {
+                Section {
+                    Button { pendingLibrary = api.missingDownloads(nil) } label: {
+                        Label("ui.watch.import.library", systemImage: "music.note.list")
+                    }
+                    .accessibilityIdentifier("watch-import-library")
+                }
+            }
+        }
+        .navigationTitle("ui.watch.account.import_iphone")
+        .safeAreaInset(edge: .bottom) {
+            if !chosen.isEmpty {
+                Button {
+                    if api.requestDownloads(chosen) { selected.removeAll() }
+                } label: {
+                    Text(L10n.format("ui.watch.import.sync", chosen.count))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("watch-import-sync")
+            }
+        }
+        .confirmationDialog(L10n.format("ui.watch.import.confirm", pendingLibrary?.count ?? 0),
+                            isPresented: Binding(get: { pendingLibrary != nil },
+                                                 set: { if !$0 { pendingLibrary = nil } }),
+                            titleVisibility: .visible, presenting: pendingLibrary) { ids in
+            Button("ui.watch.import.library") {
+                if api.requestDownloads(ids) { selected.removeAll() }
+            }
+            Button("ui.watch.import.cancel", role: .cancel) {}
+        }
+        .onChange(of: api.isPhoneReachable, initial: true) { api.refreshPhoneRecent() }
+        .onChange(of: available) { selected.formIntersection(available) }
+    }
+
+    private func trackRow(_ track: WatchRecentTrack) -> some View {
+        let downloaded = api.offlineTracks[track.id] != nil
+        let checked = selected.contains(track.id)
+        return Button {
+            if !selected.insert(track.id).inserted { selected.remove(track.id) }
         } label: {
-            Label(songs == nil ? "ui.watch.account.import_iphone" : "ui.watch.download", systemImage: "arrow.down.circle")
+            HStack(spacing: 7) {
+                Group {
+                    if let data = track.artwork, let image = UIImage(data: data) {
+                        Image(uiImage: image).resizable().scaledToFill()
+                    } else {
+                        Image(systemName: "music.note").foregroundStyle(.secondary)
+                    }
+                }
+                .frame(width: 34, height: 34)
+                .background(.white.opacity(0.08))
+                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: track.title).font(.headline)
+                    Text(verbatim: track.artist).font(.caption2).foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: downloaded ? "checkmark.icloud" : checked ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(checked && !downloaded ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)
+            }
         }
-        .disabled(songs == nil && !api.canSync)
-        .confirmationDialog(
-            L10n.format("ui.common.song_count", pending.count),
-            isPresented: Binding(get: { !pending.isEmpty }, set: { if !$0 { pending = [] } }),
-            titleVisibility: .visible, presenting: pending
-        ) { ids in
-            Button("ui.watch.download") { api.requestDownloads(ids) }
-        }
+        .disabled(downloaded)
+        .accessibilityValue(downloaded ? Text("ui.watch.import.downloaded") : Text(""))
+        .accessibilityAddTraits(checked ? .isSelected : [])
+        .accessibilityIdentifier("watch-import-track-\(track.id)")
     }
 }

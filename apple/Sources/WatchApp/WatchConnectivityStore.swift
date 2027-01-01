@@ -6,6 +6,8 @@ import WatchConnectivity
 @MainActor
 final class WatchConnectivityStore: NSObject, ObservableObject {
     @Published private(set) var isPhoneReachable = false
+    @Published private(set) var phoneRecent: [WatchRecentTrack]?
+    private var phoneRecentDate: TimeInterval = 0
     @Published var message: String?
     @Published private(set) var offlineTracks: [Int64: WatchOfflineTrack] = [:]
     @Published private(set) var libraryRevision = 0
@@ -61,22 +63,41 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     private func updateConnection(_ session: WCSession) {
         guard session.activationState == .activated else { return }
         isPhoneReachable = session.isReachable
+        readRecentPayload(session.receivedApplicationContext)
         flushFavorites()
         if isPhoneReachable { sendToPhone(.init(action: .catalog)) }
+    }
+
+    func refreshPhoneRecent() {
+        if isPhoneReachable { sendToPhone(.init(action: .recent)) }
+    }
+
+    nonisolated private func readRecentPayload(_ payload: [String: Any]) {
+        guard let data = payload[WatchRecentTrack.contextKey] as? Data,
+              let date = payload[WatchRecentTrack.dateKey] as? TimeInterval,
+              let tracks = try? PropertyListDecoder().decode([WatchRecentTrack].self, from: data) else { return }
+        Task { @MainActor [weak self] in
+            guard let self, date > self.phoneRecentDate else { return }
+            self.phoneRecentDate = date
+            var seen = Set<Int64>()
+            self.phoneRecent = Array(tracks.filter { seen.insert($0.id).inserted }.prefix(WatchRecentTrack.limit))
+        }
     }
 
     func missingDownloads(_ ids: [Int64]?) -> [Int64] {
         (ids ?? catalog.tracks.map(\.id)).filter { offlineTracks[$0] == nil }
     }
 
-    func requestDownloads(_ ids: [Int64]) {
+    @discardableResult
+    func requestDownloads(_ ids: [Int64]) -> Bool {
         let missing = missingDownloads(ids)
-        guard !missing.isEmpty else { return }
+        guard !missing.isEmpty else { return false }
         for start in stride(from: 0, to: missing.count, by: 500) {
             let batch = Array(missing.dropFirst(start).prefix(500))
-            guard sendToPhone(.init(action: .syncOffline, trackIDs: batch)) else { return }
+            guard sendToPhone(.init(action: .syncOffline, trackIDs: batch)) else { return false }
         }
         message = L10n.string(isPhoneReachable ? "ui.watch.transfer.sent" : "ui.watch.transfer.waiting")
+        return true
     }
 
     @discardableResult
@@ -88,14 +109,12 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         }
         let session = WCSession.default
         let payload = ["watchMusicCommand": data]
-        if command.action == .favorite {
+        if command.action == .favorite || command.action == .syncOffline {
             session.transferUserInfo(payload)
         } else if session.isReachable {
             session.sendMessage(payload, replyHandler: nil) { [weak self] error in
                 Task { @MainActor in self?.message = error.localizedDescription }
             }
-        } else if command.action == .syncOffline {
-            session.transferUserInfo(payload)
         } else {
             message = L10n.string("ui.watch.unreachable")
             return false
@@ -223,6 +242,14 @@ extension WatchConnectivityStore: WCSessionDelegate {
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
         Task { @MainActor [weak self] in self?.updateConnection(session) }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        readRecentPayload(applicationContext)
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        readRecentPayload(message)
     }
 
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {

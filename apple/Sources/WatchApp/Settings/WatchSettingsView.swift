@@ -26,13 +26,6 @@ struct WatchSettingsView: View {
 
             Section("ui.watch.settings.player") {
                 NavigationLink {
-                    WatchPlaybackBehaviorSettingsView()
-                } label: {
-                    Label("ui.settings.playback.section.behavior", systemImage: "repeat")
-                }
-                .accessibilityIdentifier("watch-settings-behavior")
-
-                NavigationLink {
                     WatchPlayerAppearanceSettingsView()
                 } label: {
                     Label("ui.settings.catalog.player_appearance.title", systemImage: "rectangle.inset.filled")

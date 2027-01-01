@@ -90,6 +90,8 @@ struct NowPlayingView: View {
                         )
                     } else {
                         portraitContent(for: song)
+                            .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .pad ? 640 : .infinity)
+                            .frame(maxWidth: .infinity)
                     }
                 } else {
                     ContentUnavailableView("ui.player.no_current_song", systemImage: "music.note")
@@ -101,7 +103,16 @@ struct NowPlayingView: View {
         .onGeometryChange(for: CGSize.self) { proxy in
             proxy.size
         } action: { size in
+            guard size.width > 0, size.height > 0 else { return }
+            let wasLandscape = viewportSize.width > viewportSize.height
+            let isLandscape = size.width > size.height
+            let isOpening = viewportSize == .zero
             viewportSize = size
+            guard UIDevice.current.userInterfaceIdiom == .pad,
+                  isOpening || wasLandscape != isLandscape,
+                  page != .queue, !isOpening || page == .artwork else { return }
+            // Reset the old layout's transition without changing the user's saved page.
+            pageTransition = NowPlayingTransitionCoordinator(initialPage: isLandscape ? .lyrics : .artwork)
         }
         .onGeometryChange(for: Bool.self) { proxy in
             #if compiler(>=6.4)
@@ -169,9 +180,6 @@ struct NowPlayingView: View {
                 cancelAppleMusicControlsAutoHide()
                 showsLyricsControls = true
             }
-
-            guard settings.rememberNowPlayingPage else { return }
-            settings.rememberedNowPlayingPage = newPage.rawValue
         }
         .onChange(of: accessibilityVoiceOverEnabled) {
             _, voiceOverEnabled in
@@ -269,6 +277,9 @@ struct NowPlayingView: View {
         Binding(
             get: { page },
             set: { newPage in
+                if settings.rememberNowPlayingPage {
+                    settings.rememberedNowPlayingPage = newPage.rawValue
+                }
                 pageTransition.select(
                     newPage,
                     usesAppleMusicLyrics:
@@ -325,7 +336,8 @@ struct NowPlayingView: View {
 
     private var usesExpandedLayout: Bool {
         hasDisplayDivision
-            || (viewportSize.width >= 700
+            || (viewportSize.width > viewportSize.height
+                && viewportSize.width >= 700
                 && viewportSize.height >= 500
                 && (UIDevice.current.userInterfaceIdiom == .pad || horizontalSizeClass == .regular))
     }

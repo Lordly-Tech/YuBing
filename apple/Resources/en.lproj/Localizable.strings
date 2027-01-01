@@ -664,7 +664,7 @@
 "ui.privacy.wifi.title" = "Local network and Wi-Fi transfer";
 "ui.privacy.wifi.body" = "The Services screen uses Bonjour to find services advertised on your local network. Discovery does not send account names or passwords. Your device may request local network access for discovery, local servers and Wi-Fi transfer. The upload page receives files over unencrypted HTTP. Anyone on the network who knows the address can upload files. Use a trusted network and close the transfer screen when finished. You can revoke access in system settings.";
 "ui.privacy.devices.title" = "Apple Watch and system playback";
-"ui.privacy.devices.body" = "A paired watch can receive the catalog, artwork, playlists, favorites and lyrics. Favorite changes sync back to the phone. Offline transfers store audio and related details on the watch. The Lock Screen and system playback controls can display track details and artwork. AirPlay sends audio to the device you select.";
+"ui.privacy.devices.body" = "A paired watch can receive the catalog, artwork, playlists, favorites and lyrics. The iPhone also sends titles, artists and artwork for up to 30 recently played songs to the watch. Favorite changes sync back to the phone. Offline transfers store audio and related details on the watch. The Lock Screen and system playback controls can display track details and artwork. AirPlay sends audio to the device you select.";
 "ui.privacy.purchase.title" = "In-app purchases";
 "ui.privacy.purchase.body" = "Apple processes payments and provides transaction records for YuBing Pro purchases and restores. YuBing verifies access on your device. It does not receive your card details or send your library to Apple to verify purchases.";
 "ui.privacy.removal.title" = "Managing and deleting data";

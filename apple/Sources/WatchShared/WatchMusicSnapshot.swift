@@ -1,5 +1,37 @@
 import Foundation
 
+// Keep this independent of the active music source and the watch's own play history.
+nonisolated struct WatchRecentTrack: Codable, Equatable, Identifiable, Sendable {
+    static let contextKey = "phoneRecentTracks"
+    static let dateKey = "phoneRecentDate"
+    static let limit = 30
+    let id: Int64
+    let title: String
+    let artist: String
+    var artwork: Data?
+
+    static func encodePreview(_ tracks: [Self]) throws -> Data {
+        // Reserve room for the WatchConnectivity dictionary and unusually long tags.
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        var preview = Array(tracks.prefix(limit))
+        let budget = 56 * 1024
+        var data = try encoder.encode(preview)
+        if data.count > budget {
+            preview = preview.map {
+                Self(id: $0.id, title: String($0.title.unicodeScalars.prefix(48)),
+                     artist: String($0.artist.unicodeScalars.prefix(36)), artwork: $0.artwork)
+            }
+            data = try encoder.encode(preview)
+        }
+        for index in preview.indices.reversed() where data.count > budget {
+            preview[index].artwork = nil
+            data = try encoder.encode(preview)
+        }
+        return data
+    }
+}
+
 nonisolated struct WatchMusicTrack: Codable, Equatable, Identifiable, Sendable {
     let id: Int64
     let title: String
@@ -105,7 +137,7 @@ nonisolated struct WatchOfflineTrack: Codable, Equatable, Sendable, Identifiable
 
 nonisolated struct WatchMusicCommand: Codable, Sendable {
     enum Action: String, Codable, Sendable {
-        case syncOffline, favorite, catalog
+        case syncOffline, favorite, catalog, recent
     }
 
     let action: Action

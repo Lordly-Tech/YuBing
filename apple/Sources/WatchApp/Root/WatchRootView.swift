@@ -11,7 +11,7 @@ struct WatchRootView: View {
     @State private var path = NavigationPath()
     @State private var selectedPage = WatchPlayerPage.nowPlaying
 
-    let api: WatchConnectivityStore
+    @ObservedObject var api: WatchConnectivityStore
 
     var body: some View {
         NavigationStack(path: $path) {

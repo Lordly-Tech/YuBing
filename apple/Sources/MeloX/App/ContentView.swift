@@ -298,6 +298,8 @@ struct ContentView: View {
     }
 
     private var initialNowPlayingPage: NowPlayingPage {
+        // The iPad player picks its default from the window shape. Explicit shortcuts still win.
+        if UIDevice.current.userInterfaceIdiom == .pad { return .artwork }
         guard settings.rememberNowPlayingPage else { return .artwork }
         return NowPlayingPage(rawValue: settings.rememberedNowPlayingPage) ?? .artwork
     }

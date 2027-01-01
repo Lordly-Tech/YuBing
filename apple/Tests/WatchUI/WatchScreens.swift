@@ -95,7 +95,11 @@ extension WatchScreens {
         Thread.sleep(forTimeInterval: 0.65)
         for _ in 0..<15 {
             if el.exists && el.isHittable {
-                if id == "watch-settings" { XCTAssertFalse(find("watch-device").exists) }
+                if id == "watch-settings" || id == "watch-import" {
+                    XCTAssertFalse(find("watch-device").exists)
+                    XCTAssertFalse(find("watch-shuffle").exists)
+                    XCTAssertFalse(find("watch-repeat").exists)
+                }
                 el.tap(); return
             }
             scroll()
@@ -139,14 +143,10 @@ extension WatchScreens {
         app.terminate(); startMenu("watch-playlists"); tapVisible("watch-collection-0")
         tapVisible("watch-song-15"); checkPlaying("15")
     }
-    func testModes() {
-        startMenu("watch-shuffle")
-        XCTAssertTrue(find("watch-shuffle").label.contains("关闭"))
-        find("watch-shuffle").tap()
-        for title in ["列表循环", "单曲循环", "关闭"] {
-            tapVisible("watch-repeat")
-            XCTAssertTrue(find("watch-repeat").label.contains(title))
-        }
+    func testPhoneImportStartsWithoutSelection() {
+        startMenu("watch-import")
+        XCTAssertTrue(find("watch-import-recent").waitForExistence(timeout: 5))
+        XCTAssertFalse(find("watch-import-sync").exists)
     }
     func testPlaylists() {
         startMenu("watch-playlists"); tapVisible("watch-collection-24")
@@ -226,12 +226,11 @@ extension WatchScreens {
             XCTAssertTrue(line.label.contains(index == 0 ? "到此结束" : "WithoutSpaces"))
         }
     }
-    func testSettingsBehavior() {
+    func testSettingsOnlyShowsLocalOptions() {
         startMenu("watch-settings")
-        XCTAssertTrue(find("watch-settings-behavior").waitForExistence(timeout: 5))
+        XCTAssertTrue(find("watch-settings-appearance").waitForExistence(timeout: 5))
+        XCTAssertFalse(find("watch-settings-behavior").exists)
         XCTAssertFalse(find("watch-settings-audio").exists)
-        tapVisible("watch-settings-behavior")
-        XCTAssertTrue(find("随机播放").waitForExistence(timeout: 5) || app.switches.firstMatch.exists)
     }
     func testSettingsAppearance() {
         startMenu("watch-settings"); tapVisible("watch-settings-appearance")

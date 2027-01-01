@@ -59,7 +59,6 @@
 		28B7AB055ABD303C5F1ED45F /* TabletPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECBD70E8D724BBAAEA0F17EA /* TabletPresentationTests.swift */; };
 		29ABC4AF0B4A66680E4DF566 /* AutoMixSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8F81A98E6DC1EED8BF3DF31 /* AutoMixSettingsView.swift */; };
 		2ABACA19307A7717F5D81E9F /* AudioPlaybackClockSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C2327ECB882A2A2CDF8A3F /* AudioPlaybackClockSample.swift */; };
-		2B58CC501BECE64D5FDFB7F6 /* WatchPlaybackSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 773B135D3887DCAFD33405D2 /* WatchPlaybackSettingsView.swift */; };
 		2B77A685A9D0767A21CBD5FC /* AlbumDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D02E9168BB0CED311E96867 /* AlbumDetailView.swift */; };
 		2BB96DEB26B759E06B74CA9C /* PlaybackBeatTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = EADA6E8EFA908480E1D3E1FD /* PlaybackBeatTimeline.swift */; };
 		2C737BBC8FD8053FE8923647 /* NowPlayingInterfaceTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = A35FA3F0CEDFB5F2C2DC1A70 /* NowPlayingInterfaceTransition.swift */; };
@@ -519,7 +518,6 @@
 		7575B30BD56ABD15209117B2 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		75764ADC41FFDCFEB85892EA /* NowPlayingFlowingLightBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingFlowingLightBackground.swift; sourceTree = "<group>"; };
 		7738CD63CC64878CD615799F /* PlayerScreenAwakeMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerScreenAwakeMode.swift; sourceTree = "<group>"; };
-		773B135D3887DCAFD33405D2 /* WatchPlaybackSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchPlaybackSettingsView.swift; sourceTree = "<group>"; };
 		79479403306E4DB2757E6BB9 /* NowPlayingArtworkPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingArtworkPage.swift; sourceTree = "<group>"; };
 		7B047E59FC2E7B9A6EF1A74E /* NowPlayingBottomControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingBottomControls.swift; sourceTree = "<group>"; };
 		7C2524BACA997186AA781DBD /* WatchNowPlayingBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchNowPlayingBackground.swift; sourceTree = "<group>"; };
@@ -817,7 +815,6 @@
 			isa = PBXGroup;
 			children = (
 				4A0AF72E2C9BEC1C55D7B391 /* WatchLyricsSettingsView.swift */,
-				773B135D3887DCAFD33405D2 /* WatchPlaybackSettingsView.swift */,
 				1FB99C29C1B542A20DCBF1E8 /* WatchPlayerAppearanceSettingsView.swift */,
 				E620F06AB78454C4C324B414 /* WatchPreferenceKeys.swift */,
 				25C2C2F9E4F6B938A2844737 /* WatchSettingsView.swift */,
@@ -2138,7 +2135,6 @@
 				DCC2E89B16305885136BDFF5 /* WatchNowPlayingView.swift in Sources */,
 				1859902B10E36962A55C5255 /* WatchPlaybackCoordinator.swift in Sources */,
 				2F88DE3669650CC4691880C6 /* WatchPlaybackQueue.swift in Sources */,
-				2B58CC501BECE64D5FDFB7F6 /* WatchPlaybackSettingsView.swift in Sources */,
 				A772C929CF9E3EC237CFE5AE /* WatchPlaybackSource.swift in Sources */,
 				75B662690F9AC68F7F186947 /* WatchPlaybackStore.swift in Sources */,
 				6D58A8D60189D62B999A0FBD /* WatchPlayerAppearanceSettingsView.swift in Sources */,

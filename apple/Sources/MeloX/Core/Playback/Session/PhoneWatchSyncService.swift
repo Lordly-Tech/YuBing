@@ -24,6 +24,11 @@ final class PhoneWatchSyncService: NSObject {
     private var favoriteReceipt: UUID? = UserDefaults.standard.string(forKey: "watch.favoriteReceipt").flatMap(UUID.init(uuidString:))
     private var observingCatalog = false
     private var catalogInFlight: URL?
+    private var recentTask: Task<Void, Never>?
+    private var lastHistory: [Int]?
+    private var recentRetryAt: Date?
+    private var recentSongs: [Song]?
+    private var recentCovers: [URL: Data] = [:]
     init(library: LibraryStore, player: PlayerStore) {
         self.library = library
         self.player = player
@@ -85,6 +90,7 @@ final class PhoneWatchSyncService: NSObject {
             }
         }
         catalogDirty = false
+        publishRecent()
         guard lastCatalog != next else { return }
         lastCatalog = next
         next.updatedAt = Date()
@@ -99,10 +105,77 @@ final class PhoneWatchSyncService: NSObject {
         }
     }
 
-    nonisolated private static func thumbnail(_ url: URL?, byteLimit: Int) async -> Data? {
-        guard let url, let source = try? await ArtworkDataLoader.data(from: url, preferredPixelSize: 400) else { return nil }
+    nonisolated static func resolveRecent(_ history: [Int], from songs: [Song]) -> [Song] {
+        var wanted = Set(history)
+        guard !wanted.isEmpty else { return [] }
+        var byID: [Int: Song] = [:]
+        for song in songs where wanted.remove(song.id) != nil {
+            byID[song.id] = song
+            if wanted.isEmpty { break }
+        }
+        var result: [Song] = []
+        for id in history {
+            if let song = byID.removeValue(forKey: id) { result.append(song) }
+            if result.count == WatchRecentTrack.limit { break }
+        }
+        return result
+    }
+
+    private func publishRecent(requested: Bool = false) {
+        let history = library.recentTrackIDs
+        lastHistory = history
+        let songs = Self.resolveRecent(history, from: library.allSongs)
+        guard requested || recentSongs != songs else { return }
+        recentRetryAt = nil
+        recentSongs = songs
+        recentTask?.cancel()
+        let urls = Set(songs.compactMap { $0.album?.artworkURL })
+        recentCovers = recentCovers.filter { urls.contains($0.key) }
+        recentTask = Task { [weak self] in
+            guard let self else { return }
+            // Make the list usable before a music server has returned any missing covers.
+            for url in urls where recentCovers[url] == nil && FileManager.default.fileExists(atPath: url.path) {
+                let image = await Self.thumbnail(url, byteLimit: 1_400, pixels: 68)
+                guard !Task.isCancelled else { return }
+                recentCovers[url] = image
+            }
+            guard !Task.isCancelled else { return }
+            sendRecent(songs, immediate: requested)
+            guard requested else { return }
+            var changed = false
+            for url in urls where recentCovers[url] == nil {
+                let image = await Self.thumbnail(url, byteLimit: 1_400, pixels: 68)
+                guard !Task.isCancelled else { return }
+                if let image { recentCovers[url] = image; changed = true }
+            }
+            if changed { sendRecent(songs, immediate: true) }
+        }
+    }
+
+    private func sendRecent(_ songs: [Song], immediate: Bool) {
+        let tracks = songs.map { song in
+            WatchRecentTrack(id: Int64(song.id), title: song.name, artist: song.artistText,
+                             artwork: (song.album?.artworkURL).flatMap { recentCovers[$0] })
+        }
+        do {
+            let data = try WatchRecentTrack.encodePreview(tracks)
+            let session = WCSession.default
+            let payload: [String: Any] = [WatchRecentTrack.contextKey: data,
+                                          WatchRecentTrack.dateKey: Date().timeIntervalSince1970]
+            if immediate && session.isReachable {
+                session.sendMessage(payload, replyHandler: nil, errorHandler: nil)
+            }
+            try session.updateApplicationContext(payload)
+        } catch {
+            recentSongs = nil
+            recentRetryAt = Date().addingTimeInterval(30)
+        }
+    }
+
+    nonisolated private static func thumbnail(_ url: URL?, byteLimit: Int, pixels: Int = 400) async -> Data? {
+        guard let url, let source = try? await ArtworkDataLoader.data(from: url, preferredPixelSize: pixels) else { return nil }
         return await Task.detached(priority: .utility) {
-            ArtworkThumbnailEncoder.jpegData(from: source, maximumPixelSize: 400, maximumByteCount: byteLimit)
+            ArtworkThumbnailEncoder.jpegData(from: source, maximumPixelSize: pixels, maximumByteCount: byteLimit)
         }.value
     }
 
@@ -113,6 +186,8 @@ final class PhoneWatchSyncService: NSObject {
               session.isPaired,
               session.isWatchAppInstalled else { return }
         publishCatalog(session)
+        if lastHistory != library.recentTrackIDs { publishRecent() }
+        if let retry = recentRetryAt, retry <= Date() { publishRecent() }
     }
 
     private func handle(_ command: WatchMusicCommand) {
@@ -130,6 +205,8 @@ final class PhoneWatchSyncService: NSObject {
                 catalogDirty = true
             case .catalog:
                 if catalogInFlight == nil { lastCatalog = nil; catalogDirty = true }
+            case .recent:
+                publishRecent(requested: true)
             case .syncOffline:
                 self.startOfflineTransfer(for: command.trackIDs)
             }
