@@ -18,11 +18,12 @@ struct WatchNowPlayingView: View {
     }
 
     private var crownVolume: Binding<Double> {
+        // Only invert the Crown coordinate. The player, badge and saved volume stay in 0...1.
         Binding(
-            get: { coordinator.volume },
+            get: { 1 - coordinator.volume },
             set: { value in
                 guard controlsVolume, value.isFinite else { return }
-                coordinator.setVolume(value)
+                coordinator.setVolume(1 - value)
                 volumeFeedback = coordinator.volume
             }
         )

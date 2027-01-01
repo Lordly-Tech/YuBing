@@ -181,7 +181,8 @@ extension WatchScreens {
         tapVisible("watch-song-15"); checkPlaying("15")
     }
     func testCrownVolume() {
-        startMenu("watch-library"); tapVisible("watch-song-15"); checkPlaying("15")
+        startMenu("watch-library", arguments: ["-melox.watch.volume", "0.65"])
+        tapVisible("watch-song-15"); checkPlaying("15")
         // XCUITest waits for the Crown to settle longer than the transient
         // volume badge stays visible. Read the persistent VoiceOver value.
         let title = app.staticTexts["watch-title-15"].firstMatch
@@ -192,20 +193,20 @@ extension WatchScreens {
             return -1
         }
         let initial = volume()
-        XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
         let quieter = volume()
         XCTAssertLessThan(quieter, initial)
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
+        XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
         let louder = volume()
         XCTAssertGreaterThan(louder, quieter)
         XCTAssertTrue(find("watch-volume").waitForNonExistence(timeout: 4))
         app.swipeLeft()
         XCTAssertTrue(find("watch-lyric-0").waitForExistence(timeout: 5))
-        XCUIDevice.shared.rotateDigitalCrown(delta: -0.2)
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.2)
         app.swipeRight()
         XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
         XCTAssertEqual(volume(), louder)
-        XCUIDevice.shared.rotateDigitalCrown(delta: -0.2)
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.2)
         XCTAssertLessThan(volume(), louder)
     }
     func testLineWrapping() {

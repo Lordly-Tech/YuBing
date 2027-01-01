@@ -286,6 +286,20 @@ final class MusicCoreTests: XCTestCase {
     }
 
     @MainActor
+    func testCoverFlowHapticsFollowDraggedAlbumAndLandingOnly() {
+        let first = CoverFlowSelection(albumID: 1, isDragging: false)
+        let draggingFirst = CoverFlowSelection(albumID: 1, isDragging: true)
+        let draggingSecond = CoverFlowSelection(albumID: 2, isDragging: true)
+        let second = CoverFlowSelection(albumID: 2, isDragging: false)
+        XCTAssertFalse(draggingFirst.shouldPlayFeedback(after: first))
+        XCTAssertTrue(draggingSecond.shouldPlayFeedback(after: draggingFirst))
+        XCTAssertTrue(draggingFirst.shouldPlayFeedback(after: draggingSecond))
+        XCTAssertFalse(second.shouldPlayFeedback(after: draggingSecond))
+        XCTAssertTrue(second.shouldPlayFeedback(after: draggingFirst))
+        XCTAssertFalse(second.shouldPlayFeedback(after: first))
+    }
+
+    @MainActor
     func testCoverFlowRowsPreserveEveryAlbumInBothOrientations() {
         let albums = (0..<7).map { Album(id: $0, name: "Album \($0)") }
         XCTAssertEqual(HomeView.shelves(albums, tablet: false), [albums])

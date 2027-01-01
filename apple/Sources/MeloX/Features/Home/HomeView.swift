@@ -78,6 +78,16 @@ private struct HomeTabBackground: ViewModifier {
     }
 }
 
+struct CoverFlowSelection: Equatable {
+    let albumID: Int
+    let isDragging: Bool
+
+    func shouldPlayFeedback(after previous: Self) -> Bool {
+        // Include the projected landing album on release, but skip automatic playback focus.
+        albumID != previous.albumID && (isDragging || previous.isDragging)
+    }
+}
+
 private struct CoverFlowRow: View {
     let albums: [Album]
     let row: Int
@@ -109,6 +119,7 @@ private struct CoverFlowRow: View {
             let position = clamped(CGFloat(focus) - drag / stride)
             let current = Int(position.rounded())
             let album = albums[current]
+            let selection = CoverFlowSelection(albumID: album.id, isDragging: drag != 0)
             let radius = min(14, Int(size.width / side * 3) + 2)
             let visible = max(0, current - radius)...min(albums.count - 1, current + radius)
             ZStack {
@@ -148,6 +159,9 @@ private struct CoverFlowRow: View {
                 }
             )
             .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: drag == 0)
+            .sensoryFeedback(.selection, trigger: selection) { previous, next in
+                next.shouldPlayFeedback(after: previous)
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityIdentifier("home-shelf-\(row)")
             .accessibilityLabel("\(album.name) · \(album.artistText)")
