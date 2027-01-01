@@ -39,9 +39,12 @@ import XCTest
         menu.tap()
         let timer = app.descendants(matching: .any)["watch-timer"].firstMatch
         XCTAssertTrue(library.waitForExistence(timeout: 5))
-        for _ in 0..<4 {
+        for _ in 0..<6 {
             if timer.exists && timer.isHittable { break }
-            app.swipeUp(velocity: .slow)
+            print(app.buttons.allElementsBoundByIndex.map { $0.label })
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.47))
+            from.press(forDuration: 0.08, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.25)
             Thread.sleep(forTimeInterval: 0.6)
         }
         if !timer.exists { print(app.buttons.allElementsBoundByIndex.map { $0.identifier }) }
