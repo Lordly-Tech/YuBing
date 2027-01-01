@@ -7,14 +7,13 @@ final class ProPurchaseTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launch()
-        XCTAssertTrue(app.tabBars.buttons["设置"].waitForExistence(timeout: 30))
         let catalog = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "YuBing", withExtension: "storekit"))
         let session = try SKTestSession(contentsOf: catalog)
         session.resetToDefaultState()
         session.clearTransactions()
         session.disableDialogs = true
         session.storefront = "CHN"
+        print("StoreKit UI test storefront", session.storefront)
         defer { session.clearTransactions() }
         func open() {
             let settings = app.tabBars.buttons["设置"]
@@ -24,6 +23,7 @@ final class ProPurchaseTests: XCTestCase {
             XCTAssertTrue(link.waitForExistence(timeout: 10))
             link.tap()
         }
+        app.launch()
         open()
         let buy = app.buttons["pro-buy"]
         XCTAssertTrue(buy.waitForExistence(timeout: 12))

@@ -31,7 +31,7 @@ create_simulator() {
 case "$device" in
   pro)
     id=$(create_simulator pro iPhone-15-Pro-Max iPhone-16-Pro-Max)
-    suite=YuBingUITests/ProPurchaseTests; minimum=1 ;;
+    suite=YuBingUITests/ProPurchaseTests; minimum=2 ;;
   unit|iPhone|launch)
     id=$(create_simulator "$device" iPhone-15-Pro-Max iPhone-16-Pro-Max iPhone-17-Pro)
     if [[ "$device" == unit ]]; then suite=YuBingTests; minimum=33
@@ -45,10 +45,16 @@ esac
 bundle="$results/$device.xcresult"
 xcrun simctl bootstatus "$id" -b >"$results/$device-boot.log"
 if [[ "$device" == pro ]]; then
+  xcrun simctl install "$id" "$RUNNER_TEMP/YuBing-iOS27-test/Build/Products/Debug-iphonesimulator/YuBing.app"
   xcrun simctl status_bar "$id" override --time '9:41' --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
   xcrun simctl ui "$id" appearance dark
 fi
 tests=("-only-testing:$suite")
+if [[ "$device" == pro ]]; then
+  tests+=("-only-testing:YuBingTests/ProStoreTests")
+elif [[ "$device" == unit ]]; then
+  tests+=("-skip-testing:YuBingTests/ProStoreTests")
+fi
 if [[ "$device" == launch || "$device" == iPhone ]]; then
   # Launch outside XCTest so search paths set by Xcode cannot hide missing libraries.
   app="$RUNNER_TEMP/YuBing-iOS27-test/Build/Products/Debug-iphonesimulator/YuBing.app"

@@ -208,6 +208,8 @@ def verify_ipa(path, revision=None):
             if member.is_dir() or not PurePosixPath(member.filename).is_relative_to(APP):
                 continue
             relative = PurePosixPath(member.filename).relative_to(APP)
+            if relative.suffix.lower() == ".storekit" or "StoreKitTest.framework" in relative.parts:
+                raise SystemExit(f"StoreKit test resource in the release app: {member.filename}.")
             app_parts = [part for part in relative.parts if part.endswith(".app")]
             if any(part.endswith(".appex") for part in relative.parts):
                 raise SystemExit(f"Unexpected app extension in {member.filename}.")
@@ -244,6 +246,8 @@ def verify_ipa(path, revision=None):
                 if magic not in MACHO_MAGIC:
                     continue
                 binary = magic + stream.read()
+                if b"StoreKitTest.framework/StoreKitTest" in binary:
+                    raise SystemExit(f"StoreKitTest linked from release binary {member.filename}.")
                 dependencies = set()
                 owner = watch_path if app_parts else APP
                 if member.filename == main_binary:
