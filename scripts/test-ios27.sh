@@ -29,8 +29,12 @@ create_simulator() {
   return 1
 }
 case "$device" in
-  pro)
-    id=$(create_simulator pro iPhone-15-Pro-Max iPhone-16-Pro-Max)
+  pro|proPad)
+    if [[ "$device" == proPad ]]; then
+      id=$(create_simulator proPad iPad-Pro-13-inch-M4-8GB iPad-Pro-13-inch-M4 iPad-Pro-13-inch-M5 iPad-Air-11-inch-M3)
+    else
+      id=$(create_simulator pro iPhone-15-Pro-Max iPhone-16-Pro-Max)
+    fi
     suite=YuBingUITests/ProPurchaseTests; minimum=2 ;;
   unit|iPhone|launch)
     id=$(create_simulator "$device" iPhone-15-Pro-Max iPhone-16-Pro-Max iPhone-17-Pro)
@@ -44,13 +48,13 @@ case "$device" in
 esac
 bundle="$results/$device.xcresult"
 xcrun simctl bootstatus "$id" -b >"$results/$device-boot.log"
-if [[ "$device" == pro ]]; then
+if [[ "$device" == pro || "$device" == proPad ]]; then
   xcrun simctl install "$id" "$RUNNER_TEMP/YuBing-iOS27-test/Build/Products/Debug-iphonesimulator/YuBing.app"
   xcrun simctl status_bar "$id" override --time '9:41' --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
   xcrun simctl ui "$id" appearance dark
 fi
 tests=("-only-testing:$suite")
-if [[ "$device" == pro ]]; then
+if [[ "$device" == pro || "$device" == proPad ]]; then
   tests+=("-only-testing:YuBingTests/ProStoreTests")
 elif [[ "$device" == unit ]]; then
   tests+=("-skip-testing:YuBingTests/ProStoreTests")

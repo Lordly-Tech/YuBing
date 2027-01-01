@@ -16,7 +16,10 @@ final class ProPurchaseTests: XCTestCase {
         print("StoreKit UI test storefront", session.storefront)
         defer { session.clearTransactions() }
         func open() {
-            let settings = app.tabBars.buttons["设置"]
+            let settings = app.descendants(matching: .any).matching(NSPredicate(
+                format: "label == '设置' AND (elementType == %d OR elementType == %d)",
+                XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.staticText.rawValue
+            )).firstMatch
             XCTAssertTrue(settings.waitForExistence(timeout: 30))
             settings.tap()
             let link = app.buttons["settings-pro"]
@@ -37,7 +40,7 @@ final class ProPurchaseTests: XCTestCase {
         add(shot)
         XCTAssertEqual(result, .completed, buy.label)
         XCTAssertTrue(app.buttons["pro-restore"].isHittable)
-        XCTAssertTrue(buy.label.contains("19.9"), buy.label)
+        XCTAssertTrue(buy.label.contains("19.90"), buy.label)
         XCTAssertTrue(buy.label.contains("¥") || buy.label.contains("￥") || buy.label.contains("CNY"), buy.label)
         buy.tap()
         let active = app.descendants(matching: .any)["pro-active"].firstMatch
