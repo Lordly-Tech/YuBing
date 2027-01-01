@@ -15,6 +15,7 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     private var favoriteChanges = WatchFavoriteChanges()
     private var pendingFavorites = Set<Int64>()
     private var remoteClock = WatchRemoteClock()
+    private var phoneArtworkURL: URL?
     private var remoteLyrics: WatchLyricsDocument?
     private var pendingLyrics: WatchLyricsDocument?
     private(set) var catalog = WatchCatalog()
@@ -159,13 +160,21 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         if !onWatch, changedSong || (remoteLyrics == nil && value.lyrics != phone.lyrics) { lyricRevision &+= 1 }
         if value.tracks != phone.tracks { libraryRevision &+= 1 }
         if value.queue != phone.queue || value.currentTrackID != phone.currentTrackID ||
-            value.artwork != phone.artwork || value.currentTitle != phone.currentTitle {
-            let art = musicDirectory.appendingPathComponent("phone-\(value.currentTrackID ?? 0).jpg")
-            if let data = value.artwork { try? data.write(to: art, options: .atomic) }
-            if let old = phone.currentTrackID, old != value.currentTrackID {
-                try? FileManager.default.removeItem(at: musicDirectory.appendingPathComponent("phone-\(old).jpg"))
+            value.artwork != phone.artwork || value.currentTitle != phone.currentTitle ||
+            value.currentArtist != phone.currentArtist || value.duration != phone.duration {
+            // Artwork views reload by URL. Editing the current song's cover keeps its track ID.
+            if value.artwork != phone.artwork {
+                let previous = phoneArtworkURL
+                phoneArtworkURL = value.artwork.flatMap { data in
+                    let url = FileManager.default.temporaryDirectory.appendingPathComponent("phone-\(UUID()).jpg")
+                    do {
+                        try data.write(to: url, options: .atomic)
+                        return url
+                    } catch { return nil }
+                }
+                if let previous { try? FileManager.default.removeItem(at: previous) }
             }
-            let url = value.artwork == nil ? nil : art
+            let url = phoneArtworkURL
             phoneQueue = value.queue.map { song($0, artwork: $0.id == value.currentTrackID ? url : nil) }
             phoneSong = value.currentTrackID.map { id in
                 phoneQueue.first { $0.id == id } ?? song(WatchMusicTrack(id: id, title: value.currentTitle,
