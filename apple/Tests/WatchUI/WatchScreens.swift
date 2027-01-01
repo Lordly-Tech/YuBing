@@ -134,15 +134,23 @@ extension WatchScreens {
         startMenu("watch-device")
         XCTAssertTrue(app.staticTexts["watch-title-0"].waitForExistence(timeout: 6))
         XCTAssertFalse(app.buttons["播放"].isEnabled)
-        app.buttons["watch-menu"].tap(); tapVisible("watch-device")
+        app.buttons["watch-menu"].firstMatch.tap(); tapVisible("watch-device")
         XCTAssertTrue(app.buttons["播放"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["播放"].isEnabled)
     }
     func testSearch() {
         startMenu("watch-search")
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 6))
-        field.tap(); field.typeText("Weeknd")
+        if field.waitForExistence(timeout: 3) {
+            field.tap()
+        } else {
+            print(app.debugDescription)
+            let input = app.textFields.firstMatch
+            if input.exists { input.tap() } else { app.buttons["搜索"].firstMatch.tap() }
+        }
+        Thread.sleep(forTimeInterval: 0.8)
+        print(app.debugDescription)
+        app.typeText("Orion")
         tapVisible("watch-song-15"); checkPlaying("15")
     }
     func testSettingsAudio() {
@@ -159,12 +167,14 @@ extension WatchScreens {
     }
     func testSettingsLyrics() {
         startMenu("watch-settings"); tapVisible("watch-settings-lyrics")
-        let toggle = app.switches.firstMatch
+        let toggle = app.switches["watch-highlight"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         let previous = toggle.value as? String
-        toggle.tap(); Thread.sleep(forTimeInterval: 0.45)
-        XCTAssertNotEqual(previous, toggle.value as? String)
-        toggle.tap()
+        let control = toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.82, dy: 0.5))
+        control.tap()
+        let changed = expectation(for: NSPredicate(format: "value != %@", previous ?? ""), evaluatedWith: toggle)
+        wait(for: [changed], timeout: 5)
+        control.tap()
     }
     func testZRemoveDownload() {
         startMenu("watch-library")

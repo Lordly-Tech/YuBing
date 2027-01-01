@@ -1,43 +1,33 @@
-import shutil, json, pathlib, re, subprocess, sys
-root=pathlib.Path(sys.argv[1]); out=root/'music'; out.mkdir(exist_ok=True)
-for i in (0,1,2,3,5):
-    file=root/f'library/{i}.flac'; data=file.read_bytes(); tags={}
-    assert data[:4]==b'fLaC'
-    off=4; picture=None
-    while off<len(data):
-        kind=data[off]; n=int.from_bytes(data[off+1:off+4],'big'); off+=4
-        if kind&127==0:
-            audio=int.from_bytes(data[off+10:off+18], 'big');rate=audio>>44; duration=round((audio & ((1<<36)-1))*1000/rate)
-        if kind&127==6:
-            q=off+4
-            for _ in range(2): q+=4+int.from_bytes(data[q:q+4],'big')
-            q+=20; picture=data[q:off+n]
-        if kind&127==4:
-            p=off
-            def integer():
-                global p
-                p+=4
-                return int.from_bytes(data[p-4:p],'little')
-            vendor=integer(); p+=vendor
-            for _ in range(integer()):
-                size=integer(); key,_,value=data[p:p+size].decode('utf-8','replace').partition('=');p+=size
-                tags[key.lower()]=value
-        off+=n
-        if kind&128: break
-    lines={}
-    for row in tags.get('lyrics','').splitlines():
-        m=re.match(r'\[(\d+):(\d+(?:\.\d+)?)\](.*)',row)
-        if m and m[3].strip():
-            t=60*int(m[1])+float(m[2]); text=m[3].strip()
-            if t in lines:lines[t]['translation']=text
-            else:lines[t]=dict(id=str(t),time=t,text=text)
-    track=dict(id=i+10,title=tags['title'],artist=tags['artist'],album=tags.get('album'),durationMS=duration)
-    lines=sorted(lines.values(),key=lambda l:l['time'])
-    for a,b in zip(lines,lines[1:]): a['duration']=b['time']-a['time']
-    (out/f'{i+10}.json').write_text(json.dumps(dict(track=track,lyrics=lines,audioExtension='flac',quality='hiResolution' if rate>44100 else 'lossless')))
-    shutil.copyfile(file,out/f'{i+10}.flac')
-    if picture:
-        temp=root/'source-image';temp.write_bytes(picture)
-        subprocess.run(['sips','-Z','400','-s','format','jpeg',str(temp),'--out',str(out/f'{i+10}.flac.jpg')],check=True)
-tracks=[json.loads((out/f'{i}.json').read_text())['track'] for i in (10,11,12,13,15)]
-(out/'catalog.json').write_text(json.dumps(dict(tracks=tracks,playlists=[dict(id=0,name='Favorites',tracks=[]),dict(id=24,name='Test',tracks=[11,15])],updatedAt=0)))
+"""Build an isolated, silent watch library without any user media or network access."""
+import json
+from pathlib import Path
+import sys
+import wave
+import zlib
+from struct import pack
+
+
+def cover(color):
+    def chunk(tag, data):
+        return pack('>I', len(data)) + tag + data + pack('>I', zlib.crc32(tag + data))
+    header = pack('>IIBBBBB', 64, 64, 8, 2, 0, 0, 0)
+    pixels = (b'\0' + bytes(color) * 64) * 64
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) + chunk(b'IDAT', zlib.compress(pixels)) + chunk(b'IEND', b'')
+
+
+out = Path(sys.argv[1]) / 'music'
+out.mkdir(exist_ok=True)
+tracks = []
+for index, title, artist in [(10, 'Delta', 'Echo'), (11, 'Alpha', 'Echo'), (12, 'Echo', 'Nova'),
+                             (13, 'Bravo', 'Lunar'), (15, 'Charlie', 'Orion')]:
+    track = dict(id=index, title=title, artist=artist, album=title, durationMS=120000)
+    tracks.append(track)
+    lines = [dict(id=str(i), time=i * 10, duration=10, text=f'Line {i}', translation=f'第 {i} 行') for i in range(12)]
+    item = dict(track=track, lyrics=lines, audioExtension='wav', quality='lossless')
+    (out / f'{index}.json').write_text(json.dumps(item))
+    with wave.open(str(out / f'{index}.wav'), 'wb') as audio:
+        audio.setparams((1, 2, 44100, 0, 'NONE', 'not compressed'))
+        audio.writeframes(bytes(2 * 44100 * 120))
+    (out / f'{index}.wav.jpg').write_bytes(cover((12 * index, 70, 200)))
+playlists = [dict(id=0, name='Favorites', tracks=[]), dict(id=24, name='Test', tracks=[11, 15])]
+(out / 'catalog.json').write_text(json.dumps(dict(tracks=tracks, playlists=playlists, updatedAt=0)))

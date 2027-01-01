@@ -9,9 +9,10 @@ struct WatchArtwork<Content: View>: View {
     @State private var phase = AsyncImagePhase.empty
 
     var body: some View {
-        content(loaded == url ? phase : .empty)
+        ZStack { content(loaded == url ? phase : .empty) }
             .task(id: url) {
                 guard let url, url.isFileURL else { loaded = nil; phase = .empty; return }
+                guard loaded != url else { return }
                 let data = await Task.detached(priority: .utility) { try? Data(contentsOf: url) }.value
                 guard !Task.isCancelled else { return }
                 loaded = url

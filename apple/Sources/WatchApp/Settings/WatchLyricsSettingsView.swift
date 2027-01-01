@@ -45,6 +45,7 @@ struct WatchLyricsSettingsView: View {
         Form {
             Section("ui.desktop.lyrics.page.content") {
                 Toggle("ui.watch.lyrics.word_highlight", isOn: $wordByWord)
+                    .accessibilityIdentifier("watch-highlight")
                 Toggle("ui.settings.floating_lyrics.show_translation", isOn: $showsTranslation)
                 Toggle("ui.settings.lyrics.content.show_romanization", isOn: $showsRomanization)
 
