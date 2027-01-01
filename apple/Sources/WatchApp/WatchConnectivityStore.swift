@@ -285,7 +285,7 @@ extension WatchConnectivityStore {
         var lists = catalog.playlists.filter { $0.id != 0 }.map { list in
             WatchPlaylist(id: list.id, name: list.name, tracks: list.tracks.compactMap { available[$0] })
         }
-        let favorites = catalog.playlists.first { $0.id == 0 }?.tracks ?? []
+        let favorites: [Int64] = catalog.playlists.first(where: { $0.id == 0 })?.tracks ?? []
         lists.insert(WatchPlaylist(id: 0, name: L10n.string("ui.navigation.library.liked_songs"),
                                    tracks: favorites.compactMap { available[$0] }), at: 0)
         return lists
