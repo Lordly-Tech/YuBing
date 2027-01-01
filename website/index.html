@@ -59,7 +59,11 @@
               >
                 <path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></svg
               >加入 TestFlight</a
-            ><a class="text-link" href="#gallery">浏览界面 <span aria-hidden="true">↓</span></a>
+            ><a class="capsule community" href="https://qm.qq.com/q/SaStsg7gyW">
+              <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                <path d="M4 16a8 8 0 0 1-1.5-4.6C2.5 6.7 6.6 3 12 3s9.5 3.7 9.5 8.4S17.4 20 12 20a11 11 0 0 1-4.1-.8L3 21z"/>
+                <path d="M8 11.5h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.6" stroke-linecap="round"/>
+              </svg>加入 QQ 交流群</a>
           </div>
           <div class="platforms">iPhone <i></i> iPad <i></i> Apple Watch</div>
         </div>
@@ -78,8 +82,15 @@
       <section id="gallery" class="wrap block">
         <div class="section-head">
           <div>
-            <p class="kicker">iPhone</p>
+            <p class="kicker">界面一览</p>
             <h2>从封面，翻到歌里。</h2>
+          </div>
+        </div>
+        <div class="gallery-tools" hidden>
+          <div class="device-picker" role="group" aria-label="选择设备">
+            <button type="button" data-device="phone" aria-pressed="true" aria-controls="views">iPhone</button>
+            <button type="button" data-device="duo" aria-pressed="false" aria-controls="views">iPhone Duo</button>
+            <button type="button" data-device="tablet" aria-pressed="false" aria-controls="views">iPad</button>
           </div>
           <div class="gallery-nav" hidden>
             <button type="button" data-move="-1" aria-label="向左浏览" aria-controls="views">‹</button>
@@ -135,6 +146,18 @@
           <figure>
             <a href="assets/timer.webp"><img loading="lazy" draggable="false" src="assets/timer.webp" alt="选择停止播放的时间" /></a>
             <figcaption>睡眠定时</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/phone-songs.webp"><img loading="lazy" draggable="false" src="assets/phone-songs.webp" alt="收藏歌曲默认歌单" /></a>
+            <figcaption>收藏歌曲</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/phone-filter.webp"><img loading="lazy" draggable="false" src="assets/phone-filter.webp" alt="选择音源和音乐库分类" /></a>
+            <figcaption>切换音源</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/phone-watch-action.webp"><img loading="lazy" draggable="false" src="assets/phone-watch-action.webp" alt="在音乐库右滑歌曲传输到 Apple Watch" /></a>
+            <figcaption>传到手表</figcaption>
           </figure>
         </div>
       </section>
@@ -218,12 +241,13 @@
       <section id="get" class="wrap block get">
         <img src="assets/icon.png" alt="" width="84" height="84" />
         <h2>获取鱼饼</h2>
-        <p>Free 可导入 10 首本地歌曲。鱼饼 Pro 一次买断，曲库不限量，iPhone、iPad 和 Apple Watch 通用。<br />在 iPhone 或 iPad 上安装 TestFlight，打开邀请链接加入测试。</p>
+        <p>免费版可导入 10 首本地歌曲，移除歌曲后可继续导入。<br />鱼饼 Pro 一次买断，解除导入数量限制，iPhone、iPad 和 Apple Watch 通用。</p>
         <div class="actions">
           <a class="cta" href="https://testflight.apple.com/join/We81Rt19"
             >加入 TestFlight <span aria-hidden="true">↗</span></a>
+          <a class="capsule community" href="https://qm.qq.com/q/SaStsg7gyW">加入 QQ 交流群 <span aria-hidden="true">↗</span></a>
         </div>
-        <small>测试版需要 iOS 18.0、iPadOS 18.0 或 watchOS 11.0 及以上版本</small>
+        <small>在 iPhone 或 iPad 上通过 TestFlight 安装，手表通过配对的 iPhone 同步歌曲。<br />支持 iOS 18.0、iPadOS 18.0 和 watchOS 11.0 及以上版本。</small>
       </section>
     </main>
     <footer class="wrap">

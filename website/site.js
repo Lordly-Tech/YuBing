@@ -59,7 +59,34 @@ cover.addEventListener(
 
 const gallery = document.querySelector('.gallery');
 const navigation = document.querySelector('.gallery-nav');
-const cards = [...gallery.children];
+const originals = [...gallery.children];
+let cards = originals;
+const deviceButtons = document.querySelectorAll('.device-picker button');
+const screens = {
+  duo: new Set(['shelf','player','library','lyrics','queue','discover','editor','batch','timer','songs','filter','watch-action']),
+  tablet: new Set(['shelf','player','library','lyrics','album','artist','queue','discover','editor','batch','timer','timing']),
+};
+function selectDevice(device) {
+  for (const button of deviceButtons) button.setAttribute('aria-pressed', String(button.dataset.device === device));
+  gallery.dataset.device = device;
+  cards = device === 'phone' ? originals : originals.flatMap((original) => {
+    const key = original.querySelector('img').getAttribute('src').replace(/^assets\/(phone-)?|\.webp$/g, '');
+    if (!screens[device].has(key)) return [];
+    const card = original.cloneNode(true);
+    const image = card.querySelector('img');
+    const file = device === 'tablet' && key === 'player' ? 'ipad'
+      : device === 'tablet' && key === 'shelf' ? 'tablet-playing-shelf' : `${device}-${key}`;
+    image.src = `assets/${file}.webp`;
+    card.querySelector('a').href = image.src;
+    if (device === 'tablet' && key === 'shelf') image.alt = 'iPad 双排 Cover Flow 专辑架';
+    return [card];
+  });
+  gallery.replaceChildren(...cards);
+  gallery.scrollLeft = 0;
+  updateGallery();
+}
+for (const button of deviceButtons) button.addEventListener('click', () => selectDevice(button.dataset.device));
+document.querySelector('.gallery-tools').hidden = false;
 const [previous, next] = navigation.querySelectorAll('button');
 const counter = navigation.querySelector('span');
 function updateGallery() {
@@ -122,15 +149,14 @@ window.addEventListener('pointercancel', endDrag);
 const dialog = document.querySelector('dialog');
 const preview = dialog.querySelector('img');
 if (dialog.showModal) {
-  for (const link of document.querySelectorAll('.phone, .gallery a, .tablet')) {
-    link.addEventListener('click', (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      preview.src = link.href;
-      preview.alt = link.querySelector('img').alt;
-      dialog.showModal();
-    });
-  }
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('.phone, .gallery a, .tablet');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    preview.src = link.href;
+    preview.alt = link.querySelector('img').alt;
+    dialog.showModal();
+  });
   dialog.addEventListener('click', (event) => {
     if (event.target !== preview) dialog.close();
   });

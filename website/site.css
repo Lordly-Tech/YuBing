@@ -179,8 +179,13 @@ p {
   letter-spacing: 0.02em;
 }
 .actions {
-  gap: 30px;
+  gap: 14px;
   flex-wrap: wrap;
+}
+.community {
+  min-height: 54px;
+  font-size: 16px;
+  padding-inline: 23px;
 }
 .cta {
   background: var(--gold);
@@ -353,9 +358,38 @@ h2 {
   grid-template-columns: repeat(3, 1fr);
   gap: 40px 5%;
 }
+.gallery-tools,
+.device-picker,
 .gallery-nav {
   display: flex;
   align-items: center;
+}
+#gallery .section-head {
+  margin-bottom: 30px;
+}
+.gallery-tools {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.device-picker {
+  padding: 4px;
+  border-radius: 99px;
+  background: #242220;
+}
+.device-picker button {
+  color: #d5d1cb;
+  padding: 11px 20px;
+  font-size: 15px;
+  border-radius: 99px;
+}
+.device-picker button[aria-pressed="true"] {
+  background: var(--gold);
+  color: #251907;
+  font-weight: 600;
+}
+.gallery-nav {
   gap: 16px;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
@@ -387,6 +421,27 @@ h2 {
 figure {
   flex: 0 0 clamp(205px, 20vw, 268px);
   scroll-snap-align: start;
+}
+.gallery[data-device="duo"] figure {
+  flex-basis: clamp(240px, 26vw, 360px);
+}
+.gallery[data-device="duo"] a,
+.gallery[data-device="duo"] img {
+  border-radius: 10% / 6.9%;
+}
+.gallery[data-device="duo"] img {
+  aspect-ratio: 1398 / 2034;
+}
+.gallery[data-device="tablet"] figure {
+  flex-basis: min(75%, 692px);
+}
+.gallery[data-device="tablet"] a {
+  border-radius: 5% / 6.6%;
+  padding: 2%;
+}
+.gallery[data-device="tablet"] img {
+  aspect-ratio: 4 / 3;
+  border-radius: 3% / 4%;
 }
 .gallery a,
 .tablet {
@@ -660,13 +715,34 @@ html:has(dialog[open]) {
     font-size: 16px;
     line-height: 1.65;
   }
-  .actions {
-    gap: 22px;
-  }
-  .cta {
+  .cta,
+  .community {
     min-height: 48px;
-    padding: 13px 21px;
+    padding: 13px 17px;
     font-size: 15px;
+  }
+  .gallery-tools {
+    justify-content: center;
+  }
+  .device-picker button {
+    font-size: 14px;
+    padding: 10px 14px;
+  }
+  .gallery[data-device="duo"],
+  .gallery[data-device="tablet"] {
+    padding-inline: max(7vw, calc(50vw - var(--half)));
+  }
+  .gallery[data-device="duo"] {
+    --half: 165px;
+  }
+  .gallery[data-device="tablet"] {
+    --half: 300px;
+  }
+  .gallery[data-device] figure {
+    flex-basis: min(86vw, calc(2 * var(--half, 130px)));
+  }
+  .gallery[data-device="phone"] figure {
+    flex-basis: min(65vw, 260px);
   }
   .platforms {
     font-size: 13px;
@@ -789,10 +865,13 @@ html:has(dialog[open]) {
     font-size: 14px;
   }
   .actions {
-    gap: 14px;
+    gap: 8px;
   }
-  .cta {
-    padding-inline: 15px;
+  .cta,
+  .community {
+    padding-inline: 10px;
+    font-size: 14px;
+    gap: 5px;
   }
   .text-link {
     font-size: 14px;
