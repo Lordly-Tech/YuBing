@@ -150,3 +150,7 @@
 "ui.sleep_timer.estimated_stop" = "预计停止";
 "ui.sleep_timer.current" = "当前计时";
 "ui.sleep_timer.minutes_later" = "%ld 分钟后";
+"ui.watch.openPhone" = "请在 iPhone 上打开鱼饼。";
+"ui.watch.unreachable" = "iPhone 未连接";
+"ui.watch.saveFailed" = "保存失败：%@";
+"ui.watch.receiveFailed" = "接收失败：%@";

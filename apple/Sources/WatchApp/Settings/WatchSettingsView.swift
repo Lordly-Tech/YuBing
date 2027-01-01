@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct WatchSettingsView: View {
+    @EnvironmentObject private var coordinator: WatchPlaybackCoordinator
     @AppStorage(AppLanguage.storageKey)
     private var appLanguage: AppLanguage = .system
 
@@ -25,10 +26,12 @@ struct WatchSettingsView: View {
             }
 
             Section("ui.watch.settings.player") {
-                NavigationLink {
-                    WatchAudioSettingsView()
-                } label: {
-                    Label("ui.watch.settings.audio", systemImage: "speaker.wave.2")
+                if coordinator.library.onWatch || coordinator.effectiveStreamingQuality != nil {
+                    NavigationLink {
+                        WatchAudioSettingsView()
+                    } label: {
+                        Label("ui.watch.settings.audio", systemImage: "speaker.wave.2")
+                    }
                 }
 
                 NavigationLink {

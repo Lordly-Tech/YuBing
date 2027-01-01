@@ -278,6 +278,8 @@ final class WatchPlaybackStore: ObservableObject {
             guard generation == loadGeneration else { return }
             isLoading = false
             isPlaying = false
+            player.unload()
+            clearNowPlaying()
             errorMessage = error.localizedDescription
         }
     }
@@ -314,6 +316,7 @@ final class WatchPlaybackStore: ObservableObject {
         if selected == nil {
             suspend()
             player.unload()
+            clearNowPlaying()
             progress = 0
         }
         if next != queue {
@@ -438,12 +441,15 @@ final class WatchPlaybackStore: ObservableObject {
                     self.seek(to: 0)
                     self.player.play()
                     self.isPlaying = self.player.isPlaying
+                    self.publishNowPlaying()
                 } else { await self.next() }
             }
         }
         player.onFailure = { [weak self] error in
             self?.isPlaying = false
             self?.isLoading = false
+            self?.player.unload()
+            self?.clearNowPlaying()
             self?.errorMessage = error.localizedDescription
         }
     }
@@ -480,6 +486,7 @@ final class WatchPlaybackStore: ObservableObject {
             return
         }
 
+        guard api.onWatch, player.hasCurrentItem else { return }
         switch type {
         case .began:
             wasPlayingBeforeInterruption = isPlaying

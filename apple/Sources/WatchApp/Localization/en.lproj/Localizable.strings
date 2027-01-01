@@ -150,3 +150,7 @@
 "ui.sleep_timer.estimated_stop" = "Estimated Stop";
 "ui.sleep_timer.current" = "Current Timer";
 "ui.sleep_timer.minutes_later" = "In %ld Minutes";
+"ui.watch.openPhone" = "Open YuBing on your iPhone.";
+"ui.watch.unreachable" = "iPhone disconnected";
+"ui.watch.saveFailed" = "Could not save the file. %@";
+"ui.watch.receiveFailed" = "Could not receive the file. %@";

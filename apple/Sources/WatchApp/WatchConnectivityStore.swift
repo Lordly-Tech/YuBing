@@ -82,7 +82,7 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     func sendToPhone(_ command: WatchMusicCommand) -> Bool {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated,
               let data = try? JSONEncoder().encode(command) else {
-            message = "请在 iPhone 上打开鱼饼。"
+            message = L10n.string("ui.watch.openPhone")
             return false
         }
         let session = WCSession.default
@@ -96,7 +96,7 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         } else if command.action == .syncOffline {
             session.transferUserInfo(payload)
         } else {
-            message = "iPhone 未连接"
+            message = L10n.string("ui.watch.unreachable")
             return false
         }
         return true
@@ -273,10 +273,10 @@ extension WatchConnectivityStore: WCSessionDelegate {
             try FileManager.default.moveItem(at: file.fileURL, to: destination)
             Task { @MainActor [weak self] in
                 do { try self?.installIfComplete(id, job: job) }
-                catch { self?.message = "保存失败：\(error.localizedDescription)" }
+                catch { self?.message = L10n.format("ui.watch.saveFailed", error.localizedDescription) }
             }
         } catch {
-            Task { @MainActor [weak self] in self?.message = "接收失败：\(error.localizedDescription)" }
+            Task { @MainActor [weak self] in self?.message = L10n.format("ui.watch.receiveFailed", error.localizedDescription) }
         }
     }
 }

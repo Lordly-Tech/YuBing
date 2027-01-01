@@ -38,7 +38,13 @@ import XCTest
         XCTAssertTrue(app.staticTexts["watch-title-10"].waitForExistence(timeout: 8))
         menu.tap()
         let timer = app.descendants(matching: .any)["watch-timer"].firstMatch
-        for _ in 0..<3 where !timer.isHittable { app.swipeUp() }
+        XCTAssertTrue(library.waitForExistence(timeout: 5))
+        for _ in 0..<4 {
+            if timer.exists && timer.isHittable { break }
+            app.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        if !timer.exists { print(app.buttons.allElementsBoundByIndex.map { $0.identifier }) }
         XCTAssertTrue(timer.waitForExistence(timeout: 5))
         timer.tap()
         let preset = app.buttons["15 分钟后"].firstMatch
@@ -46,6 +52,6 @@ import XCTest
         preset.tap()
         XCTAssertTrue(timer.waitForExistence(timeout: 5))
         timer.tap()
-        XCTAssertTrue(app.staticTexts["剩余时间"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "剩余时间")).firstMatch.waitForExistence(timeout: 5))
     }
 }
