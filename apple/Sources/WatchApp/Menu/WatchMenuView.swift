@@ -98,6 +98,7 @@ private struct WatchPhoneImportView: View {
     @ObservedObject var api: WatchConnectivityStore
     @State private var selected = Set<Int64>()
     @State private var pendingLibrary: [Int64]?
+    @State private var refreshFailed = false
 
     private var tracks: [WatchRecentTrack] { api.phoneRecent ?? [] }
     private var available: [Int64] { api.missingDownloads(tracks.map(\.id)) }
@@ -110,11 +111,12 @@ private struct WatchPhoneImportView: View {
                     Label("ui.watch.unreachable", systemImage: "iphone.slash")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                if api.phoneRecent == nil {
+                if api.phoneRecent == nil || (api.isPhoneReachable && refreshFailed) {
                     Text("ui.watch.openPhone").foregroundStyle(.secondary)
-                } else if tracks.isEmpty {
+                }
+                if api.phoneRecent != nil && tracks.isEmpty {
                     Text("ui.library.no_history").foregroundStyle(.secondary)
-                } else {
+                } else if !tracks.isEmpty {
                     if !available.isEmpty {
                         let allSelected = chosen.count == available.count
                         Button {
@@ -129,10 +131,11 @@ private struct WatchPhoneImportView: View {
                         trackRow(track)
                     }
                 }
-                if api.isPhoneReachable {
-                    Button { api.refreshPhoneRecent() } label: {
-                        Label("ui.watch.import.refresh", systemImage: "arrow.clockwise")
-                    }
+                Button {
+                    refreshFailed = false
+                    api.refreshPhoneRecent { refreshFailed = true }
+                } label: {
+                    Label("ui.watch.import.refresh", systemImage: "arrow.clockwise")
                 }
             } header: {
                 Text("ui.watch.import.recent").accessibilityIdentifier("watch-import-recent")
@@ -168,7 +171,14 @@ private struct WatchPhoneImportView: View {
             }
             Button("ui.watch.import.cancel", role: .cancel) {}
         }
-        .onChange(of: api.isPhoneReachable, initial: true) { api.refreshPhoneRecent() }
+        .onAppear {
+            if !api.isPhoneReachable { api.activate() }
+        }
+        .onChange(of: api.isPhoneReachable, initial: true) {
+            refreshFailed = false
+            if api.isPhoneReachable { api.refreshPhoneRecent() }
+        }
+        .onChange(of: api.phoneRecent) { refreshFailed = false }
         .onChange(of: available) { selected.formIntersection(available) }
     }
 

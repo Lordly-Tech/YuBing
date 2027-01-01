@@ -275,13 +275,6 @@ enum WatchRepeatMode: String, CaseIterable, Identifiable {
     }
 }
 
-enum WatchPagePhase<Value> {
-    case idle
-    case loading
-    case loaded(Value)
-    case failed(String)
-}
-
 enum WatchArtworkURL {
     static func make(from source: String?, dimension: Int) -> URL? {
         guard let source = source?.trimmingCharacters(in: .whitespacesAndNewlines),

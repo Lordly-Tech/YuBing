@@ -6,6 +6,7 @@ import WatchConnectivity
 @MainActor
 final class WatchConnectivityStore: NSObject, ObservableObject {
     @Published private(set) var isPhoneReachable = false
+    private var isActivating = false
     @Published private(set) var phoneRecent: [WatchRecentTrack]?
     private var phoneRecentDate: TimeInterval = 0
     @Published var message: String?
@@ -49,27 +50,35 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     }
 
     func activate() {
-        if WCSession.isSupported() {
-            let session = WCSession.default
-            session.delegate = self
-            if session.activationState == .activated {
-                updateConnection(session)
-            } else if session.activationState == .notActivated {
-                session.activate()
-            }
+        guard WCSession.isSupported(), !isActivating else { return }
+        let session = WCSession.default
+        session.delegate = self
+        if session.activationState == .activated {
+            updateConnection(session)
+        } else if session.activationState == .notActivated {
+            isActivating = true
+            session.activate()
         }
     }
 
     private func updateConnection(_ session: WCSession) {
-        guard session.activationState == .activated else { return }
+        guard session.activationState == .activated, session.isCompanionAppInstalled else {
+            isPhoneReachable = false
+            return
+        }
+        let becameReachable = !isPhoneReachable && session.isReachable
         isPhoneReachable = session.isReachable
         readRecentPayload(session.receivedApplicationContext)
         flushFavorites()
-        if isPhoneReachable { sendToPhone(.init(action: .catalog)) }
+        if becameReachable { sendToPhone(.init(action: .catalog)) }
     }
 
-    func refreshPhoneRecent() {
-        if isPhoneReachable { sendToPhone(.init(action: .recent)) }
+    func refreshPhoneRecent(onFailure: (@MainActor @Sendable () -> Void)? = nil) {
+        guard isPhoneReachable else {
+            activate()
+            return
+        }
+        if !sendToPhone(.init(action: .recent), onFailure: onFailure) { onFailure?() }
     }
 
     nonisolated private func readRecentPayload(_ payload: [String: Any]) {
@@ -94,30 +103,36 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         guard !missing.isEmpty else { return false }
         for start in stride(from: 0, to: missing.count, by: 500) {
             let batch = Array(missing.dropFirst(start).prefix(500))
-            guard sendToPhone(.init(action: .syncOffline, trackIDs: batch)) else { return false }
+            guard sendToPhone(.init(action: .syncOffline, trackIDs: batch)) else {
+                activate()
+                message = L10n.string("ui.watch.openPhone")
+                return false
+            }
         }
         message = L10n.string(isPhoneReachable ? "ui.watch.transfer.sent" : "ui.watch.transfer.waiting")
         return true
     }
 
     @discardableResult
-    private func sendToPhone(_ command: WatchMusicCommand) -> Bool {
+    private func sendToPhone(
+        _ command: WatchMusicCommand,
+        onFailure: (@MainActor @Sendable () -> Void)? = nil
+    ) -> Bool {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated,
-              let data = try? JSONEncoder().encode(command) else {
-            message = L10n.string("ui.watch.openPhone")
-            return false
-        }
+              WCSession.default.isCompanionAppInstalled,
+              let data = try? JSONEncoder().encode(command) else { return false }
         let session = WCSession.default
         let payload = ["watchMusicCommand": data]
-        if command.action == .favorite || command.action == .syncOffline {
+        switch command.action {
+        case .favorite, .syncOffline:
             session.transferUserInfo(payload)
-        } else if session.isReachable {
-            session.sendMessage(payload, replyHandler: nil) { [weak self] error in
-                Task { @MainActor in self?.message = error.localizedDescription }
+        case .catalog, .recent:
+            guard session.isReachable else { return false }
+            // Background refreshes are optional. Only the import screen can request feedback.
+            session.sendMessage(payload, replyHandler: nil) { _ in
+                guard let onFailure else { return }
+                Task { @MainActor in onFailure() }
             }
-        } else {
-            message = L10n.string("ui.watch.unreachable")
-            return false
         }
         return true
     }
@@ -235,9 +250,18 @@ extension WatchConnectivityStore: WCSessionDelegate {
         error: Error?
     ) {
         Task { @MainActor [weak self] in
-            if let error { self?.message = error.localizedDescription }
-            else { self?.updateConnection(session) }
+            guard let self else { return }
+            isActivating = false
+            guard activationState == .activated, error == nil else {
+                isPhoneReachable = false
+                return
+            }
+            updateConnection(session)
         }
+    }
+
+    nonisolated func sessionCompanionAppInstalledDidChange(_ session: WCSession) {
+        Task { @MainActor [weak self] in self?.updateConnection(session) }
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {

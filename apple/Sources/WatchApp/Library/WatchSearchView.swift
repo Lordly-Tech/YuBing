@@ -4,53 +4,77 @@ struct WatchSearchView: View {
     @ObservedObject var api: WatchConnectivityStore
 
     @State private var query = ""
-    @State private var phase: WatchPagePhase<[WatchSong]> = .idle
+    @State private var results: [WatchSong] = []
+    @ScaledMetric(relativeTo: .caption) private var fieldHeight: CGFloat = 32
+
+    private var keywords: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     var body: some View {
-        Group {
-            switch phase {
-            case .idle:
-                ContentUnavailableView(
-                    "ui.watch.search.empty.title",
-                    systemImage: "magnifyingglass",
-                    description: Text("ui.watch.search.empty.description")
-                )
-            case .loading:
-                ProgressView("ui.watch.search.searching")
-            case .failed(let message):
-                ContentUnavailableView(
-                    "ui.watch.search.failed",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(message)
-                )
-            case .loaded(let songs):
-                if songs.isEmpty {
-                    ContentUnavailableView.search(text: query)
-                } else {
-                    WatchSongList(api: api, songs: songs) { EmptyView() }
+        VStack(spacing: 0) {
+            searchField
+            if results.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "music.note.list")
+                        .font(.title3)
+                        .accessibilityHidden(true)
+                    if keywords.isEmpty {
+                        Text("ui.watch.search.empty.description")
+                    } else {
+                        Text("ui.watch.search.noResults")
+                    }
                 }
+                .font(.caption2)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                WatchSongList(api: api, songs: results) { EmptyView() }
             }
         }
         .navigationTitle("ui.navigation.search")
-        .searchable(
-            text: $query,
-            prompt: Text("ui.watch.search.prompt")
-        )
-        .onChange(of: api.libraryRevision) { Task { await search() } }
-        .onChange(of: query) {
-            Task { await search() }
+        .onChange(of: api.libraryRevision) { search() }
+        .onChange(of: keywords) { search() }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "magnifyingglass")
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField("ui.watch.search.prompt", text: $query)
+                .textFieldStyle(.plain)
+                .submitLabel(.search)
+                .font(.caption)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("watch-search-field")
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 32, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("ui.watch.search.clear")
+                .accessibilityIdentifier("watch-search-clear")
+            }
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, query.isEmpty ? 10 : 0)
+        .frame(maxWidth: 150, minHeight: max(44, fieldHeight))
+        .background {
+            Capsule().fill(.white.opacity(0.12)).frame(height: fieldHeight)
         }
     }
 
-    private func search() async {
-        let keywords = query.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
-        guard !keywords.isEmpty else {
-            phase = .idle
-            return
-        }
-        phase = .loaded(api.searchSongs(keywords))
+    private func search() {
+        results = keywords.isEmpty ? [] : api.searchSongs(keywords)
     }
 }
 

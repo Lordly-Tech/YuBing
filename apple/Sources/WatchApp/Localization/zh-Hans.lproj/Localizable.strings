@@ -74,11 +74,10 @@
 "ui.watch.repeat.off.hint" = "循环已关闭。轻点切换为列表循环。";
 "ui.watch.repeat.one.hint" = "正在单曲循环。轻点关闭循环。";
 "ui.watch.repeat.song" = "单曲循环";
-"ui.watch.search.empty.description" = "输入歌曲、歌手或专辑名称。";
-"ui.watch.search.empty.title" = "搜索音乐库";
-"ui.watch.search.failed" = "搜索失败";
-"ui.watch.search.prompt" = "歌曲、歌手或专辑";
-"ui.watch.search.searching" = "正在搜索";
+"ui.watch.search.empty.description" = "歌曲、歌手或专辑";
+"ui.watch.search.prompt" = "搜索音乐库";
+"ui.watch.search.clear" = "清除搜索";
+"ui.watch.search.noResults" = "没有找到歌曲";
 "ui.watch.settings.player" = "播放器";
 "ui.watch.transfer.sent" = "已请求同步";
 "ui.watch.transfer.waiting" = "等待连接 iPhone";

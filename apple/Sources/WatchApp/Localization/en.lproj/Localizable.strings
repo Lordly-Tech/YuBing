@@ -74,11 +74,10 @@
 "ui.watch.repeat.off.hint" = "Repeat is off. Tap to repeat all.";
 "ui.watch.repeat.one.hint" = "Repeating the current song. Tap to turn repeat off.";
 "ui.watch.repeat.song" = "Repeat One";
-"ui.watch.search.empty.description" = "Enter a song, artist, or album name.";
-"ui.watch.search.empty.title" = "Search Library";
-"ui.watch.search.failed" = "Search Failed";
-"ui.watch.search.prompt" = "Song, artist, or album";
-"ui.watch.search.searching" = "Searching";
+"ui.watch.search.empty.description" = "Song, artist, or album";
+"ui.watch.search.prompt" = "Search Library";
+"ui.watch.search.clear" = "Clear Search";
+"ui.watch.search.noResults" = "No songs found";
 "ui.watch.settings.player" = "Player";
 "ui.watch.transfer.sent" = "Sync requested";
 "ui.watch.transfer.waiting" = "Waiting for iPhone";

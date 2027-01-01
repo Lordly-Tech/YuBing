@@ -156,8 +156,11 @@ extension WatchScreens {
     }
     func testSearch() {
         startMenu("watch-search")
-        let field = app.textFields.firstMatch
+        let field = find("watch-search-field")
         XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        XCTAssertLessThanOrEqual(field.frame.height, 44)
+        XCTAssertFalse(find("watch-search-clear").exists)
         // The watch keyboard uses the system language independently of the app.
         // A line break inserts text instead of submitting the search.
         let submit = app.navigationBars.buttons.matching(
@@ -173,6 +176,7 @@ extension WatchScreens {
         XCTAssertTrue(submit.wait(for: \.isEnabled, toEqual: true, timeout: 5))
         submit.tap()
         XCTAssertTrue(find("watch-song-15").waitForExistence(timeout: 8))
+        XCTAssertTrue(find("watch-search-clear").isHittable)
         XCTAssertFalse(find("watch-song-11").exists)
         tapVisible("watch-song-15"); checkPlaying("15")
     }
