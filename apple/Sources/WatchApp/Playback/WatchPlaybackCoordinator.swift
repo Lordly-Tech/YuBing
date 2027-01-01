@@ -23,35 +23,35 @@ final class WatchPlaybackCoordinator: ObservableObject {
     }
 
     var song: WatchSong? {
-        library.onWatch ? standalone.currentSong : library.phoneSong
+        standalone.currentSong
     }
 
     var queue: [WatchSong] {
-        library.onWatch ? standalone.queue : library.phoneQueue
+        standalone.queue
     }
 
     var currentIndex: Int {
-        library.onWatch ? standalone.currentIndex : (library.phoneQueue.firstIndex { $0.id == library.phone.currentTrackID } ?? -1)
+        standalone.currentIndex
     }
 
     var playbackOrderIndices: [Int] {
-        library.onWatch ? standalone.playbackOrderIndices : Array(library.phoneQueue.indices)
+        standalone.playbackOrderIndices
     }
 
     var isPlaying: Bool {
-        library.onWatch ? standalone.isPlaying : (library.isPhoneReachable && library.phone.isPlaying)
+        standalone.isPlaying
     }
 
     var duration: TimeInterval {
-        library.onWatch ? standalone.duration : library.phone.duration
+        standalone.duration
     }
 
     var repeatMode: WatchRepeatMode {
-        library.onWatch ? standalone.repeatMode : (WatchRepeatMode(rawValue: library.phone.repeatMode ?? "") ?? .off)
+        standalone.repeatMode
     }
 
     var isShuffled: Bool {
-        library.onWatch ? standalone.isShuffled : (library.phone.isShuffled ?? false)
+        standalone.isShuffled
     }
 
     var volume: Double {
@@ -59,7 +59,7 @@ final class WatchPlaybackCoordinator: ObservableObject {
     }
 
     var isLoading: Bool {
-        library.onWatch ? standalone.isLoading : false
+        standalone.isLoading
     }
 
     var errorMessage: String? {
@@ -67,62 +67,38 @@ final class WatchPlaybackCoordinator: ObservableObject {
     }
 
     var effectiveStreamingQuality: WatchStreamingQuality? {
-        library.onWatch ? standalone.effectiveStreamingQuality : library.phone.quality.flatMap(WatchStreamingQuality.init(rawValue:))
+        standalone.effectiveStreamingQuality
     }
 
     func position(at date: Date = Date()) -> TimeInterval {
-        library.onWatch ? standalone.position(at: date) : library.remotePosition(at: date)
-    }
-
-    func switchDevice() {
-        if library.onWatch { standalone.leaveWatchPlayback() }
-        library.changeSource()
-        selection &+= 1
+        standalone.position(at: date)
     }
 
     func play(_ song: WatchSong, in songs: [WatchSong]? = nil) async {
-        if library.onWatch {
-            selection &+= 1
-            await standalone.play(song, in: songs)
-        } else {
-            let list = songs ?? []
-            let index = list.firstIndex { $0.id == song.id } ?? 0
-            let start = max(0, min(index - 50, list.count - 500))
-            let ids = list.dropFirst(start).prefix(500).map(\.id)
-            if library.sendToPhone(.init(action: .play, trackID: song.id, trackIDs: ids)) {
-                selection &+= 1
-            }
-        }
+        selection &+= 1
+        await standalone.play(song, in: songs)
     }
 
     func togglePlayback() {
-        guard library.onWatch else { library.sendToPhone(.init(action: .toggle)); return }
         standalone.togglePlayback()
     }
 
     func previous() async {
-        guard library.onWatch else { library.sendToPhone(.init(action: .previous)); return }
         await standalone.previous()
     }
 
     func next() async {
-        guard library.onWatch else { library.sendToPhone(.init(action: .next)); return }
         await standalone.next()
     }
 
     func seek(to position: TimeInterval) {
-        guard library.onWatch else { library.sendToPhone(.init(action: .seek, position: position)); return }
         standalone.seek(to: position)
     }
 
     func playQueueItem(at index: Int) async {
         guard queue.indices.contains(index) else { return }
-        if library.onWatch {
-            selection &+= 1
-            await standalone.playQueueItem(at: index)
-        } else if library.sendToPhone(.init(action: .playFromQueue, trackID: queue[index].id)) {
-            selection &+= 1
-        }
+        selection &+= 1
+        await standalone.playQueueItem(at: index)
     }
 
     func cycleRepeatMode() {
@@ -130,7 +106,6 @@ final class WatchPlaybackCoordinator: ObservableObject {
     }
 
     func setRepeatMode(_ mode: WatchRepeatMode) {
-        guard library.onWatch else { library.sendToPhone(.init(action: .mode, repeatMode: mode.rawValue)); return }
         standalone.setRepeatMode(mode)
     }
 
@@ -139,7 +114,6 @@ final class WatchPlaybackCoordinator: ObservableObject {
     }
 
     func setShuffleEnabled(_ isEnabled: Bool) {
-        guard library.onWatch else { library.sendToPhone(.init(action: .mode, enabled: isEnabled)); return }
         standalone.setShuffleEnabled(isEnabled)
     }
 
@@ -147,10 +121,6 @@ final class WatchPlaybackCoordinator: ObservableObject {
         isShuffled: Bool,
         repeatMode: WatchRepeatMode
     ) {
-        guard library.onWatch else {
-            library.sendToPhone(.init(action: .mode, enabled: isShuffled, repeatMode: repeatMode.rawValue))
-            return
-        }
         standalone.setPlaybackMode(
             isShuffled: isShuffled,
             repeatMode: repeatMode
@@ -159,10 +129,6 @@ final class WatchPlaybackCoordinator: ObservableObject {
 
     func setVolume(_ value: Double) {
         standalone.setVolume(value)
-    }
-
-    func reloadForSelectedQuality() async {
-        await standalone.reloadForSelectedQuality()
     }
 
     func setRestoresLastSession(_ isEnabled: Bool) {

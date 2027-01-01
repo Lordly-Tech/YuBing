@@ -17,7 +17,7 @@ struct WatchLibrarySongsView: View {
             } else if recent {
                 Text("ui.library.no_history").foregroundStyle(.secondary)
             } else {
-                if api.onWatch { WatchDownloadButton(api: api) }
+                WatchDownloadButton(api: api)
                 Text("ui.watch.library.empty").foregroundStyle(.secondary)
             }
         }
@@ -68,14 +68,8 @@ struct WatchSongList<Header: View>: View {
             }.tint(.accentColor)
         }
         .swipeActions(allowsFullSwipe: false) {
-            if api.onWatch {
-                Button(role: .destructive) { pendingRemoval = song } label: {
-                    Label("ui.watch.remove", systemImage: "trash")
-                }
-            } else if api.offlineTracks[song.id] == nil {
-                Button { api.requestDownloads([song.id]) } label: {
-                    Label("ui.watch.download", systemImage: "arrow.down.circle")
-                }.tint(.accentColor)
+            Button(role: .destructive) { pendingRemoval = song } label: {
+                Label("ui.watch.remove", systemImage: "trash")
             }
         }
     }

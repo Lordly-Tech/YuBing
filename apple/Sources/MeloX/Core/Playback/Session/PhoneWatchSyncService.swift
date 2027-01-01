@@ -13,31 +13,17 @@ final class PhoneWatchSyncService: NSObject {
     private var jobIDs: [Int: UUID] = [:]
     private var progressByTrack: [Int: [Progress]] = [:]
     private var publishTask: Task<Void, Never>?
-    private var lastSnapshot: WatchMusicSnapshot?
     private var offlineSyncTask: Task<Void, Never>?
     private var pendingOfflineTrackIDs: [Int] = []
     private var scheduledOfflineTrackIDs = Set<Int>()
     private var transferredExports: [Int: [URL]] = [:]
     private var remainingTransfers: [Int: Int] = [:]
 
-    private var artworkURL: URL?
-    private var artworkTask: Task<Void, Never>?
-    private var artwork: Data?
     private var lastCatalog: WatchCatalog?
     private var catalogDirty = true
     private var favoriteReceipt: UUID? = UserDefaults.standard.string(forKey: "watch.favoriteReceipt").flatMap(UUID.init(uuidString:))
     private var observingCatalog = false
     private var catalogInFlight: URL?
-    private var lyricsInFlight: URL?
-    private var lyricsKey: LyricsKey?
-    private var lyricsToken: UUID?
-
-    private struct LyricsKey: Equatable {
-        let id: Int?
-        let revision: Int
-        let offset: TimeInterval
-    }
-
     init(library: LibraryStore, player: PlayerStore) {
         self.library = library
         self.player = player
@@ -49,7 +35,7 @@ final class PhoneWatchSyncService: NSObject {
         let session = WCSession.default
         session.delegate = self
         session.activate()
-        publish(force: true)
+        publish()
         publishTask?.cancel()
         publishTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -72,7 +58,6 @@ final class PhoneWatchSyncService: NSObject {
                         artists: song.artists.count > 1 ? song.artists.map(\.name) : nil)
     }
 
-    // A whole library belongs in a file, never in the frequently updated player context.
     private func publishCatalog(_ session: WCSession) {
         guard catalogDirty, catalogInFlight == nil else { return }
         func readLibrary() -> WatchCatalog {
@@ -121,125 +106,19 @@ final class PhoneWatchSyncService: NSObject {
         }.value
     }
 
-    private func prepareArtwork() {
-        let url = player.currentSong?.album?.artworkURL
-        guard artworkURL != url else { return }
-        artworkURL = url
-        artworkTask?.cancel()
-        artwork = nil
-        guard let url else { return }
-        artworkTask = Task { [weak self] in
-            let cover = await Self.thumbnail(url, byteLimit: 24_000)
-            guard !Task.isCancelled, self?.artworkURL == url else { return }
-            self?.artwork = cover
-            self?.publish()
-        }
-    }
-
-    private func publishLyrics(_ session: WCSession) {
-        let key = LyricsKey(id: player.currentSong?.id, revision: player.lyricRevision, offset: player.songLyricOffset)
-        guard key != lyricsKey else { return }
-        lyricsToken = nil
-        guard session.isReachable, lyricsInFlight == nil else { return }
-        guard let document = player.watchLyricsDocument else { lyricsKey = key; return }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("YuBing-Lyrics-\(document.token).json")
-        do {
-            try JSONEncoder().encode(document).write(to: url, options: .atomic)
-            lyricsInFlight = url
-            lyricsToken = document.token
-            lyricsKey = key
-            session.transferFile(url, metadata: ["watchLyrics": true])
-        } catch { try? FileManager.default.removeItem(at: url) }
-    }
-
-    private func makeSnapshot() -> WatchMusicSnapshot {
-        let tracks = library.songs.prefix(100).map(watchTrack)
-        let start = max(0, min(player.currentIndex - 10, player.queue.count - 50))
-        let queue = player.queue.dropFirst(start).prefix(50).map(watchTrack)
-        let quality = player.currentAudioInfo.map { $0.isHiRes ? "hiResolution" : ($0.isLossless == true ? "lossless" : "high") }
-        return WatchMusicSnapshot(
-            tracks: tracks,
-            queue: queue,
-            lyrics: player.watchLyrics,
-            currentTrackID: player.currentSong.map { Int64($0.id) },
-            currentTitle: player.currentSong?.name ?? "",
-            currentArtist: player.currentSong?.artistText ?? "",
-            isPlaying: player.isPlaying,
-            progress: max(0, player.estimatedProgress()),
-            duration: max(0, player.duration),
-            updatedAt: Date(),
-            isShuffled: player.isShuffled, repeatMode: player.repeatMode.rawValue,
-            artwork: artwork, quality: quality, lyricsToken: lyricsToken,
-            recentTrackIDs: library.recentTrackIDs.prefix(150).map(Int64.init)
-        )
-    }
-
-    private func publish(force: Bool = false) {
+    private func publish() {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated,
               session.isPaired,
               session.isWatchAppInstalled else { return }
         publishCatalog(session)
-        publishLyrics(session)
-        prepareArtwork()
-        let snapshot = makeSnapshot()
-        if !force, let previous = lastSnapshot,
-           previous.artwork == snapshot.artwork, previous.quality == snapshot.quality,
-           previous.repeatMode == snapshot.repeatMode, previous.isShuffled == snapshot.isShuffled,
-           previous.tracks == snapshot.tracks, previous.recentTrackIDs == snapshot.recentTrackIDs,
-           previous.queue == snapshot.queue,
-           previous.lyricsToken == snapshot.lyricsToken, previous.lyrics == snapshot.lyrics,
-           previous.currentTrackID == snapshot.currentTrackID,
-           previous.currentTitle == snapshot.currentTitle,
-           previous.currentArtist == snapshot.currentArtist,
-           previous.isPlaying == snapshot.isPlaying,
-           Int(previous.progress) == Int(snapshot.progress),
-           Int(previous.duration) == Int(snapshot.duration) {
-            return
-        }
-        do {
-            var context = snapshot
-            var data = try JSONEncoder().encode(context)
-            // Retain the playback clock and active line when metadata or syllables are unusually large.
-            if data.count > 60_000 { context.tracks = []; data = try JSONEncoder().encode(context) }
-            if data.count > 60_000 { context.queue = context.queue.map {
-                WatchMusicTrack(id: $0.id, title: $0.title, artist: $0.artist, durationMS: $0.durationMS)
-            }; data = try JSONEncoder().encode(context) }
-            if data.count > 60_000 { context.artwork = nil; data = try JSONEncoder().encode(context) }
-            if data.count > 60_000 { context.queue = []; data = try JSONEncoder().encode(context) }
-            if data.count > 60_000 {
-                context.lyrics = context.lyrics.map { WatchMusicLyric(id: $0.id, time: $0.time, text: $0.text,
-                                                                      translation: $0.translation, duration: $0.duration) }
-                data = try JSONEncoder().encode(context)
-            }
-            if data.count > 60_000 { context.lyrics = []; data = try JSONEncoder().encode(context) }
-            try session.updateApplicationContext(["watchMusicSnapshot": data])
-            lastSnapshot = snapshot
-        } catch {
-            // Only mark a snapshot as delivered after WatchConnectivity accepts it.
-            lastSnapshot = nil
-        }
     }
 
     private func handle(_ command: WatchMusicCommand) {
         Task { @MainActor [weak self] in
             guard let self else { return }
             switch command.action {
-            case .play:
-                guard let id = command.trackID,
-                      let trackID = Int(exactly: id) else { return }
-                let all = Dictionary(library.allSongs.map { (Int64($0.id), $0) }, uniquingKeysWith: { first, _ in first })
-                guard let song = all[id] else { return }
-                let selection = command.trackIDs.prefix(500).compactMap { all[$0] }
-                let source = selection.contains(where: { $0.id == trackID }) ? selection :
-                    (ServiceTrack.isRemote(trackID) ? library.network.songs(for: trackID) : library.localSongs)
-                await player.play(song, in: source)
-            case .mode:
-                if let shuffle = command.enabled, shuffle != player.isShuffled { player.toggleShuffle() }
-                if let raw = command.repeatMode, let mode = RepeatMode(rawValue: raw) {
-                    for _ in RepeatMode.allCases where player.repeatMode != mode { player.cycleRepeatMode() }
-                }
             case .favorite:
                 guard let id = command.trackID, let enabled = command.enabled,
                       let song = library.allSongs.first(where: { Int64($0.id) == id }) else { return }
@@ -250,26 +129,11 @@ final class PhoneWatchSyncService: NSObject {
                 }
                 catalogDirty = true
             case .catalog:
-                if lyricsInFlight == nil { lyricsKey = nil }
                 if catalogInFlight == nil { lastCatalog = nil; catalogDirty = true }
-            case .playFromQueue:
-                guard let id = command.trackID,
-                      let localID = Int(exactly: id),
-                      let index = self.player.queue.firstIndex(where: { $0.id == localID }) else { return }
-                await self.player.playFromQueue(at: index)
-            case .toggle:
-                self.player.togglePlayback()
-            case .next:
-                await self.player.next()
-            case .previous:
-                await self.player.previous()
-            case .seek:
-                guard let position = command.position, position.isFinite else { return }
-                self.player.seek(to: max(0, position))
             case .syncOffline:
                 self.startOfflineTransfer(for: command.trackIDs)
             }
-            self.publish(force: true)
+            self.publish()
         }
     }
 
@@ -393,11 +257,11 @@ extension PhoneWatchSyncService: WCSessionDelegate {
         activationDidCompleteWith activationState: WCSessionActivationState,
         error: Error?
     ) {
-        Task { @MainActor [weak self] in self?.publish(force: true) }
+        Task { @MainActor [weak self] in self?.publish() }
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
-        if session.isReachable { Task { @MainActor [weak self] in self?.publish(force: true) } }
+        if session.isReachable { Task { @MainActor [weak self] in self?.publish() } }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -423,14 +287,10 @@ extension PhoneWatchSyncService: WCSessionDelegate {
         didFinish fileTransfer: WCSessionFileTransfer,
         error: Error?
     ) {
+        // Clean up any standalone lyric transfer queued before upgrading.
         if fileTransfer.file.metadata?["watchLyrics"] as? Bool == true {
             let url = fileTransfer.file.fileURL
             try? FileManager.default.removeItem(at: url)
-            Task { @MainActor [weak self] in
-                guard let self, lyricsInFlight == url else { return }
-                lyricsInFlight = nil
-                if error != nil { lyricsKey = nil; lyricsToken = nil }
-            }
             return
         }
         if fileTransfer.file.metadata?["watchCatalog"] as? Bool == true {

@@ -166,23 +166,6 @@ final class PlayerStore {
                                background: background, secondary: line.agent?.alignment == .flipped ? true : nil)
     }
 
-    var watchLyricsDocument: WatchLyricsDocument? {
-        guard let id = currentSong?.id, id == nowPlayingLyricsSongID, !nowPlayingLyrics.isEmpty else { return nil }
-        return WatchLyricsDocument(trackID: Int64(id), token: UUID(), lines: nowPlayingLyrics.map { watchLyric($0, for: id) })
-    }
-
-    var watchLyrics: [WatchMusicLyric] {
-        guard let id = currentSong?.id, id == nowPlayingLyricsSongID, !nowPlayingLyrics.isEmpty else { return [] }
-        let position = estimatedProgress() + songLyricOffset
-        let activeIndex = nowPlayingLyrics.lastIndex { $0.time <= position } ?? 0
-        // Keep the fallback stable for several lines while the full timed document travels separately.
-        let start = max(0, activeIndex / 8 * 8 - 4)
-        let end = min(nowPlayingLyrics.count, start + 16)
-        return nowPlayingLyrics[start..<end].map {
-            watchLyric($0, for: id)
-        }
-    }
-
     @ObservationIgnored
     private var publishedNowPlayingLyricID: LyricLine.ID?
 

@@ -54,7 +54,6 @@
 "ui.watch.appearance.dim_amount" = "Dim Amount";
 "ui.watch.appearance.information" = "Information";
 "ui.watch.appearance.show_artist" = "Show Artist";
-"ui.watch.device" = "Devices";
 "ui.watch.lyrics.empty.description" = "Lyrics will appear here after you start playing a song.";
 "ui.watch.lyrics.empty.title" = "No Lyrics";
 "ui.watch.lyrics.focus_from_top" = "%@ from Top";
@@ -64,8 +63,6 @@
 "ui.watch.menu.open" = "Open Menu";
 "ui.watch.now_playing.effective_quality" = "Current Effective Audio Quality";
 "ui.watch.offline" = "Watch Library";
-"ui.watch.phone" = "Control iPhone";
-"ui.watch.phoneLibrary" = "iPhone Library";
 "ui.watch.playback.auto_play_selection" = "Play Selection Automatically";
 "ui.watch.playback.repeat_mode" = "Repeat Mode";
 "ui.watch.playback.restore" = "Restore Playback";

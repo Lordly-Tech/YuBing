@@ -84,17 +84,6 @@ nonisolated struct WatchMusicLyric: Codable, Equatable, Identifiable, Sendable {
     var secondary: Bool? = nil
 }
 
-// The file and the player context can arrive in either order, including after a seek or track change.
-nonisolated struct WatchLyricsDocument: Codable, Equatable, Sendable {
-    let trackID: Int64
-    let token: UUID
-    let lines: [WatchMusicLyric]
-
-    func matches(_ snapshot: WatchMusicSnapshot) -> Bool {
-        trackID == snapshot.currentTrackID && token == snapshot.lyricsToken
-    }
-}
-
 nonisolated struct WatchOfflineTrack: Codable, Equatable, Sendable, Identifiable {
     let track: WatchMusicTrack
     var lyrics: [WatchMusicLyric] = []
@@ -114,66 +103,14 @@ nonisolated struct WatchOfflineTrack: Codable, Equatable, Sendable, Identifiable
     var artworkName: String { audioName + ".jpg" }
 }
 
-nonisolated struct WatchMusicSnapshot: Codable, Equatable, Sendable {
-    var tracks: [WatchMusicTrack] = []
-    var queue: [WatchMusicTrack] = []
-    var lyrics: [WatchMusicLyric] = []
-    var currentTrackID: Int64?
-    var currentTitle = ""
-    var currentArtist = ""
-    var isPlaying = false
-    var progress: Double = 0
-    var duration: Double = 0
-    var updatedAt = Date.distantPast
-    var isShuffled: Bool? = nil
-    var repeatMode: String? = nil
-    var artwork: Data? = nil
-    var quality: String? = nil
-
-    var lyricsToken: UUID? = nil
-    var recentTrackIDs: [Int64]? = nil
-
-    static let empty = WatchMusicSnapshot()
-
-    func position(at date: Date) -> Double {
-        let elapsed = isPlaying ? max(0, date.timeIntervalSince(updatedAt)) : 0
-        let value = max(0, progress + elapsed)
-        return duration > 0 ? min(value, duration) : value
-    }
-}
-
-// Only advance a live clock after the phone has published a snapshot for this connection.
-nonisolated struct WatchRemoteClock: Sendable {
-    private var connectedAt: Date?
-    private var disconnectedAt: Date?
-
-    mutating func setConnected(_ connected: Bool, at date: Date) {
-        if connected {
-            connectedAt = date
-            disconnectedAt = nil
-        } else {
-            disconnectedAt = date
-        }
-    }
-
-    func position(of snapshot: WatchMusicSnapshot, at date: Date) -> TimeInterval {
-        guard let connectedAt, snapshot.updatedAt >= connectedAt else {
-            return snapshot.position(at: snapshot.updatedAt)
-        }
-        return snapshot.position(at: min(date, disconnectedAt ?? date))
-    }
-}
-
 nonisolated struct WatchMusicCommand: Codable, Sendable {
     enum Action: String, Codable, Sendable {
-        case play, playFromQueue, toggle, next, previous, seek, syncOffline, mode, favorite, catalog
+        case syncOffline, favorite, catalog
     }
 
     let action: Action
     var trackID: Int64? = nil
-    var position: Double? = nil
     var trackIDs: [Int64] = []
     var requestID: UUID? = nil
     var enabled: Bool? = nil
-    var repeatMode: String? = nil
 }

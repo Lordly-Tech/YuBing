@@ -117,9 +117,6 @@ struct WatchPlaylistDetailView: View {
                 Label("ui.action.play_all", systemImage: "play.fill")
             }
             .disabled(songs.isEmpty)
-            if !api.onWatch, songs.contains(where: { api.offlineTracks[$0.id] == nil }) {
-                WatchDownloadButton(api: api, songs: songs)
-            }
         }
         .navigationTitle(route.name)
         .onChange(of: api.libraryRevision, initial: true) {

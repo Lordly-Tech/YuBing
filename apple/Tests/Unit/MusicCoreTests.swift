@@ -31,16 +31,9 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertEqual(value.background?.before, true)
         XCTAssertEqual(value.background?.time, value.time)
         XCTAssertEqual(player.watchLyric(LyricLine(time: 0.1, text: "a"), for: id).time, 0)
-        let doc = WatchLyricsDocument(trackID: Int64(id), token: UUID(), lines: [value])
-        let decoded = try JSONDecoder().decode(WatchLyricsDocument.self, from: JSONEncoder().encode(doc))
-        XCTAssertEqual(decoded, doc)
-        var snapshot = WatchMusicSnapshot(currentTrackID: Int64(id), lyricsToken: doc.token)
-        XCTAssertTrue(decoded.matches(snapshot))
-        snapshot.currentTrackID = 2
-        XCTAssertFalse(decoded.matches(snapshot))
-        snapshot.currentTrackID = Int64(id)
-        snapshot.lyricsToken = UUID()
-        XCTAssertFalse(decoded.matches(snapshot))
+        let item = WatchOfflineTrack(track: WatchMusicTrack(id: Int64(id), title: "A", artist: "B"), lyrics: [value])
+        let decoded = try JSONDecoder().decode(WatchOfflineTrack.self, from: JSONEncoder().encode(item))
+        XCTAssertEqual(decoded, item)
     }
 
     func testWatchFavoriteChangesSurviveStaleCatalogAndRelaunch() throws {
@@ -62,33 +55,20 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertTrue(newer.playlists.isEmpty)
     }
 
-    func testWatchRemoteClockWaitsForFreshStateAfterLaunchAndReconnect() {
-        let now = Date()
-        var clock = WatchRemoteClock()
-        var song = WatchMusicSnapshot(isPlaying: true, progress: 33, duration: 160, updatedAt: now.addingTimeInterval(-600))
-        XCTAssertEqual(clock.position(of: song, at: now), 33)
-        clock.setConnected(true, at: now)
-        XCTAssertEqual(clock.position(of: song, at: now), 33)
-        song.updatedAt = now.addingTimeInterval(1)
-        XCTAssertEqual(clock.position(of: song, at: now.addingTimeInterval(3)), 35)
-        clock.setConnected(false, at: now.addingTimeInterval(4))
-        XCTAssertEqual(clock.position(of: song, at: now.addingTimeInterval(900)), 36)
-        clock.setConnected(true, at: now.addingTimeInterval(900))
-        XCTAssertEqual(clock.position(of: song, at: now.addingTimeInterval(901)), 33)
-        song.updatedAt = now.addingTimeInterval(901)
-        XCTAssertEqual(clock.position(of: song, at: now.addingTimeInterval(905)), 37)
+    func testWatchOnlyAcceptsLibraryCommands() throws {
+        for action in ["play", "playFromQueue", "toggle", "next", "previous", "seek", "mode"] {
+            let data = try JSONSerialization.data(withJSONObject: ["action": action, "trackIDs": []] as [String: Any])
+            XCTAssertThrowsError(try JSONDecoder().decode(WatchMusicCommand.self, from: data))
+        }
+        let data = try JSONEncoder().encode(WatchMusicCommand(action: .syncOffline, trackIDs: [42]))
+        XCTAssertEqual(try JSONDecoder().decode(WatchMusicCommand.self, from: data).trackIDs, [42])
     }
 
-    func testWatchCanReopenOlderDownloadsAndProjectRemoteTime() throws {
+    func testWatchCanReopenOlderDownloads() throws {
         let legacy = Data(#"{"track":{"id":-9007199254740995,"title":"A","artist":"B"},"lyrics":[{"id":"1","time":1.5,"text":"a"}]}"#.utf8)
         let item = try JSONDecoder().decode(WatchOfflineTrack.self, from: legacy)
         XCTAssertEqual(item.audioName, "-9007199254740995.m4a")
         XCTAssertEqual(item.lyrics.first?.time, 1.5)
-        var playing = WatchMusicSnapshot(isPlaying: true, progress: 10, duration: 14, updatedAt: Date())
-        XCTAssertEqual(playing.position(at: playing.updatedAt.addingTimeInterval(2)), 12)
-        XCTAssertEqual(playing.position(at: playing.updatedAt.addingTimeInterval(6)), 14)
-        playing.isPlaying = false
-        XCTAssertEqual(playing.position(at: playing.updatedAt.addingTimeInterval(6)), 10)
     }
 
     func testWatchKeepsOriginalPCMAndConvertsUnsupportedContainerToAAC() async throws {

@@ -14,7 +14,7 @@ struct WatchNowPlayingView: View {
     let isActive: Bool
 
     private var controlsVolume: Bool {
-        isActive && coordinator.library.onWatch && coordinator.song != nil
+        isActive && coordinator.song != nil
     }
 
     private var crownVolume: Binding<Double> {

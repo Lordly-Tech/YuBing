@@ -2,7 +2,6 @@ import SwiftUI
 
 struct WatchMenuView: View {
     @EnvironmentObject private var coordinator: WatchPlaybackCoordinator
-    @EnvironmentObject private var connectivity: WatchConnectivityStore
 
     let api: WatchConnectivityStore
     @State private var showsTimer = false
@@ -47,7 +46,7 @@ struct WatchMenuView: View {
                 }
                 .accessibilityIdentifier("watch-search")
             } header: {
-                Text(connectivity.onWatch ? "ui.watch.offline" : "ui.watch.phoneLibrary")
+                Text("ui.watch.offline")
             }
 
             Section("ui.settings.playback.section.playback") {
@@ -81,24 +80,14 @@ struct WatchMenuView: View {
                     )
                 }
                 .accessibilityIdentifier("watch-repeat")
-                if connectivity.onWatch {
-                    Button { showsTimer = true } label: {
-                        Label(coordinator.standalone.sleepTimer.isActive ? "ui.sleep_timer.active" : "ui.sleep_timer.title",
-                              systemImage: "moon.zzz")
-                    }
-                    .accessibilityIdentifier("watch-timer")
+                Button { showsTimer = true } label: {
+                    Label(coordinator.standalone.sleepTimer.isActive ? "ui.sleep_timer.active" : "ui.sleep_timer.title",
+                          systemImage: "moon.zzz")
                 }
+                .accessibilityIdentifier("watch-timer")
             }
 
-            Section("ui.watch.device") {
-                Button {
-                    coordinator.switchDevice()
-                } label: {
-                    Label(connectivity.onWatch ? "ui.watch.phone" : "ui.watch.offline",
-                          systemImage: connectivity.onWatch ? "iphone" : "applewatch")
-                }
-                .accessibilityIdentifier("watch-device")
-
+            Section {
                 NavigationLink {
                     WatchSettingsView()
                 } label: {

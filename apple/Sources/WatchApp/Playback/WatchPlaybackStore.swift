@@ -102,12 +102,12 @@ final class WatchPlaybackStore: ObservableObject {
     }
 
     func togglePlayback() {
-        guard api.onWatch, currentSong != nil, !isLoading else { return }
+        guard currentSong != nil, !isLoading else { return }
         if !player.hasCurrentItem {
             let restoredPosition = progress
             let generation = loadGeneration
             Task {
-                guard api.onWatch, generation == loadGeneration else { return }
+                guard generation == loadGeneration else { return }
                 await loadCurrentSong(
                     autoplay: true,
                     restorePosition: restoredPosition
@@ -230,16 +230,6 @@ final class WatchPlaybackStore: ObservableObject {
         player.hasCurrentItem ? player.currentTime : progress
     }
 
-    func reloadForSelectedQuality() async {
-        guard currentSong != nil else { return }
-        let currentPosition = position(at: Date())
-        let shouldResume = isPlaying
-        await loadCurrentSong(
-            autoplay: shouldResume,
-            restorePosition: currentPosition
-        )
-    }
-
     func setRestoresLastSession(_ isEnabled: Bool) {
         if isEnabled {
             persistSession()
@@ -313,7 +303,7 @@ final class WatchPlaybackStore: ObservableObject {
             player.unload()
             let generation = loadGeneration
             Task {
-                guard generation == loadGeneration, api.onWatch else { return }
+                guard generation == loadGeneration else { return }
                 await loadCurrentSong(autoplay: resume, restorePosition: progress)
             }
         }
@@ -336,13 +326,6 @@ final class WatchPlaybackStore: ObservableObject {
         effectiveStreamingQuality = currentSong.flatMap { try? api.playbackSource(for: $0).quality }
     }
 
-    func leaveWatchPlayback() {
-        sleepTimer.cancel()
-        suspend()
-        clearNowPlaying()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-    }
-
     private func clearNowPlaying() {
         guard !commands.isEmpty else { return }
         for (command, token) in commands { command.removeTarget(token) }
@@ -353,7 +336,7 @@ final class WatchPlaybackStore: ObservableObject {
     }
 
     private func publishNowPlaying() {
-        guard api.onWatch, let song = currentSong, player.hasCurrentItem else { return }
+        guard let song = currentSong, player.hasCurrentItem else { return }
         if commands.isEmpty {
             guard isPlaying else { return }
             registerPlaybackCommands()
@@ -382,7 +365,7 @@ final class WatchPlaybackStore: ObservableObject {
         func bind(_ command: MPRemoteCommand, action: @escaping @MainActor (WatchPlaybackStore) async -> Void) {
             let token = command.addTarget { [weak self] _ in
                 Task { @MainActor in
-                    guard let self, self.api.onWatch else { return }
+                    guard let self else { return }
                     await action(self)
                 }
                 return .success
@@ -399,7 +382,7 @@ final class WatchPlaybackStore: ObservableObject {
             guard let seconds = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime,
                   seconds.isFinite else { return .commandFailed }
             Task { @MainActor in
-                guard let self, self.api.onWatch else { return }
+                guard let self else { return }
                 self.seek(to: seconds)
             }
             return .success
@@ -439,7 +422,7 @@ final class WatchPlaybackStore: ObservableObject {
         }
         player.onEnded = { [weak self] in
             Task { @MainActor [weak self] in
-                guard let self, !self.player.isPlaying, self.api.onWatch else { return }
+                guard let self, !self.player.isPlaying else { return }
                 self.isPlaying = false
                 if self.repeatMode == .one {
                     self.seek(to: 0)
@@ -490,7 +473,7 @@ final class WatchPlaybackStore: ObservableObject {
             return
         }
 
-        guard api.onWatch, player.hasCurrentItem else { return }
+        guard player.hasCurrentItem else { return }
         switch type {
         case .began:
             wasPlayingBeforeInterruption = isPlaying
@@ -504,7 +487,7 @@ final class WatchPlaybackStore: ObservableObject {
                 rawValue: rawOptions
             )
             .contains(.shouldResume)
-            if api.onWatch, wasPlayingBeforeInterruption,
+            if wasPlayingBeforeInterruption,
                shouldResume,
                UserDefaults.standard.bool(
                 forKey: WatchPreferenceKey.resumesAfterInterruption

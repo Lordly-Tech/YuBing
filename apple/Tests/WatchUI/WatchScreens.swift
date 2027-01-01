@@ -94,7 +94,10 @@ extension WatchScreens {
         let el = find(id)
         Thread.sleep(forTimeInterval: 0.65)
         for _ in 0..<15 {
-            if el.exists && el.isHittable { el.tap(); return }
+            if el.exists && el.isHittable {
+                if id == "watch-settings" { XCTAssertFalse(find("watch-device").exists) }
+                el.tap(); return
+            }
             scroll()
         }
         print(app.debugDescription)
@@ -150,14 +153,6 @@ extension WatchScreens {
         tapVisible("播放全部"); checkPlaying("11")
         app.buttons["下一首"].tap(); checkPlaying("15")
         app.buttons["上一首"].tap(); checkPlaying("11")
-    }
-    func testRemote() {
-        startMenu("watch-device")
-        XCTAssertTrue(app.staticTexts["watch-title-0"].waitForExistence(timeout: 6))
-        XCTAssertFalse(app.buttons["播放"].isEnabled)
-        app.buttons["watch-menu"].firstMatch.tap(); tapVisible("watch-device")
-        XCTAssertTrue(app.buttons["播放"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.buttons["播放"].isEnabled)
     }
     func testSearch() {
         startMenu("watch-search")

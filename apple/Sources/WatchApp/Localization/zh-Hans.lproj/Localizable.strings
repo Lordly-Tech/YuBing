@@ -54,7 +54,6 @@
 "ui.watch.appearance.dim_amount" = "变暗程度";
 "ui.watch.appearance.information" = "信息";
 "ui.watch.appearance.show_artist" = "显示歌手";
-"ui.watch.device" = "设备";
 "ui.watch.lyrics.empty.description" = "开始播放歌曲后会在这里显示歌词。";
 "ui.watch.lyrics.empty.title" = "暂无歌词";
 "ui.watch.lyrics.focus_from_top" = "距顶部 %@";
@@ -64,8 +63,6 @@
 "ui.watch.menu.open" = "打开菜单";
 "ui.watch.now_playing.effective_quality" = "当前实际音质";
 "ui.watch.offline" = "手表音乐库";
-"ui.watch.phone" = "遥控 iPhone";
-"ui.watch.phoneLibrary" = "iPhone 音乐库";
 "ui.watch.playback.auto_play_selection" = "自动播放所选内容";
 "ui.watch.playback.repeat_mode" = "循环模式";
 "ui.watch.playback.restore" = "恢复播放";
