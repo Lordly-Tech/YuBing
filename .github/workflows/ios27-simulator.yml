@@ -38,6 +38,18 @@ jobs:
         if: contains(github.event.head_commit.message, '[launch27]')
         timeout-minutes: 22
         run: bash scripts/test-ios27.sh launch
+      - name: Test Pro purchase
+        if: contains(github.event.head_commit.message, '[pro]')
+        run: bash scripts/test-ios27.sh pro
+      - uses: actions/upload-artifact@v4
+        if: always() && contains(github.event.head_commit.message, '[pro]')
+        with:
+          name: Pro
+          path: |
+            ${{ runner.temp }}/YuBing-results/pro-attachments/*.png
+            ${{ runner.temp }}/YuBing-results/pro-attachments/manifest.json
+            ${{ runner.temp }}/YuBing-results/pro-failure.png
+          retention-days: 1
       - name: Test unit
         if: "!cancelled() && steps.build.outcome == 'success' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[watchunit]') || contains(github.event.head_commit.message, '[ios27]'))"
         timeout-minutes: 17

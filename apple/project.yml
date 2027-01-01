@@ -117,6 +117,9 @@ targets:
     platform: iOS
     sources:
       - path: Tests/UI
+        excludes: ['*.storekit']
+      - path: Tests/UI/YuBing.storekit
+        buildPhase: resources
     dependencies:
       - target: YuBing
     settings:

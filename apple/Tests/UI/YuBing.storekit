@@ -1,0 +1,36 @@
+{
+  "identifier": "31995021-073B-4051-80E1-BC15E47F88BD",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "19.90",
+      "familyShareable": false,
+      "internalID": "9181099180",
+      "localizations": [
+        {
+          "description": "一次购买，解除 10 首歌曲的导入限制，解锁全部功能。",
+          "displayName": "鱼饼 Pro",
+          "locale": "zh_Hans"
+        },
+        {
+          "description": "Unlimited local library",
+          "displayName": "YuBing Pro",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "top.lordly.yubing.pro",
+      "referenceName": "YuBing Pro",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_locale": "zh_Hans",
+    "_storefront": "CHN",
+    "_failTransactionsEnabled": false
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

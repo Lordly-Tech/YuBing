@@ -1,6 +1,7 @@
 import Foundation
 
 enum SettingsRoute: Hashable {
+    case pro
     case playback
     case playerAppearance
     case lyrics
@@ -41,6 +42,9 @@ enum SettingsCatalog {
                 .init(route: .storage, title: L10n.string("ui.transfer.root"),
                       subtitle: L10n.string("ui.transfer.root.subtitle"), systemImage: "arrow.left.arrow.right",
                       keywords: L10n.keywords("ui.settings.catalog.storage.keywords")),
+                .init(route: .pro, title: L10n.string("ui.pro.name"),
+                      subtitle: L10n.string("ui.pro.unlimited"), systemImage: "record.circle",
+                      keywords: L10n.keywords("ui.pro.keywords")),
             ]),
             .init(title: L10n.string("ui.settings.catalog.player.section"), items: [
                 item(.playback, "playback", "play.circle"),

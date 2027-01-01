@@ -684,3 +684,23 @@
 "ui.privacy.website.body" = "The website uses no tracking cookies or third-party analytics. To serve and secure the site, the host may log IP addresses, request times, paths and browser details. External sites and TestFlight process data under their own privacy policies.";
 "ui.privacy.contact.title" = "Contact and changes";
 "ui.privacy.contact.body" = "For privacy questions, email 2833127269@qq.com. We use your email address and message to handle and respond to your request. QQ and GitHub process data under their own privacy policies. GitHub issues are public, so please omit personal details. Changes will appear on the website and in the app’s About screen.";
+
+"ui.pro.name" = "YuBing Pro";
+"ui.pro.keywords" = "buy|purchase|restore|unlock|Pro|Free";
+"ui.pro.unlimited" = "Unlimited songs";
+"ui.pro.sources" = "Import files, folders and Wi-Fi transfers";
+"ui.pro.once" = "One purchase, lifetime access";
+"ui.pro.devices" = "On iPhone and iPad with the same Apple Account";
+"ui.pro.active" = "All features unlocked";
+"ui.pro.headline" = "Room for every song";
+"ui.pro.count" = "Free  ·  %d songs imported, %d free";
+"ui.pro.buy" = "Unlock all features  ·  %@";
+"ui.pro.restore" = "Restore Purchases";
+"ui.pro.retry" = "Retry loading price";
+"ui.pro.unavailable" = "Price unavailable. Try again later.";
+"ui.pro.pending" = "Awaiting approval. Pro will unlock automatically.";
+"ui.pro.verification" = "Unable to verify this purchase. Try restoring later.";
+"ui.pro.failed" = "Couldn’t complete your purchase. Try again later.";
+"ui.pro.missing" = "No purchases to restore for this Apple Account.";
+"ui.pro.restoreFailed" = "Couldn’t restore your purchase. Try again later.";
+"ui.pro.limit" = "Free allows %d songs. Remove songs or unlock YuBing Pro in Settings.";

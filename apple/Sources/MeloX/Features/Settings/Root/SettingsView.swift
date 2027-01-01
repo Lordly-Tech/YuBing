@@ -83,6 +83,8 @@ struct SettingsView: View {
         for route: SettingsRoute
     ) -> some View {
         switch route {
+        case .pro:
+            ProView()
         case .playback:
             PlaybackSettingsView()
         case .playerAppearance:

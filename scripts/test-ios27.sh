@@ -29,6 +29,9 @@ create_simulator() {
   return 1
 }
 case "$device" in
+  pro)
+    id=$(create_simulator pro iPhone-15-Pro-Max iPhone-16-Pro-Max)
+    suite=YuBingUITests/ProPurchaseTests; minimum=1 ;;
   unit|iPhone|launch)
     id=$(create_simulator "$device" iPhone-15-Pro-Max iPhone-16-Pro-Max iPhone-17-Pro)
     if [[ "$device" == unit ]]; then suite=YuBingTests; minimum=33
@@ -41,6 +44,10 @@ case "$device" in
 esac
 bundle="$results/$device.xcresult"
 xcrun simctl bootstatus "$id" -b >"$results/$device-boot.log"
+if [[ "$device" == pro ]]; then
+  xcrun simctl status_bar "$id" override --time '9:41' --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+  xcrun simctl ui "$id" appearance dark
+fi
 tests=("-only-testing:$suite")
 if [[ "$device" == launch || "$device" == iPhone ]]; then
   # Launch outside XCTest so search paths set by Xcode cannot hide missing libraries.

@@ -17,6 +17,7 @@ struct YuBingApp: App {
     private let migration: LegacyLibraryMigration
 
     init() {
+        ProStore.shared.start()
         var localMusic = LocalMusicLibrary.shared
         var defaults = UserDefaults.standard
         var support = URL.applicationSupportDirectory.appending(path: "YuBing Music")
@@ -61,6 +62,7 @@ struct YuBingApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { library.transfers.save() }
                     guard phase == .active, started else { return }
+                    Task { await ProStore.shared.refresh() }
                     Task { await updateLibrary() }
                 }
                 .onChange(of: library.network.catalogRevision) {
@@ -87,6 +89,8 @@ struct YuBingApp: App {
             try FileManager.default.createDirectory(at: localMusic.legacyRoot, withIntermediateDirectories: true)
             try await localMusic.scan(localMusic.legacyRoot, automatically: true)
             scanCompleted = true
+        } catch is ImportLimitReached {
+            // Avoid repeating the same alert every time the app enters the foreground.
         } catch { library.reportError(error) }
         if migrating && !Task.isCancelled {
             do {

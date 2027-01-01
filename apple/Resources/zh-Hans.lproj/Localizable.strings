@@ -684,3 +684,23 @@
 "ui.privacy.website.body" = "官网不使用跟踪 Cookie 或第三方统计。为提供网页和保障安全，托管方可能记录 IP 地址、访问时间、请求路径和浏览器信息。访问外部链接或使用 TestFlight 时，相关服务按各自的隐私政策处理数据。";
 "ui.privacy.contact.title" = "联系与更新";
 "ui.privacy.contact.body" = "如有隐私问题，请发邮件至 2833127269@qq.com。我们会使用你的邮箱和来信内容处理并回复问题。QQ 和 GitHub 按各自的隐私政策处理信息。GitHub 上的反馈公开可见，请勿发布私人信息。政策更新后会在官网和应用的「关于」页面公布。";
+
+"ui.pro.name" = "鱼饼 Pro";
+"ui.pro.keywords" = "买断|升级|付费|内购|恢复购买|解锁|Pro|Free";
+"ui.pro.unlimited" = "不限歌曲数量";
+"ui.pro.sources" = "文件、文件夹和 Wi-Fi 导入";
+"ui.pro.once" = "一次购买，永久解锁";
+"ui.pro.devices" = "同一 Apple 账户的 iPhone 和 iPad 通用";
+"ui.pro.active" = "已解锁全部功能";
+"ui.pro.headline" = "收藏每一首喜欢的歌";
+"ui.pro.count" = "Free  ·  已导入 %d 首，免费上限 %d 首";
+"ui.pro.buy" = "%@  解锁全部功能";
+"ui.pro.restore" = "恢复购买";
+"ui.pro.retry" = "重新获取价格";
+"ui.pro.unavailable" = "暂时无法获取价格，请稍后重试。";
+"ui.pro.pending" = "购买等待批准，批准后将自动解锁。";
+"ui.pro.verification" = "无法验证购买，请稍后尝试恢复购买。";
+"ui.pro.failed" = "购买未完成，请稍后重试。";
+"ui.pro.missing" = "此 Apple 账户暂无可恢复的购买。";
+"ui.pro.restoreFailed" = "恢复购买失败，请稍后再试。";
+"ui.pro.limit" = "Free 版最多导入 %d 首歌曲。移除部分歌曲或在设置中解锁鱼饼 Pro。";
