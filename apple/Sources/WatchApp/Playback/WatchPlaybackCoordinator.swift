@@ -75,7 +75,7 @@ final class WatchPlaybackCoordinator: ObservableObject {
     }
 
     func switchDevice() {
-        if library.onWatch { standalone.suspend() }
+        if library.onWatch { standalone.leaveWatchPlayback() }
         library.changeSource()
         selection &+= 1
     }

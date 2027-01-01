@@ -75,6 +75,8 @@ targets:
     platform: watchOS
     sources:
       - path: Sources/WatchApp
+      - path: Sources/MeloX/Core/Playback/Session/PlaybackSleepTimer.swift
+      - path: Sources/MeloX/Features/Player/SleepTimer/PlaybackSleepTimerSheet.swift
       - path: Sources/MeloX/MeloXLocalization
       - path: Sources/WatchShared
       - path: Resources/WatchAssets.xcassets

@@ -2,7 +2,11 @@ import SwiftUI
 
 struct PlaybackSleepTimerSheet: View {
     @Environment(\.dismiss) private var dismiss
+    #if os(watchOS)
+    @EnvironmentObject private var player: WatchPlaybackStore
+    #else
     @Environment(PlayerStore.self) private var player
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -43,7 +47,9 @@ struct PlaybackSleepTimerSheet: View {
                 }
             }
             .navigationTitle("ui.sleep_timer.title")
+            #if !os(watchOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("ui.common.done") {

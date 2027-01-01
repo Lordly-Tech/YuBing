@@ -140,3 +140,13 @@
 "ui.watch.download" = "Download to Watch";
 "ui.watch.remove" = "Remove from Watch";
 "ui.watch.library.empty" = "No Songs";
+"ui.common.done" = "Done";
+"ui.sleep_timer.title" = "Sleep Timer";
+"ui.sleep_timer.active" = "Sleep Timer (On)";
+"ui.sleep_timer.reset" = "Reset";
+"ui.sleep_timer.stop_time" = "Stop Time";
+"ui.sleep_timer.cancel" = "Cancel Sleep Timer";
+"ui.sleep_timer.remaining" = "Time Remaining";
+"ui.sleep_timer.estimated_stop" = "Estimated Stop";
+"ui.sleep_timer.current" = "Current Timer";
+"ui.sleep_timer.minutes_later" = "In %ld Minutes";

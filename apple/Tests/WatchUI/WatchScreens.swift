@@ -36,5 +36,16 @@ import XCTest
         app.swipeLeft(); Thread.sleep(forTimeInterval: 0.9); app.swipeRight()
         app.terminate(); app.launch(); Thread.sleep(forTimeInterval: 0.9)
         XCTAssertTrue(app.staticTexts["watch-title-10"].waitForExistence(timeout: 8))
+        menu.tap()
+        let timer = app.descendants(matching: .any)["watch-timer"].firstMatch
+        for _ in 0..<3 where !timer.isHittable { app.swipeUp() }
+        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        timer.tap()
+        let preset = app.buttons["15 分钟后"].firstMatch
+        XCTAssertTrue(preset.waitForExistence(timeout: 5))
+        preset.tap()
+        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        timer.tap()
+        XCTAssertTrue(app.staticTexts["剩余时间"].firstMatch.waitForExistence(timeout: 5))
     }
 }

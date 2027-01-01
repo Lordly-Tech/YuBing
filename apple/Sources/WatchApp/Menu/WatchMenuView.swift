@@ -5,6 +5,7 @@ struct WatchMenuView: View {
     @EnvironmentObject private var connectivity: WatchConnectivityStore
 
     let api: WatchConnectivityStore
+    @State private var showsTimer = false
 
     var body: some View {
         List {
@@ -43,6 +44,13 @@ struct WatchMenuView: View {
                             ? "repeat.1"
                             : "repeat"
                     )
+                }
+                if connectivity.onWatch {
+                    Button { showsTimer = true } label: {
+                        Label(coordinator.standalone.sleepTimer.isActive ? "ui.sleep_timer.active" : "ui.sleep_timer.title",
+                              systemImage: "moon.zzz")
+                    }
+                    .accessibilityIdentifier("watch-timer")
                 }
             }
 
@@ -95,6 +103,7 @@ struct WatchMenuView: View {
             }
         }
         .navigationTitle("鱼饼")
+        .sheet(isPresented: $showsTimer) { PlaybackSleepTimerSheet() }
     }
 
     private var repeatTitle: String {

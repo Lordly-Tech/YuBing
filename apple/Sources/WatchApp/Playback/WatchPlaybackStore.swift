@@ -1,6 +1,8 @@
 import AVFoundation
 import Combine
 import Foundation
+import MediaPlayer
+import UIKit
 
 @MainActor
 final class WatchPlaybackStore: ObservableObject {
@@ -16,6 +18,11 @@ final class WatchPlaybackStore: ObservableObject {
     @Published private(set) var effectiveStreamingQuality:
         WatchStreamingQuality?
 
+    let sleepTimer = PlaybackSleepTimer()
+    private var followsLibrary = true
+    private var commands: [(MPRemoteCommand, Any)] = []
+    private var lastPublishedCover: URL?
+    private var nowPlayingCover: MPMediaItemArtwork?
     private let api: WatchConnectivityStore
     private var libraryUpdates: AnyCancellable?
     private let player = WatchAudioPlaybackEngine()
@@ -57,6 +64,7 @@ final class WatchPlaybackStore: ObservableObject {
         }
         observePlayer()
         observeAudioSession()
+        sleepTimer.setExpirationHandler { [weak self] in self?.suspend() }
     }
 
     func play(
@@ -64,6 +72,7 @@ final class WatchPlaybackStore: ObservableObject {
         in songs: [WatchSong]? = nil
     ) async {
         if let songs, !songs.isEmpty {
+            followsLibrary = songs.map(\.id) == api.localSongs.map(\.id)
             let index =
                 songs.firstIndex(where: { $0.id == song.id }) ?? 0
             let order = isShuffled ? shuffledIndices(songs, startingAt: index) : nil
@@ -71,6 +80,7 @@ final class WatchPlaybackStore: ObservableObject {
         } else if let index = queue.firstIndex(where: { $0.id == song.id }) {
             playbackQueue.select(index: index)
         } else {
+            followsLibrary = false
             playbackQueue.replace(with: [song], startingAt: 0, shuffleOrder: isShuffled ? [0] : nil)
         }
         currentSong = playbackQueue.currentSong
@@ -88,10 +98,12 @@ final class WatchPlaybackStore: ObservableObject {
     }
 
     func togglePlayback() {
-        guard currentSong != nil, !isLoading else { return }
+        guard api.onWatch, currentSong != nil, !isLoading else { return }
         if !player.hasCurrentItem {
             let restoredPosition = progress
+            let generation = loadGeneration
             Task {
+                guard api.onWatch, generation == loadGeneration else { return }
                 await loadCurrentSong(
                     autoplay: true,
                     restorePosition: restoredPosition
@@ -113,6 +125,7 @@ final class WatchPlaybackStore: ObservableObject {
                     if player.currentTime >= player.duration { player.seek(to: 0) }
                     player.play()
                     isPlaying = player.isPlaying
+                    publishNowPlaying()
                 } catch {
                     guard generation == loadGeneration else { return }
                     errorMessage = error.localizedDescription
@@ -284,8 +297,20 @@ final class WatchPlaybackStore: ObservableObject {
     private func reconcileLibrary(_ songs: [WatchSong]) {
         let available = Dictionary(uniqueKeysWithValues: songs.map { ($0.id, $0) })
         let matched = queue.compactMap { available[$0.id] }
-        let next = matched.isEmpty ? songs : matched
+        if matched.isEmpty { followsLibrary = true }
+        let next = followsLibrary ? songs : matched
         let selected = next.firstIndex { $0.id == currentSong?.id }
+        let replaced = selected.map { next[$0].album?.artworkURL != currentSong?.album?.artworkURL } ?? false
+        if replaced, player.hasCurrentItem || isLoading {
+            let resume = isPlaying
+            suspend()
+            player.unload()
+            let generation = loadGeneration
+            Task {
+                guard generation == loadGeneration, api.onWatch else { return }
+                await loadCurrentSong(autoplay: resume, restorePosition: progress)
+            }
+        }
         if selected == nil {
             suspend()
             player.unload()
@@ -296,11 +321,83 @@ final class WatchPlaybackStore: ObservableObject {
             playbackQueue.replace(with: next, startingAt: selected ?? 0, shuffleOrder: order)
             currentSong = playbackQueue.currentSong
             if next.isEmpty {
+                clearNowPlaying()
                 UserDefaults.standard.removeObject(forKey: WatchPersistedPlaybackSession.storageKey)
             } else { persistSession() }
         }
         if !player.hasCurrentItem { duration = currentSong?.duration ?? 0 }
         effectiveStreamingQuality = currentSong.flatMap { try? api.playbackSource(for: $0).quality }
+    }
+
+    func leaveWatchPlayback() {
+        sleepTimer.cancel()
+        suspend()
+        clearNowPlaying()
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    private func clearNowPlaying() {
+        guard !commands.isEmpty else { return }
+        for (command, token) in commands { command.removeTarget(token) }
+        commands.removeAll()
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        nowPlayingCover = nil
+        lastPublishedCover = nil
+    }
+
+    private func publishNowPlaying() {
+        guard api.onWatch, let song = currentSong, player.hasCurrentItem else { return }
+        if commands.isEmpty {
+            guard isPlaying else { return }
+            registerPlaybackCommands()
+        }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: song.name,
+            MPMediaItemPropertyArtist: song.artistText,
+            MPMediaItemPropertyAlbumTitle: song.album?.name ?? "",
+            MPMediaItemPropertyPlaybackDuration: duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: player.currentTime,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0
+        ]
+        if lastPublishedCover != song.album?.artworkURL {
+            lastPublishedCover = song.album?.artworkURL
+            nowPlayingCover = nil
+            if let url = lastPublishedCover, let image = UIImage(contentsOfFile: url.path) {
+                nowPlayingCover = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+            }
+        }
+        if let nowPlayingCover { info[MPMediaItemPropertyArtwork] = nowPlayingCover }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    private func registerPlaybackCommands() {
+        let center = MPRemoteCommandCenter.shared()
+        func bind(_ command: MPRemoteCommand, action: @escaping @MainActor (WatchPlaybackStore) async -> Void) {
+            let token = command.addTarget { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, self.api.onWatch else { return }
+                    await action(self)
+                }
+                return .success
+            }
+            commands.append((command, token))
+        }
+        bind(center.playCommand) { if !$0.isPlaying { $0.togglePlayback() } }
+        bind(center.pauseCommand) { if $0.isPlaying { $0.togglePlayback() } }
+        bind(center.togglePlayPauseCommand) { $0.togglePlayback() }
+        bind(center.nextTrackCommand) { await $0.next() }
+        bind(center.previousTrackCommand) { await $0.previous() }
+        let seek = center.changePlaybackPositionCommand
+        let token = seek.addTarget { [weak self] event in
+            guard let seconds = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime,
+                  seconds.isFinite else { return .commandFailed }
+            Task { @MainActor in
+                guard let self, self.api.onWatch else { return }
+                self.seek(to: seconds)
+            }
+            return .success
+        }
+        commands.append((seek, token))
     }
 
     private func activateAudio() async throws {
@@ -390,6 +487,7 @@ final class WatchPlaybackStore: ObservableObject {
 
             player.pause()
             isPlaying = false
+            persistSession()
         case .ended:
             let shouldResume = AVAudioSession.InterruptionOptions(
                 rawValue: rawOptions
@@ -402,7 +500,7 @@ final class WatchPlaybackStore: ObservableObject {
                ) {
                 player.play()
                 isPlaying = player.isPlaying
-
+                publishNowPlaying()
             }
             wasPlayingBeforeInterruption = false
         @unknown default:
@@ -435,11 +533,14 @@ final class WatchPlaybackStore: ObservableObject {
         duration = currentSong?.duration ?? 0
         progress = min(max(session.progress, 0), duration)
 
+        followsLibrary = session.followsLibrary ?? false
         repeatMode =
             WatchRepeatMode(rawValue: session.repeatMode) ?? .off
     }
 
     private func persistSession() {
+        if player.hasCurrentItem { publishNowPlaying() }
+        lastPersistenceDate = Date()
         guard UserDefaults.standard.bool(
             forKey: WatchPreferenceKey.restoresLastSession
         ),
@@ -452,14 +553,14 @@ final class WatchPlaybackStore: ObservableObject {
             progress: position(at: Date()),
             repeatMode: repeatMode.rawValue,
             isShuffled: isShuffled,
-            shuffledOrder: playbackQueue.shuffledOrder
+            shuffledOrder: playbackQueue.shuffledOrder,
+            followsLibrary: followsLibrary
         )
         guard let data = try? JSONEncoder().encode(session) else { return }
         UserDefaults.standard.set(
             data,
             forKey: WatchPersistedPlaybackSession.storageKey
         )
-        lastPersistenceDate = Date()
     }
 }
 
@@ -472,4 +573,5 @@ private struct WatchPersistedPlaybackSession: Codable {
     let repeatMode: String
     let isShuffled: Bool
     let shuffledOrder: [Int]?
+    let followsLibrary: Bool?
 }

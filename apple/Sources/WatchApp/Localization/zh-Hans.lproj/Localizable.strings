@@ -140,3 +140,13 @@
 "ui.watch.download" = "下载到手表";
 "ui.watch.remove" = "从手表移除";
 "ui.watch.library.empty" = "暂无歌曲";
+"ui.common.done" = "完成";
+"ui.sleep_timer.title" = "定时关闭";
+"ui.sleep_timer.active" = "定时关闭（已开启）";
+"ui.sleep_timer.reset" = "重新设置";
+"ui.sleep_timer.stop_time" = "关闭时间";
+"ui.sleep_timer.cancel" = "取消定时关闭";
+"ui.sleep_timer.remaining" = "剩余时间";
+"ui.sleep_timer.estimated_stop" = "预计停止";
+"ui.sleep_timer.current" = "当前计时";
+"ui.sleep_timer.minutes_later" = "%ld 分钟后";
