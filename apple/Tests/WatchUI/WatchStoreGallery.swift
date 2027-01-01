@@ -71,11 +71,21 @@ extension WatchScreens {
         startMenu("watch-timer")
         capture("timer")
     }
-    func testGalleryDaily() {
-        startMenu("watch-daily")
-        capture("daily")
+    func testGalleryHistory() {
+        startMenu("watch-library"); tapVisible("watch-song-15"); checkPlaying("15")
+        app.terminate(); startMenu("watch-history")
+        XCTAssertTrue(find("watch-song-15").waitForExistence(timeout: 5))
+        capture("history")
         scroll()
-        capture("daily-scroll")
+        capture("history-scroll")
+    }
+    func testGalleryMenu() {
+        startMenu("watch-favorites")
+        capture("liked")
+        app.terminate(); app.launch(); tapVisible("watch-menu")
+        capture("menu")
+        scroll()
+        capture("menu-scroll")
     }
     func testGallerySearch() {
         startMenu("watch-search")

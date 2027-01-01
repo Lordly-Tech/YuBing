@@ -131,6 +131,7 @@ nonisolated struct WatchMusicSnapshot: Codable, Equatable, Sendable {
     var quality: String? = nil
 
     var lyricsToken: UUID? = nil
+    var recentTrackIDs: [Int64]? = nil
 
     static let empty = WatchMusicSnapshot()
 

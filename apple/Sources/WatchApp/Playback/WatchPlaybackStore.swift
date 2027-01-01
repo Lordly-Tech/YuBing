@@ -8,7 +8,11 @@ import UIKit
 final class WatchPlaybackStore: ObservableObject {
     @Published private(set) var currentSong: WatchSong?
     @Published private var playbackQueue = WatchPlaybackQueue()
-    @Published private(set) var isPlaying = false
+    @Published private(set) var isPlaying = false {
+        didSet {
+            if isPlaying, !oldValue, let id = currentSong?.id { api.recordRecentlyPlayed(id) }
+        }
+    }
     @Published private(set) var isLoading = false
     @Published private(set) var progress: TimeInterval = 0
     @Published private(set) var duration: TimeInterval = 0

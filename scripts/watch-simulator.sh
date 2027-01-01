@@ -57,7 +57,7 @@ for model in 11-46mm; do
   mkdir -p "$root"
   cp "$RUNNER_TEMP/music/"* "$root/"
   selectors=()
-  for feature in Library Favorites Playlist Chinese Albums Artists Timer Daily Search; do
+  for feature in Library Favorites Playlist Chinese Albums Artists Timer History Menu Search; do
     selectors+=("-only-testing:WatchUI/WatchScreens/testGallery$feature")
   done
   xcodebuild test-without-building "${selectors[@]}" "${args[@]}" -destination "platform=watchOS Simulator,id=$id" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/$model.xcresult" || failed=1

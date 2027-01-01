@@ -5,7 +5,7 @@ enum WatchCollectionKind: Hashable {
 
     var title: LocalizedStringKey {
         switch self {
-        case .playlists: "ui.watch.playlists.mine"
+        case .playlists: "ui.common.playlists"
         case .albums: "ui.watch.albums"
         case .artists: "ui.watch.artists"
         }

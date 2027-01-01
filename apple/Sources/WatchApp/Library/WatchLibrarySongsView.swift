@@ -1,52 +1,30 @@
 import SwiftUI
 
-struct WatchDailySongsView: View {
+struct WatchLibrarySongsView: View {
     @EnvironmentObject private var coordinator: WatchPlaybackCoordinator
-
     @ObservedObject var api: WatchConnectivityStore
-    var daily = true
-
-    @State private var phase: WatchPagePhase<[WatchSong]> = .idle
+    var recent = false
+    @State private var songs: [WatchSong] = []
 
     var body: some View {
-        Group {
-            switch phase {
-            case .idle, .loading:
-                ProgressView("ui.common.loading")
-            case .failed(let message):
-                ContentUnavailableView(
-                    "ui.watch.daily.load_failed",
-                    systemImage: "calendar.badge.exclamationmark",
-                    description: Text(message)
-                )
-            case .loaded(let songs):
-                WatchSongList(api: api, songs: songs) {
-                    if songs.isEmpty {
-                        if api.onWatch {
-                            WatchDownloadButton(api: api)
-                        }
-                        Text("ui.watch.library.empty").foregroundStyle(.secondary)
-                    } else {
-                        Button {
-                            Task {
-                                guard let first = songs.first else { return }
-                                await coordinator.play(first, in: songs)
-                            }
-                        } label: {
-                            Label("ui.action.play_all", systemImage: "play.fill")
-                        }
-                    }
+        WatchSongList(api: api, songs: songs) {
+            if let first = songs.first {
+                Button {
+                    Task { await coordinator.play(first, in: songs) }
+                } label: {
+                    Label("ui.action.play_all", systemImage: "play.fill")
                 }
+            } else if recent {
+                Text("ui.library.no_history").foregroundStyle(.secondary)
+            } else {
+                if api.onWatch { WatchDownloadButton(api: api) }
+                Text("ui.watch.library.empty").foregroundStyle(.secondary)
             }
         }
-        .navigationTitle(L10n.string(daily ? "ui.watch.daily.title" : api.onWatch ? "ui.watch.offline" : "ui.watch.phoneLibrary"))
-        .task(id: api.libraryRevision) {
-            await load()
+        .navigationTitle(L10n.string(recent ? "ui.navigation.recently_played" : "ui.library.songs"))
+        .onChange(of: api.libraryRevision, initial: true) {
+            songs = recent ? api.recentSongs : api.songs
         }
-    }
-
-    private func load() async {
-        phase = .loaded(daily ? api.dailySongs() : api.songs)
     }
 }
 

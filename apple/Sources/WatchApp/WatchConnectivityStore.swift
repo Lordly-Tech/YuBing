@@ -12,6 +12,8 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     @Published private(set) var offlineTracks: [Int64: WatchOfflineTrack] = [:]
     @Published private(set) var libraryRevision = 0
     @Published private(set) var lyricRevision = 0
+    private static let historyKey = "watch.recentTrackIDs"
+    private var localHistory: [Int64] = []
     private var favoriteChanges = WatchFavoriteChanges()
     private var pendingFavorites = Set<Int64>()
     private var remoteClock = WatchRemoteClock()
@@ -45,6 +47,10 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
             favoriteChanges = pending
             pendingFavorites = Set(pending.values.keys)
             favoriteChanges.reconcile(&catalog)
+        }
+        if let data = UserDefaults.standard.data(forKey: Self.historyKey),
+           let ids = try? JSONDecoder().decode([Int64].self, from: data) {
+            localHistory = ids
         }
         refreshDownloadedTracks()
     }
@@ -158,7 +164,9 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
             if remoteLyrics != nil { pendingLyrics = nil }
         }
         if !onWatch, changedSong || (remoteLyrics == nil && value.lyrics != phone.lyrics) { lyricRevision &+= 1 }
-        if value.tracks != phone.tracks { libraryRevision &+= 1 }
+        if !onWatch, value.tracks != phone.tracks || value.recentTrackIDs != phone.recentTrackIDs {
+            libraryRevision &+= 1
+        }
         if value.queue != phone.queue || value.currentTrackID != phone.currentTrackID ||
             value.artwork != phone.artwork || value.currentTitle != phone.currentTitle ||
             value.currentArtist != phone.currentArtist || value.duration != phone.duration {
@@ -344,6 +352,10 @@ extension WatchConnectivityStore {
         do {
             try files.removeItem(at: musicDirectory.appendingPathComponent("\(id).json"))
             offlineTracks[id] = nil
+            if localHistory.contains(id) {
+                localHistory.removeAll { $0 == id }
+                saveHistory()
+            }
             rebuildQueue()
             try files.removeItem(at: musicDirectory.appendingPathComponent(item.audioName))
             try? files.removeItem(at: musicDirectory.appendingPathComponent(item.artworkName))
@@ -356,15 +368,27 @@ extension WatchConnectivityStore {
         }
     }
 
-    func dailySongs() -> [WatchSong] {
-        let day = UInt64(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970)
-        func rank(_ song: WatchSong) -> UInt64 {
-            var n = UInt64(bitPattern: song.id) ^ day
-            n = (n ^ (n >> 30)) &* 0xbf58476d1ce4e5b9
-            n = (n ^ (n >> 27)) &* 0x94d049bb133111eb
-            return n ^ (n >> 31)
-        }
-        return Array(songs.sorted { rank($0) < rank($1) }.prefix(30))
+    var recentSongs: [WatchSong] {
+        let ids = onWatch ? localHistory : (phone.recentTrackIDs ?? [])
+        guard !ids.isEmpty else { return [] }
+        let wanted = Set(ids)
+        let available = onWatch ? localSongs.filter { wanted.contains($0.id) }
+            : remoteTracks.filter { wanted.contains($0.id) }.map { song($0) }
+        let byID = Dictionary(available.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return ids.compactMap { byID[$0] }
+    }
+
+    func recordRecentlyPlayed(_ id: Int64) {
+        guard onWatch, offlineTracks[id] != nil, localHistory.first != id else { return }
+        localHistory.removeAll { $0 == id }
+        localHistory.insert(id, at: 0)
+        localHistory = Array(localHistory.prefix(150))
+        saveHistory()
+        libraryRevision &+= 1
+    }
+
+    private func saveHistory() {
+        UserDefaults.standard.set(try? JSONEncoder().encode(localHistory), forKey: Self.historyKey)
     }
 
     func userPlaylists() -> [WatchPlaylist] {

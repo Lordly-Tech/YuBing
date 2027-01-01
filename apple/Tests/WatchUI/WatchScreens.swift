@@ -52,7 +52,7 @@ import XCTest
         menu.tap()
         let timer = app.descendants(matching: .any)["watch-timer"].firstMatch
         XCTAssertTrue(library.waitForExistence(timeout: 5))
-        for _ in 0..<6 {
+        for _ in 0..<12 {
             if timer.exists && timer.isHittable { break }
             print(app.buttons.allElementsBoundByIndex.map { $0.label })
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
@@ -93,7 +93,7 @@ extension WatchScreens {
     func tapVisible(_ id: String) {
         let el = find(id)
         Thread.sleep(forTimeInterval: 0.65)
-        for _ in 0..<10 {
+        for _ in 0..<15 {
             if el.exists && el.isHittable { el.tap(); return }
             scroll()
         }
@@ -113,9 +113,17 @@ extension WatchScreens {
         tapVisible("播放全部")
         XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 8))
     }
-    func testDaily() {
-        startMenu("watch-daily"); tapVisible("播放全部")
-        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 8))
+    func testHistory() {
+        startMenu("watch-library"); tapVisible("watch-song-15"); checkPlaying("15")
+        app.buttons["下一首"].tap(); checkPlaying("10")
+        app.terminate(); startMenu("watch-history")
+        let newest = find("watch-song-10")
+        let previous = find("watch-song-15")
+        XCTAssertTrue(newest.waitForExistence(timeout: 5))
+        XCTAssertTrue(previous.waitForExistence(timeout: 5))
+        XCTAssertLessThan(newest.frame.minY, previous.frame.minY)
+        tapVisible("播放全部"); checkPlaying("10")
+        app.buttons["下一首"].tap(); checkPlaying("15")
     }
     func testFavorites() {
         startMenu("watch-library")

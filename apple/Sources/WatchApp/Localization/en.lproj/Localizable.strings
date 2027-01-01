@@ -1,3 +1,8 @@
+"ui.library.songs" = "Songs";
+"ui.library.no_history" = "No Listening History Yet";
+"ui.navigation.recently_played" = "Recently Played";
+"ui.common.playlists" = "Playlists";
+"ui.watch.queue.empty.description" = "Choose a song from your library.";
 "ui.action.pause" = "Pause";
 "ui.action.play" = "Play";
 "ui.action.play_all" = "Play All";
@@ -8,7 +13,6 @@
 "ui.common.seconds_two_decimals" = "%.2f sec";
 "ui.common.song_count" = "%ld Songs";
 "ui.desktop.lyrics.page.content" = "Content";
-"ui.home.action.daily_songs" = "Daily Recommendations";
 "ui.metadata.unknown_playlist" = "Unknown Playlist";
 "ui.metadata.unknown_song" = "Unknown Song";
 "ui.navigation.library.liked_songs" = "Liked Songs";
@@ -71,8 +75,6 @@
 "ui.watch.appearance.saturation_accessibility" = "Background Saturation";
 "ui.watch.appearance.show_artist" = "Show Artist";
 "ui.watch.audio.current_volume" = "Current Volume";
-"ui.watch.daily.load_failed" = "Could Not Load Daily Recommendations";
-"ui.watch.daily.title" = "Daily Recommendations";
 "ui.watch.device" = "Devices";
 "ui.watch.lyrics.empty.description" = "Lyrics will appear here after you start playing a song.";
 "ui.watch.lyrics.empty.title" = "No Lyrics";
@@ -89,7 +91,6 @@
 "ui.watch.lyrics.word_animation" = "Word Animation";
 "ui.watch.lyrics.word_highlight" = "Word-by-Word Highlight";
 "ui.watch.lyrics.word_motion" = "Word Motion";
-"ui.watch.menu.discover" = "Discover";
 "ui.watch.menu.open" = "Open Menu";
 "ui.watch.now_playing.effective_quality" = "Current Effective Audio Quality";
 "ui.watch.offline" = "Watch Library";
@@ -107,9 +108,7 @@
 "ui.watch.playback.resume_interruption" = "Resume After Interruption";
 "ui.watch.playlists.load_failed" = "Could Not Load Playlists";
 "ui.watch.playlists.loading" = "Loading Playlists";
-"ui.watch.playlists.mine" = "My Playlists";
 "ui.watch.playlists.songs_loading" = "Loading Songs";
-"ui.watch.queue.empty.description" = "Choose a song from Search, Daily Recommendations, or a playlist.";
 "ui.watch.queue.empty.title" = "The Queue Is Empty";
 "ui.watch.queue.mode.sequential" = "Sequential";
 "ui.watch.queue.mode.shuffle" = "Shuffle";

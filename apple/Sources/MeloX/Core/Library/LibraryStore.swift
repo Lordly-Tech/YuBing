@@ -83,6 +83,7 @@ final class LibraryStore {
     }
 
     var favoriteSongs: [Song] { songs.filter { contents.favorites.contains($0.id) } }
+    var recentTrackIDs: [Int] { contents.recent }
     var recentSongs: [Song] { resolve(contents.recent) }
     nonisolated static func makeAlbums(_ songs: [Song]) -> [Album] {
         let grouped = Dictionary(grouping: songs.compactMap(\.album).filter { !$0.name.isEmpty }, by: \.id)

@@ -9,14 +9,48 @@ struct WatchMenuView: View {
 
     var body: some View {
         List {
-            Section("ui.settings.playback.section.playback") {
+            Section {
                 NavigationLink {
-                    WatchDailySongsView(api: api, daily: false)
+                    WatchLibrarySongsView(api: api)
                 } label: {
-                    Label(connectivity.onWatch ? "ui.watch.offline" : "ui.watch.phoneLibrary",
-                          systemImage: "music.note")
+                    Label("ui.library.songs", systemImage: "music.note")
                 }
                 .accessibilityIdentifier("watch-library")
+                NavigationLink(value: WatchCollectionDetailRoute(
+                    kind: .playlists, id: 0, name: L10n.string("ui.navigation.library.liked_songs")
+                )) {
+                    Label("ui.navigation.library.liked_songs", systemImage: "heart.fill")
+                }
+                .accessibilityIdentifier("watch-favorites")
+                NavigationLink(value: WatchCollectionRoute(kind: .playlists)) {
+                    Label("ui.common.playlists", systemImage: "music.note.list")
+                }
+                .accessibilityIdentifier("watch-playlists")
+                NavigationLink(value: WatchCollectionRoute(kind: .albums)) {
+                    Label("ui.watch.albums", systemImage: "square.stack")
+                }
+                .accessibilityIdentifier("watch-albums")
+                NavigationLink(value: WatchCollectionRoute(kind: .artists)) {
+                    Label("ui.watch.artists", systemImage: "music.mic")
+                }
+                .accessibilityIdentifier("watch-artists")
+                NavigationLink {
+                    WatchLibrarySongsView(api: api, recent: true)
+                } label: {
+                    Label("ui.navigation.recently_played", systemImage: "clock.arrow.circlepath")
+                }
+                .accessibilityIdentifier("watch-history")
+                NavigationLink {
+                    WatchSearchView(api: api)
+                } label: {
+                    Label("ui.navigation.search", systemImage: "magnifyingglass")
+                }
+                .accessibilityIdentifier("watch-search")
+            } header: {
+                Text(connectivity.onWatch ? "ui.watch.offline" : "ui.watch.phoneLibrary")
+            }
+
+            Section("ui.settings.playback.section.playback") {
                 NavigationLink {
                     WatchQueueView()
                         .navigationTitle("ui.player.queue")
@@ -54,35 +88,6 @@ struct WatchMenuView: View {
                     }
                     .accessibilityIdentifier("watch-timer")
                 }
-            }
-
-            Section("ui.watch.menu.discover") {
-                NavigationLink {
-                    WatchSearchView(api: api)
-                } label: {
-                    Label("ui.navigation.search", systemImage: "magnifyingglass")
-                }
-                .accessibilityIdentifier("watch-search")
-
-                NavigationLink {
-                    WatchDailySongsView(api: api)
-                } label: {
-                    Label("ui.home.action.daily_songs", systemImage: "calendar")
-                }
-                .accessibilityIdentifier("watch-daily")
-
-                NavigationLink(value: WatchCollectionRoute(kind: .albums)) {
-                    Label("ui.watch.albums", systemImage: "square.stack")
-                }
-                .accessibilityIdentifier("watch-albums")
-                NavigationLink(value: WatchCollectionRoute(kind: .artists)) {
-                    Label("ui.watch.artists", systemImage: "music.mic")
-                }
-                .accessibilityIdentifier("watch-artists")
-                NavigationLink(value: WatchCollectionRoute(kind: .playlists)) {
-                    Label("ui.watch.playlists.mine", systemImage: "music.note.list")
-                }
-                .accessibilityIdentifier("watch-playlists")
             }
 
             Section("ui.watch.device") {

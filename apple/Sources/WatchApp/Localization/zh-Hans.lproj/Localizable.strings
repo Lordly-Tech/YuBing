@@ -1,3 +1,8 @@
+"ui.library.songs" = "歌曲";
+"ui.library.no_history" = "还没有播放记录";
+"ui.navigation.recently_played" = "最近播放";
+"ui.common.playlists" = "歌单";
+"ui.watch.queue.empty.description" = "从音乐库选择歌曲。";
 "ui.action.pause" = "暂停";
 "ui.action.play" = "播放";
 "ui.action.play_all" = "播放全部";
@@ -8,7 +13,6 @@
 "ui.common.seconds_two_decimals" = "%.2f 秒";
 "ui.common.song_count" = "%ld 首歌曲";
 "ui.desktop.lyrics.page.content" = "内容";
-"ui.home.action.daily_songs" = "每日推荐";
 "ui.metadata.unknown_playlist" = "未知歌单";
 "ui.metadata.unknown_song" = "未知歌曲";
 "ui.navigation.library.liked_songs" = "收藏歌曲";
@@ -71,8 +75,6 @@
 "ui.watch.appearance.saturation_accessibility" = "背景饱和度";
 "ui.watch.appearance.show_artist" = "显示歌手";
 "ui.watch.audio.current_volume" = "当前音量";
-"ui.watch.daily.load_failed" = "无法载入每日推荐";
-"ui.watch.daily.title" = "每日推荐";
 "ui.watch.device" = "设备";
 "ui.watch.lyrics.empty.description" = "开始播放歌曲后会在这里显示歌词。";
 "ui.watch.lyrics.empty.title" = "暂无歌词";
@@ -89,7 +91,6 @@
 "ui.watch.lyrics.word_animation" = "逐字动画";
 "ui.watch.lyrics.word_highlight" = "逐字高亮";
 "ui.watch.lyrics.word_motion" = "逐字动效";
-"ui.watch.menu.discover" = "发现";
 "ui.watch.menu.open" = "打开菜单";
 "ui.watch.now_playing.effective_quality" = "当前实际音质";
 "ui.watch.offline" = "手表音乐库";
@@ -107,9 +108,7 @@
 "ui.watch.playback.resume_interruption" = "中断后继续播放";
 "ui.watch.playlists.load_failed" = "无法载入歌单";
 "ui.watch.playlists.loading" = "正在载入歌单";
-"ui.watch.playlists.mine" = "我的歌单";
 "ui.watch.playlists.songs_loading" = "正在载入歌曲";
-"ui.watch.queue.empty.description" = "从搜索、每日推荐或歌单中选择歌曲。";
 "ui.watch.queue.empty.title" = "播放队列为空";
 "ui.watch.queue.mode.sequential" = "顺序播放";
 "ui.watch.queue.mode.shuffle" = "随机播放";

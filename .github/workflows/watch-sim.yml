@@ -44,7 +44,7 @@ jobs:
       - name: Export private gallery
         if: always()
         env:
-          GALLERY_KEY: ${{ secrets.WATCHSTORE_27_C8AF }}
+          GALLERY_KEY: ${{ secrets.WATCHGALLERY_OUT_416_B72D }}
         run: |
           cd "$RUNNER_TEMP"
           xcrun xcresulttool export attachments --path 11-46mm.xcresult --output-path shots

@@ -22,7 +22,7 @@ struct WatchNowPlayingView: View {
                     .frame(height: metrics.artworkTopInset)
                     .overlay(alignment: .bottom) {
                         if let quality = coordinator.effectiveStreamingQuality {
-                            Text(quality.title)
+                            Text(quality.badge)
                                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                                 .foregroundStyle(quality == .hiResolution ? Color.accentColor : .white)
                                 .lineLimit(1)

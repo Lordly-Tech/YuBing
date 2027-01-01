@@ -169,7 +169,8 @@ final class PhoneWatchSyncService: NSObject {
             duration: max(0, player.duration),
             updatedAt: Date(),
             isShuffled: player.isShuffled, repeatMode: player.repeatMode.rawValue,
-            artwork: artwork, quality: quality, lyricsToken: lyricsToken
+            artwork: artwork, quality: quality, lyricsToken: lyricsToken,
+            recentTrackIDs: library.recentTrackIDs.prefix(150).map(Int64.init)
         )
     }
 
@@ -186,7 +187,7 @@ final class PhoneWatchSyncService: NSObject {
         if !force, let previous = lastSnapshot,
            previous.artwork == snapshot.artwork, previous.quality == snapshot.quality,
            previous.repeatMode == snapshot.repeatMode, previous.isShuffled == snapshot.isShuffled,
-           previous.tracks == snapshot.tracks,
+           previous.tracks == snapshot.tracks, previous.recentTrackIDs == snapshot.recentTrackIDs,
            previous.queue == snapshot.queue,
            previous.lyricsToken == snapshot.lyricsToken, previous.lyrics == snapshot.lyrics,
            previous.currentTrackID == snapshot.currentTrackID,

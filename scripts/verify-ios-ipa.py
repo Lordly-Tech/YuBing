@@ -183,10 +183,12 @@ def verify_ipa(path, revision=None):
             raise SystemExit("The exported archive does not target both iPhone and iPad with the existing app ID.")
         if revision and info.get("YuBingSourceRevision") != revision:
             raise SystemExit("The IPA does not identify the exact public source revision.")
+        if info.get("NSHumanReadableCopyright") != "© 2027 Lordly Tech":
+            raise SystemExit("The app is missing the release copyright notice.")
         for name in (
             "GPL-3.0.txt", "FFmpeg-GPLv2.txt", "FFmpeg-LGPL.txt",
             "ThirdPartyNotices.md", "AudioStreaming-LICENSE.txt",
-            "BeatNet-NOTICE.md",
+            "SFBAudioEngine-LICENSE.txt", "BeatNet-NOTICE.md",
         ):
             if str(APP / name) not in ipa.namelist() or not ipa.getinfo(str(APP / name)).file_size:
                 raise SystemExit(f"The release archive is missing {name}.")
@@ -227,6 +229,8 @@ def verify_ipa(path, revision=None):
                     raise SystemExit("The embedded watch app has an unexpected bundle ID.")
                 if watch_info.get("WKCompanionAppBundleIdentifier") != "top.lordly.yubing":
                     raise SystemExit("The embedded watch app points to a different iPhone app.")
+                if watch_info.get("NSHumanReadableCopyright") != info["NSHumanReadableCopyright"]:
+                    raise SystemExit("The iPhone and watch app copyright notices do not match.")
                 if watch_info.get("MinimumOSVersion") not in ("11.0", "11.0.0"):
                     raise SystemExit("The embedded watch app does not support watchOS 11.")
                 if "audio" not in watch_info.get("UIBackgroundModes", []):

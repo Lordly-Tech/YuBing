@@ -70,6 +70,15 @@ nonisolated enum WatchStreamingQuality:
         }
     }
 
+    var badge: String {
+        switch self {
+        case .hiResolution: "HR"
+        case .lossless: "SQ"
+        case .high: "HQ"
+        default: title
+        }
+    }
+
     var apiLevel: String {
         switch self {
         case .standard: "standard"
