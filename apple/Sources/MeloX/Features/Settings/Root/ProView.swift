@@ -29,7 +29,7 @@ struct ProView: View {
         .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
         .navigationTitle("ui.pro.name")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await store.load() }
+        .task(id: store.isPro) { await store.load() }
     }
 
     private var recordCard: some View {
@@ -83,6 +83,7 @@ struct ProView: View {
     @ViewBuilder private var checkout: some View {
         if store.isPro {
             Label("ui.pro.active", systemImage: "checkmark.circle.fill").foregroundStyle(gold)
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("pro-active")
         } else {
             VStack(spacing: 12) {
@@ -93,7 +94,7 @@ struct ProView: View {
                     }
                 } label: {
                     Group {
-                        if store.activity != nil { ProgressView().tint(appearance == .dark ? .black : .white) }
+                        if store.activity != nil || (store.product == nil && store.notice == nil) { ProgressView().tint(appearance == .dark ? .black : .white) }
                         else if let price = store.product?.displayPrice { Text(L10n.format("ui.pro.buy", price)) }
                         else { Text("ui.pro.retry") }
                     }

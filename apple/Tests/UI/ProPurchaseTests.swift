@@ -34,6 +34,7 @@ final class ProPurchaseTests: XCTestCase {
         add(shot)
         XCTAssertEqual(result, .completed, buy.label)
         XCTAssertTrue(app.buttons["pro-restore"].isHittable)
+        XCTAssertTrue(buy.label.contains("19.90") || buy.label.contains("19.9"), buy.label)
         buy.tap()
         let active = app.descendants(matching: .any)["pro-active"].firstMatch
         XCTAssertTrue(active.waitForExistence(timeout: 15))

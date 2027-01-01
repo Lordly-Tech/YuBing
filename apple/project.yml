@@ -137,6 +137,7 @@ schemes:
         YuBingUITests: [test]
     run:
       config: Debug
+      storeKitConfiguration: Tests/UI/YuBing.storekit
     test:
       config: Debug
       targets:

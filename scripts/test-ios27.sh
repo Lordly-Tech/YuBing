@@ -78,7 +78,7 @@ if [[ "$device" == launch ]]; then
 fi
 status=0
 xcodebuild test-without-building -project apple/YuBing.xcodeproj -scheme YuBing \
-  -destination "platform=iOS Simulator,id=$id,arch=$(uname -m)" CODE_SIGNING_ALLOWED=NO \
+  -destination "platform=iOS Simulator,id=$id,arch=$(uname -m)" CODE_SIGN_IDENTITY=- \
   -configuration Debug -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/YuBing-iOS27-test" \
   "${tests[@]}" -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
   -resultBundlePath "$bundle" 2>&1 | tee "$results/$device.log" || status=$?
