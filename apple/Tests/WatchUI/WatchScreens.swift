@@ -157,15 +157,20 @@ extension WatchScreens {
     func testSearch() {
         startMenu("watch-search")
         let field = app.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        app.typeText("Orion")
+        XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 8))
         // The watch keyboard uses the system language independently of the app.
         // A line break inserts text instead of submitting the search.
         let submit = app.navigationBars.buttons.matching(
             NSPredicate(format: "label IN %@", ["Search", "搜索", "Done", "完成"])
         ).firstMatch
-        XCTAssertTrue(submit.waitForExistence(timeout: 5))
+        // Wait for the system input sheet to take focus before sending keys.
+        field.tap()
+        if !submit.waitForExistence(timeout: 5), field.isHittable {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(submit.waitForExistence(timeout: 8))
+        app.typeText("Orion")
+        XCTAssertTrue(submit.wait(for: \.isEnabled, toEqual: true, timeout: 5))
         submit.tap()
         XCTAssertTrue(find("watch-song-15").waitForExistence(timeout: 8))
         XCTAssertFalse(find("watch-song-11").exists)

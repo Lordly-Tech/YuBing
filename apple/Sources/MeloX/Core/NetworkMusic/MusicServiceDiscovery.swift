@@ -45,7 +45,7 @@ nonisolated struct NearbyMusicService: Identifiable, Equatable {
 // Bonjour callbacks arrive on the main run loop where browsing starts. Never
 // authenticate or enumerate a share until the user confirms a connection.
 @MainActor @Observable
-final class MusicServiceDiscovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
+final class MusicServiceDiscovery: NSObject, @preconcurrency NetServiceBrowserDelegate, @preconcurrency NetServiceDelegate {
     private(set) var results: [NearbyMusicService] = []
     private(set) var denied = false
     private(set) var searching = false

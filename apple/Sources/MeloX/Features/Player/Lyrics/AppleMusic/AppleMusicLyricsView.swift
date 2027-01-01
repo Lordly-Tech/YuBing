@@ -1122,11 +1122,7 @@ struct AppleMusicLyricsView: View {
                                     ? currentLineScale
                                     : 1,
                             layoutWidth: lyricLayoutWidth,
-                            motionProfile: motionProfile,
-                            suppressesTimedGlyphBlur:
-                                motionProfile != nil
-                                    && colorSchemeContrast
-                                        == .increased
+                            motionProfile: motionProfile
                         )
                     } presentation: { rowContent, movementOffset, focusProgress in
                         let visualOffset =
