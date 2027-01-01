@@ -1,0 +1,64 @@
+name: Capture product screens
+on:
+  push:
+    branches: [test]
+jobs:
+  capture:
+    if: contains(github.event.head_commit.message, '[screens]')
+    runs-on: xcode-27
+    permissions:
+      contents: write
+    timeout-minutes: 50
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch private capture input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/$GITHUB_REPOSITORY/releases/assets/981093902 -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/input.bin"
+          test "$(stat -f %z "$RUNNER_TEMP/input.bin")" = 224851069
+      - uses: actions/cache@v4
+        with:
+          path: apple/.build/audio/iphonesimulator
+          key: audio-simulator-27.2-${{ runner.arch }}-${{ hashFiles('scripts/build-audio.sh') }}
+      - run: bash scripts/build-audio.sh iphonesimulator
+      - name: Compile app and UI tests
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          bash apple/generate-project.sh
+          xcodebuild build-for-testing -project apple/YuBing.xcodeproj -scheme YuBing -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" -derivedDataPath "$RUNNER_TEMP/derived" -quiet
+      - name: Prepare local library
+        env:
+          CAPTURE_KEY: ${{ secrets.CAPTURE_KEY_D27C912 }}
+        run: |
+          cd "$RUNNER_TEMP"
+          node <<'JS'
+          const fs=require('fs'), c=require('crypto'), bytes=fs.readFileSync('input.bin');
+          const dec=c.createDecipheriv('aes-256-gcm',Buffer.from(process.env.CAPTURE_KEY,'base64'),bytes.subarray(0,12));
+          dec.setAuthTag(bytes.subarray(-16));
+          const data=Buffer.concat([dec.update(bytes.subarray(12,-16)),dec.final()]);
+          fs.mkdirSync('library');
+          let off=0;
+          for(let i=0;i<6;i++){let len=data.readUInt32BE(off);off+=4;fs.writeFileSync(`library/${i}.${i===4?'ogg':'flac'}`,data.subarray(off,off+len));off+=len;}
+          if(off!==data.length)throw Error('unexpected input');
+          JS
+      - id: phone
+        name: Capture iPhone
+        run: bash scripts/capture-site.sh phone iPhone-15-Pro-Max
+      - name: Capture iPad
+        if: always() && steps.phone.outcome != 'skipped'
+        run: bash scripts/capture-site.sh tablet iPad-Pro-13-inch-M4
+      - name: Remove staging files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/library" "$RUNNER_TEMP/input.bin"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Product-screens
+          path: ${{ runner.temp }}/screens/*.png
+          retention-days: 1
+          if-no-files-found: error
