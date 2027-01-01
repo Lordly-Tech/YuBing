@@ -56,6 +56,10 @@ fi
 tests=("-only-testing:$suite")
 if [[ "$device" == pro || "$device" == proPad ]]; then
   tests+=("-only-testing:YuBingTests/ProStoreTests")
+  if [[ "$device" == pro ]]; then
+    tests+=("-only-testing:YuBingUITests/PlaybackUITests/testPrivacyPolicyFromAbout")
+    minimum=3
+  fi
 elif [[ "$device" == unit ]]; then
   tests+=("-skip-testing:YuBingTests/ProStoreTests")
 fi

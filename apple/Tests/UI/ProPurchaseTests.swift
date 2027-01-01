@@ -52,5 +52,12 @@ final class ProPurchaseTests: XCTestCase {
         let transaction = try XCTUnwrap(session.allTransactions().first)
         try session.refundTransaction(identifier: transaction.identifier)
         XCTAssertTrue(buy.waitForExistence(timeout: 15))
+        XCTAssertFalse(active.exists)
+        let restore = app.buttons["pro-restore"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 10))
+        restore.tap()
+        XCTAssertTrue(app.staticTexts["此 Apple 账户暂无可恢复的购买。"].waitForExistence(timeout: 25))
+        XCTAssertFalse(active.exists)
+        XCTAssertTrue(buy.isEnabled)
     }
 }

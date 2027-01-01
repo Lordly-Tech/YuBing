@@ -21,10 +21,20 @@ final class PlaybackUITests: XCTestCase {
         for id in ["about-chat", "about-email", "about-feedback"] {
             XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.waitForExistence(timeout: 5), id)
         }
+        XCTAssertTrue(app.descendants(matching: .any)["about-email"].firstMatch.label.contains("联系我们"))
         XCTAssertFalse(app.buttons["鱼饼 GitHub 仓库"].exists)
         policy.tap()
         XCTAssertTrue(app.navigationBars["隐私政策"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["曲库与播放记录"].waitForExistence(timeout: 5))
+        app.navigationBars["隐私政策"].buttons.firstMatch.tap()
+        XCTAssertTrue(policy.waitForExistence(timeout: 5))
+        let copyright = app.staticTexts["© 2027 Lordly Tech · 鱼饼本体版权所有"]
+        for _ in 0..<6 {
+            if copyright.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(copyright.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["免责声明"].exists)
     }
 
     @MainActor
