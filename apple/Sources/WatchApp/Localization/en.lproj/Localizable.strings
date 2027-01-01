@@ -137,6 +137,8 @@
 "ui.watch.transfer.waiting" = "Waiting for iPhone";
 "ui.watch.albums" = "Albums";
 "ui.watch.artists" = "Artists";
+"ui.watch.favorite" = "Favorite";
+"ui.watch.unfavorite" = "Remove from Favorites";
 "ui.watch.download" = "Download to Watch";
 "ui.watch.remove" = "Remove from Watch";
 "ui.watch.library.empty" = "No Songs";

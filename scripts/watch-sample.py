@@ -39,3 +39,5 @@ for i in (0,1,2,3,5):
     if picture:
         temp=root/'source-image';temp.write_bytes(picture)
         subprocess.run(['sips','-Z','400','-s','format','jpeg',str(temp),'--out',str(out/f'{i+10}.flac.jpg')],check=True)
+tracks=[json.loads((out/f'{i}.json').read_text())['track'] for i in (10,11,12,13,15)]
+(out/'catalog.json').write_text(json.dumps(dict(tracks=tracks,playlists=[dict(id=0,name='Favorites',tracks=[]),dict(id=24,name='Test',tracks=[11,15])],updatedAt=0)))

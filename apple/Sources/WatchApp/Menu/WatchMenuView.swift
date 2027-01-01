@@ -34,6 +34,7 @@ struct WatchMenuView: View {
                         systemImage: "shuffle"
                     )
                 }
+                .accessibilityIdentifier("watch-shuffle")
 
                 Button {
                     coordinator.cycleRepeatMode()
@@ -45,6 +46,7 @@ struct WatchMenuView: View {
                             : "repeat"
                     )
                 }
+                .accessibilityIdentifier("watch-repeat")
                 if connectivity.onWatch {
                     Button { showsTimer = true } label: {
                         Label(coordinator.standalone.sleepTimer.isActive ? "ui.sleep_timer.active" : "ui.sleep_timer.title",
@@ -60,28 +62,33 @@ struct WatchMenuView: View {
                 } label: {
                     Label("ui.navigation.search", systemImage: "magnifyingglass")
                 }
+                .accessibilityIdentifier("watch-search")
 
                 NavigationLink {
                     WatchDailySongsView(api: api)
                 } label: {
                     Label("ui.home.action.daily_songs", systemImage: "calendar")
                 }
+                .accessibilityIdentifier("watch-daily")
 
                 NavigationLink {
                     WatchPlaylistsView(api: api, kind: .albums)
                 } label: {
                     Label("ui.watch.albums", systemImage: "square.stack")
                 }
+                .accessibilityIdentifier("watch-albums")
                 NavigationLink {
                     WatchPlaylistsView(api: api, kind: .artists)
                 } label: {
                     Label("ui.watch.artists", systemImage: "music.mic")
                 }
+                .accessibilityIdentifier("watch-artists")
                 NavigationLink {
                     WatchPlaylistsView(api: api)
                 } label: {
                     Label("ui.watch.playlists.mine", systemImage: "music.note.list")
                 }
+                .accessibilityIdentifier("watch-playlists")
             }
 
             Section("ui.watch.device") {
@@ -98,6 +105,7 @@ struct WatchMenuView: View {
                 } label: {
                     Label("ui.watch.settings.title", systemImage: "gearshape")
                 }
+                .accessibilityIdentifier("watch-settings")
 
                 WatchDownloadButton(api: api)
             }

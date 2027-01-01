@@ -32,6 +32,7 @@ struct WatchSettingsView: View {
                     } label: {
                         Label("ui.watch.settings.audio", systemImage: "speaker.wave.2")
                     }
+                    .accessibilityIdentifier("watch-settings-audio")
                 }
 
                 NavigationLink {
@@ -39,12 +40,14 @@ struct WatchSettingsView: View {
                 } label: {
                     Label("ui.watch.settings.playback_behavior", systemImage: "repeat")
                 }
+                .accessibilityIdentifier("watch-settings-behavior")
 
                 NavigationLink {
                     WatchPlayerAppearanceSettingsView()
                 } label: {
                     Label("ui.watch.settings.player_appearance", systemImage: "rectangle.inset.filled")
                 }
+                .accessibilityIdentifier("watch-settings-appearance")
             }
 
             Section("ui.common.lyrics") {
@@ -53,6 +56,7 @@ struct WatchSettingsView: View {
                 } label: {
                     Label("ui.watch.settings.lyrics", systemImage: "quote.bubble")
                 }
+                .accessibilityIdentifier("watch-settings-lyrics")
             }
         }
         .navigationTitle("ui.watch.settings.title")

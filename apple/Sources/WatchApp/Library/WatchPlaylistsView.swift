@@ -99,6 +99,7 @@ struct WatchPlaylistsView: View {
                             }
                         }
                     }
+                    .accessibilityIdentifier("watch-collection-\(playlist.id)")
                 }
             }
         }
@@ -147,15 +148,7 @@ private struct WatchPlaylistDetailView: View {
                     if !api.onWatch, songs.contains(where: { api.offlineTracks[$0.id] == nil }) {
                         WatchDownloadButton(api: api, songs: songs)
                     }
-                    ForEach(songs) { song in
-                        Button {
-                            Task {
-                                await coordinator.play(song, in: songs)
-                            }
-                        } label: {
-                            WatchSongLabel(song: song)
-                        }
-                    }
+                    WatchSongRows(api: api, songs: songs)
                 }
             }
         }

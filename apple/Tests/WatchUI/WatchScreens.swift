@@ -58,3 +58,126 @@ import XCTest
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "剩余时间")).firstMatch.waitForExistence(timeout: 5))
     }
 }
+
+extension WatchScreens {
+    func startMenu(_ section: String) {
+        continueAfterFailure = false
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        let menu = app.buttons["watch-menu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        menu.tap()
+        XCTAssertTrue(find("watch-library").waitForExistence(timeout: 5))
+        tapVisible(section)
+    }
+    func find(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    func scroll() {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.79))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.40))
+        from.press(forDuration: 0.08, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.25)
+        Thread.sleep(forTimeInterval: 0.45)
+    }
+    func tapVisible(_ id: String) {
+        let el = find(id)
+        Thread.sleep(forTimeInterval: 0.65)
+        for _ in 0..<10 {
+            if el.exists && el.isHittable { el.tap(); return }
+            scroll()
+        }
+        print(app.buttons.allElementsBoundByIndex.map { $0.identifier })
+        XCTFail("Missing control " + id)
+    }
+    func checkPlaying(_ id: String) {
+        XCTAssertTrue(app.staticTexts["watch-title-"+id].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 8))
+    }
+    func testAlbums() {
+        startMenu("watch-albums"); tapVisible("watch-collection-15")
+        tapVisible("watch-song-15"); checkPlaying("15")
+    }
+    func testArtists() {
+        startMenu("watch-artists"); tapVisible("watch-collection-0")
+        tapVisible("播放全部")
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 8))
+    }
+    func testDaily() {
+        startMenu("watch-daily"); tapVisible("播放全部")
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 8))
+    }
+    func testFavorites() {
+        startMenu("watch-library")
+        let track = app.buttons["watch-song-15"].firstMatch
+        XCTAssertTrue(track.waitForExistence(timeout: 6))
+        if !track.isHittable { scroll() }
+        track.swipeRight(velocity: .slow)
+        if app.buttons["收藏"].waitForExistence(timeout: 2) { app.buttons["收藏"].tap() }
+        Thread.sleep(forTimeInterval: 1)
+        app.terminate(); startMenu("watch-playlists"); tapVisible("watch-collection-0")
+        tapVisible("watch-song-15"); checkPlaying("15")
+    }
+    func testModes() {
+        startMenu("watch-shuffle")
+        XCTAssertTrue(find("watch-shuffle").label.contains("关闭"))
+        find("watch-shuffle").tap()
+        for title in ["列表循环", "单曲循环", "关闭"] {
+            tapVisible("watch-repeat")
+            XCTAssertTrue(find("watch-repeat").label.contains(title))
+        }
+    }
+    func testPlaylists() {
+        startMenu("watch-playlists"); tapVisible("watch-collection-24")
+        tapVisible("播放全部"); checkPlaying("11")
+        app.buttons["下一首"].tap(); checkPlaying("15")
+        app.buttons["上一首"].tap(); checkPlaying("11")
+    }
+    func testRemote() {
+        startMenu("watch-device")
+        XCTAssertTrue(app.staticTexts["watch-title-0"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["播放"].isEnabled)
+        app.buttons["watch-menu"].tap(); tapVisible("watch-device")
+        XCTAssertTrue(app.buttons["播放"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["播放"].isEnabled)
+    }
+    func testSearch() {
+        startMenu("watch-search")
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 6))
+        field.tap(); field.typeText("Weeknd")
+        tapVisible("watch-song-15"); checkPlaying("15")
+    }
+    func testSettingsAudio() {
+        startMenu("watch-settings"); tapVisible("watch-settings-audio")
+        XCTAssertTrue(find("当前音量").waitForExistence(timeout: 5) || app.sliders.firstMatch.exists)
+    }
+    func testSettingsBehavior() {
+        startMenu("watch-settings"); tapVisible("watch-settings-behavior")
+        XCTAssertTrue(find("随机播放").waitForExistence(timeout: 5) || app.switches.firstMatch.exists)
+    }
+    func testSettingsAppearance() {
+        startMenu("watch-settings"); tapVisible("watch-settings-appearance")
+        XCTAssertTrue(find("模糊半径").waitForExistence(timeout: 5) || app.sliders.firstMatch.exists)
+    }
+    func testSettingsLyrics() {
+        startMenu("watch-settings"); tapVisible("watch-settings-lyrics")
+        let toggle = app.switches.firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        let previous = toggle.value as? String
+        toggle.tap(); Thread.sleep(forTimeInterval: 0.45)
+        XCTAssertNotEqual(previous, toggle.value as? String)
+        toggle.tap()
+    }
+    func testZRemoveDownload() {
+        startMenu("watch-library")
+        let track = app.buttons["watch-song-13"].firstMatch
+        XCTAssertTrue(track.waitForExistence(timeout: 6))
+        if !track.isHittable { scroll() }
+        track.swipeLeft(velocity: .slow)
+        let remove = app.buttons["从手表移除"].firstMatch
+        XCTAssertTrue(remove.waitForExistence(timeout: 5)); remove.tap()
+        Thread.sleep(forTimeInterval: 1); remove.tap()
+        XCTAssertTrue(track.waitForNonExistence(timeout: 6))
+        app.terminate(); startMenu("watch-library")
+        XCTAssertTrue(find("watch-song-15").waitForExistence(timeout: 5))
+        XCTAssertFalse(track.exists)
+    }
+}

@@ -141,6 +141,28 @@ nonisolated struct WatchMusicSnapshot: Codable, Equatable, Sendable {
     }
 }
 
+// Only advance a live clock after the phone has published a snapshot for this connection.
+nonisolated struct WatchRemoteClock: Sendable {
+    private var connectedAt: Date?
+    private var disconnectedAt: Date?
+
+    mutating func setConnected(_ connected: Bool, at date: Date) {
+        if connected {
+            connectedAt = date
+            disconnectedAt = nil
+        } else {
+            disconnectedAt = date
+        }
+    }
+
+    func position(of snapshot: WatchMusicSnapshot, at date: Date) -> TimeInterval {
+        guard let connectedAt, snapshot.updatedAt >= connectedAt else {
+            return snapshot.position(at: snapshot.updatedAt)
+        }
+        return snapshot.position(at: min(date, disconnectedAt ?? date))
+    }
+}
+
 nonisolated struct WatchMusicCommand: Codable, Sendable {
     enum Action: String, Codable, Sendable {
         case play, playFromQueue, toggle, next, previous, seek, syncOffline, mode, favorite, catalog

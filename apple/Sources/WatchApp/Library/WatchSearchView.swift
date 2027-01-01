@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct WatchSearchView: View {
-    @EnvironmentObject private var coordinator: WatchPlaybackCoordinator
-
     @ObservedObject var api: WatchConnectivityStore
 
     @State private var query = ""
@@ -29,15 +27,7 @@ struct WatchSearchView: View {
                 if songs.isEmpty {
                     ContentUnavailableView.search(text: query)
                 } else {
-                    List(songs) { song in
-                        Button {
-                            Task {
-                                await coordinator.play(song, in: songs)
-                            }
-                        } label: {
-                            WatchSongLabel(song: song)
-                        }
-                    }
+                    List { WatchSongRows(api: api, songs: songs) }
                 }
             }
         }

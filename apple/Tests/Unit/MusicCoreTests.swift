@@ -62,6 +62,23 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertTrue(newer.playlists.isEmpty)
     }
 
+    func testWatchRemoteClockWaitsForFreshStateAfterLaunchAndReconnect() {
+        let now = Date()
+        var clock = WatchRemoteClock()
+        var song = WatchMusicSnapshot(isPlaying: true, progress: 33, duration: 160, updatedAt: now.addingTimeInterval(-600))
+        XCTAssertEqual(clock.position(of: song, at: now), 33)
+        clock.setConnected(true, at: now)
+        XCTAssertEqual(clock.position(of: song, at: now), 33)
+        song.updatedAt = now.addingTimeInterval(1)
+        XCTAssertEqual(clock.position(of: song, at: now.addingTimeInterval(3)), 35)
+        clock.setConnected(false, at: now.addingTimeInterval(4))
+        XCTAssertEqual(clock.position(of: song, at: now.addingTimeInterval(900)), 36)
+        clock.setConnected(true, at: now.addingTimeInterval(900))
+        XCTAssertEqual(clock.position(of: song, at: now.addingTimeInterval(901)), 33)
+        song.updatedAt = now.addingTimeInterval(901)
+        XCTAssertEqual(clock.position(of: song, at: now.addingTimeInterval(905)), 37)
+    }
+
     func testWatchCanReopenOlderDownloadsAndProjectRemoteTime() throws {
         let legacy = Data(#"{"track":{"id":-9007199254740995,"title":"A","artist":"B"},"lyrics":[{"id":"1","time":1.5,"text":"a"}]}"#.utf8)
         let item = try JSONDecoder().decode(WatchOfflineTrack.self, from: legacy)

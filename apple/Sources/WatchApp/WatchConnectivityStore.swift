@@ -13,7 +13,8 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     @Published private(set) var libraryRevision = 0
     @Published private(set) var lyricRevision = 0
     private var favoriteChanges = WatchFavoriteChanges()
-    private var disconnectedAt = Date()
+    private var pendingFavorites = Set<Int64>()
+    private var remoteClock = WatchRemoteClock()
     private var remoteLyrics: WatchLyricsDocument?
     private var pendingLyrics: WatchLyricsDocument?
     private(set) var catalog = WatchCatalog()
@@ -41,6 +42,7 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
         if let data = UserDefaults.standard.data(forKey: "watch.favoriteChanges"),
            let pending = try? JSONDecoder().decode(WatchFavoriteChanges.self, from: data) {
             favoriteChanges = pending
+            pendingFavorites = Set(pending.values.keys)
             favoriteChanges.reconcile(&catalog)
         }
         refreshDownloadedTracks()
@@ -60,14 +62,17 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
 
     private func updateConnection(_ session: WCSession) {
         guard session.activationState == .activated else { return }
-        if isPhoneReachable && !session.isReachable { disconnectedAt = Date() }
-        isPhoneReachable = session.isReachable
+        // An old application context may still say “playing” after a cold launch.
         apply(session.receivedApplicationContext)
+        let reachable = session.isReachable
+        if isPhoneReachable != reachable { remoteClock.setConnected(reachable, at: Date()) }
+        isPhoneReachable = reachable
+        flushFavorites()
         if isPhoneReachable { sendToPhone(.init(action: .catalog)) }
     }
 
     func remotePosition(at date: Date) -> TimeInterval {
-        phone.position(at: isPhoneReachable ? date : max(phone.updatedAt, disconnectedAt))
+        remoteClock.position(of: phone, at: date)
     }
 
     func changeSource() {
@@ -182,6 +187,7 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
               next.updatedAt >= catalog.updatedAt else { return }
         catalog = next
         favoriteChanges.reconcile(&catalog)
+        pendingFavorites.formIntersection(favoriteChanges.values.keys)
         saveCatalog()
         libraryRevision &+= 1
     }
@@ -193,11 +199,26 @@ final class WatchConnectivityStore: NSObject, ObservableObject {
     func toggleFavorite(_ id: Int64) {
         let liked = !isFavorite(id)
         let token = UUID()
-        guard sendToPhone(.init(action: .favorite, trackID: id, requestID: token, enabled: liked)) else { return }
+        pendingFavorites.insert(id)
         favoriteChanges.record(id, enabled: liked, token: token)
         catalog.setFavorite(id, enabled: liked)
         saveCatalog()
+        flushFavorites()
         libraryRevision &+= 1
+    }
+
+    // A local favorite must also work before WatchConnectivity has been activated.
+    // Only the last item carries the receipt, so an earlier update cannot acknowledge the batch.
+    private func flushFavorites() {
+        guard !pendingFavorites.isEmpty, WCSession.isSupported(),
+              WCSession.default.activationState == .activated else { return }
+        let ids = pendingFavorites.filter { favoriteChanges.values[$0] != nil }.sorted()
+        for id in ids {
+            let token = id == ids.last ? favoriteChanges.latest : nil
+            guard sendToPhone(.init(action: .favorite, trackID: id, requestID: token,
+                                    enabled: favoriteChanges.values[id])) else { return }
+            pendingFavorites.remove(id)
+        }
     }
 
     private func saveCatalog() {
