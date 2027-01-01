@@ -66,7 +66,7 @@
         <div class="display" role="group" aria-label="iPhone 界面预览">
           <div class="vinyl" aria-hidden="true"><div class="label"></div></div>
           <a class="phone" href="assets/shelf.webp">
-            <img id="cover" fetchpriority="high" src="assets/shelf.webp" alt="Cover Flow 专辑架，中央是 EXO 的 XOXO" />
+            <img id="cover" fetchpriority="high" src="assets/shelf.webp" alt="Cover Flow 专辑架，中央是 The Weeknd 的 Starboy" />
           </a>
           <div class="controls" hidden>
             <button type="button" aria-label="上一张截图" data-step="-1">‹</button>
@@ -81,26 +81,60 @@
             <p class="kicker">iPhone</p>
             <h2>从封面，翻到歌里。</h2>
           </div>
-          <p>左右滑动翻看专辑。点开封面，<br />看看今天想听哪一首。</p>
+          <div class="gallery-nav" hidden>
+            <button type="button" data-move="-1" aria-label="向左浏览" aria-controls="views">‹</button>
+            <span aria-live="polite"></span>
+            <button type="button" data-move="1" aria-label="向右浏览" aria-controls="views">›</button>
+          </div>
         </div>
-        <div class="gallery">
+        <div class="gallery" id="views" tabindex="0" role="region" aria-label="鱼饼功能截图，左右滑动浏览">
           <figure>
-            <a href="assets/library.webp"
-              ><img loading="lazy" src="assets/library.webp" alt="音乐库中的六首本地歌曲和音质标记"
-            /></a>
-            <figcaption>音乐库</figcaption>
+            <a href="assets/shelf.webp"><img loading="lazy" draggable="false" src="assets/shelf.webp" alt="横滑翻看专辑封面" /></a>
+            <figcaption>专辑架</figcaption>
           </figure>
           <figure>
-            <a href="assets/player.webp"
-              ><img loading="lazy" src="assets/player.webp" alt="鱼饼正在播放 Die For You"
-            /></a>
+            <a href="assets/player.webp"><img loading="lazy" draggable="false" src="assets/player.webp" alt="正在播放 Die For You" /></a>
             <figcaption>正在播放</figcaption>
           </figure>
           <figure>
-            <a href="assets/lyrics.webp"
-              ><img loading="lazy" src="assets/lyrics.webp" alt="双语歌词与播放进度"
-            /></a>
+            <a href="assets/library.webp"><img loading="lazy" draggable="false" src="assets/library.webp" alt="导入的本地歌曲与音质标记" /></a>
+            <figcaption>音乐库</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/lyrics.webp"><img loading="lazy" draggable="false" src="assets/lyrics.webp" alt="双语歌词与同步进度" /></a>
             <figcaption>同步歌词</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/album.webp"><img loading="lazy" draggable="false" src="assets/album.webp" alt="专辑详情和曲序" /></a>
+            <figcaption>专辑</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/artist.webp"><img loading="lazy" draggable="false" src="assets/artist.webp" alt="按艺人查看歌曲与专辑" /></a>
+            <figcaption>艺人</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/queue.webp"><img loading="lazy" draggable="false" src="assets/queue.webp" alt="查看接下来播放的歌曲" /></a>
+            <figcaption>播放队列</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/discover.webp"><img loading="lazy" draggable="false" src="assets/discover.webp" alt="按专辑、艺人和歌单浏览" /></a>
+            <figcaption>浏览</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/editor.webp"><img loading="lazy" draggable="false" src="assets/editor.webp" alt="调整歌曲信息与封面" /></a>
+            <figcaption>编辑歌曲</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/timing.webp"><img loading="lazy" draggable="false" src="assets/timing.webp" alt="校准当前歌曲的歌词偏移" /></a>
+            <figcaption>歌词时间</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/batch.webp"><img loading="lazy" draggable="false" src="assets/batch.webp" alt="选择多首歌曲移除或传到手表" /></a>
+            <figcaption>批量操作</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/timer.webp"><img loading="lazy" draggable="false" src="assets/timer.webp" alt="选择停止播放的时间" /></a>
+            <figcaption>睡眠定时</figcaption>
           </figure>
         </div>
       </section>
@@ -128,6 +162,18 @@
             <h3>调出自己的声音</h3>
             <p>用十段均衡器微调低音、人声与高频。换一副耳机，也可以重新找到喜欢的音色。</p>
           </div>
+          <div>
+            <h3>让歌词跟上人声</h3>
+            <p>切换译文与逐字高亮，按 0.1 秒微调每首歌的时间。离开播放页，仍能在画中画里跟唱。</p>
+          </div>
+          <div>
+            <h3>给唱片换个封面</h3>
+            <p>左滑编辑歌名、艺人和曲序，替换专辑封面。点亮爱心，歌曲就会出现在收藏歌单。</p>
+          </div>
+          <div>
+            <h3>排好下一首</h3>
+            <p>调整队列，切换随机或循环，睡前设个定时。下次打开，接着上次的进度听。</p>
+          </div>
         </div>
       </section>
       <section id="devices" class="wrap block devices">
@@ -143,7 +189,7 @@
             </svg>
             <div>
               <h3>Wi-Fi 传输</h3>
-              <p>在同一可信网络下，用电脑浏览器打开鱼饼显示的地址，拖入歌曲和同名歌词。</p>
+              <p>在同一可信网络下，用电脑浏览器打开鱼饼显示的地址，拖入歌曲和同名歌词。也能从系统文件导入或扫描整个文件夹，在传输历史里查看进度。</p>
             </div>
           </div>
           <div>
@@ -164,7 +210,7 @@
             </svg>
             <div>
               <h3>Apple Watch 离线播放</h3>
-              <p>出门跑步前，把歌和歌词传到手表。带上耳机，手机留在家里。</p>
+              <p>多选歌曲传到手表，可直接播放的无损原件优先，其他格式转为 AAC。离线也能看同步歌词、搜索曲库和听每日推荐，还能切回遥控 iPhone。</p>
             </div>
           </div>
         </div>
@@ -172,7 +218,7 @@
       <section id="get" class="wrap block get">
         <img src="assets/icon.png" alt="" width="84" height="84" />
         <h2>获取鱼饼</h2>
-        <p>在 iPhone 或 iPad 上安装 TestFlight，打开邀请链接即可加入测试。</p>
+        <p>Free 可导入 10 首本地歌曲。鱼饼 Pro 一次买断，曲库不限量，iPhone、iPad 和 Apple Watch 通用。<br />在 iPhone 或 iPad 上安装 TestFlight，打开邀请链接加入测试。</p>
         <div class="actions">
           <a class="cta" href="https://testflight.apple.com/join/We81Rt19"
             >加入 TestFlight <span aria-hidden="true">↗</span></a>

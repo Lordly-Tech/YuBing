@@ -309,6 +309,7 @@ p {
   min-width: 5em;
 }
 .controls button,
+.gallery-nav button,
 dialog button {
   width: 42px;
   height: 42px;
@@ -324,6 +325,7 @@ dialog button {
     border-color 0.2s;
 }
 .controls button:hover,
+.gallery-nav button:enabled:hover,
 dialog button:hover {
   color: var(--gold);
   border-color: var(--gold);
@@ -346,16 +348,45 @@ h2 {
   line-height: 1.25;
   letter-spacing: -0.04em;
 }
-.gallery,
 .details {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 5%;
+  gap: 40px 5%;
+}
+.gallery-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.gallery-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 .gallery {
-  padding: 65px 7% 42px;
+  --gutter: 4vw;
+  display: flex;
+  gap: clamp(24px, 3.1vw, 48px);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: #756344 transparent;
+  scroll-padding-inline: var(--gutter);
+  padding: 54px var(--gutter) 42px;
   background: radial-gradient(ellipse at 50% 85%, #76563855, transparent 68%), #1c1b1a;
   border-radius: 38px;
+}
+.gallery.dragging {
+  scroll-snap-type: none;
+  user-select: none;
+}
+.gallery.dragging, .gallery.dragging a {
+  cursor: grabbing;
+}
+figure {
+  flex: 0 0 clamp(205px, 20vw, 268px);
+  scroll-snap-align: start;
 }
 .gallery a,
 .tablet {
@@ -555,13 +586,13 @@ html:has(dialog[open]) {
     font-size: 15px;
   }
   .gallery {
-    padding: 44px 5% 32px;
+    padding-block: 44px 32px;
   }
   .tablet {
     width: 100%;
   }
   .details {
-    gap: 3%;
+    gap: 32px 3%;
     margin-top: 52px;
   }
   .details p,
@@ -683,15 +714,10 @@ html:has(dialog[open]) {
     display: none;
   }
   .gallery {
-    display: flex;
-    gap: 24px;
+    --gutter: 0px;
     margin-inline: -6.18%;
-    padding: 30px 12vw 24px;
+    padding: 30px max(17.5vw, calc(50vw - 130px)) 24px;
     border-radius: 0;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: thin;
-    scrollbar-color: #756344 transparent;
   }
   figure {
     flex: 0 0 min(65vw, 260px);

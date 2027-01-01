@@ -1,5 +1,5 @@
 const shots = [
-  ['shelf', '专辑架', 'Cover Flow 专辑架，中央是 EXO 的 XOXO'],
+  ['shelf', '专辑架', 'Cover Flow 专辑架，中央是 The Weeknd 的 Starboy'],
   ['player', '正在播放', '鱼饼正在播放 Die For You'],
   ['library', '音乐库', '六首导入的本地音乐'],
   ['lyrics', '同步歌词', '双语歌词与同步进度'],
@@ -56,6 +56,68 @@ cover.addEventListener(
   },
   { passive: false },
 );
+
+const gallery = document.querySelector('.gallery');
+const navigation = document.querySelector('.gallery-nav');
+const cards = [...gallery.children];
+const [previous, next] = navigation.querySelectorAll('button');
+const counter = navigation.querySelector('span');
+function updateGallery() {
+  const bounds = gallery.getBoundingClientRect();
+  const visible = cards.filter((card) => {
+    const { left, right, width } = card.getBoundingClientRect();
+    return Math.min(right, bounds.right) - Math.max(left, bounds.left) >= width / 2;
+  });
+  previous.disabled = gallery.scrollLeft <= 1;
+  next.disabled = gallery.scrollLeft >= gallery.scrollWidth - gallery.clientWidth - 1;
+  if (!visible.length) return;
+  const first = cards.indexOf(visible[0]) + 1;
+  const last = cards.indexOf(visible.at(-1)) + 1;
+  counter.textContent = `${first < last ? `${first}–` : ''}${last} / ${cards.length}`;
+}
+function browse(direction) {
+  const left = gallery.scrollLeft;
+  const end = gallery.scrollWidth - gallery.clientWidth;
+  const snaps = cards.map((card) => card.offsetLeft - cards[0].offsetLeft);
+  const target = direction === 1 ? snaps.find((x) => x > left + 1)
+    : direction === -1 ? snaps.reverse().find((x) => x < left - 1) : undefined;
+  gallery.scrollTo({ left: target ?? (direction > 0 ? end : 0), behavior: reduce.matches ? 'instant' : 'smooth' });
+}
+navigation.hidden = false;
+navigation.querySelectorAll('button').forEach((button) => {
+  button.addEventListener('click', () => browse(Number(button.dataset.move)));
+});
+gallery.addEventListener('scroll', updateGallery, { passive: true });
+window.addEventListener('resize', updateGallery);
+updateGallery();
+gallery.addEventListener('keydown', (event) => {
+  if (event.target !== gallery || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  browse({ ArrowLeft: -1, ArrowRight: 1, Home: -cards.length, End: cards.length }[event.key]);
+});
+let drag;
+gallery.addEventListener('dragstart', (event) => event.preventDefault());
+gallery.addEventListener('pointerdown', (event) => {
+  if (event.pointerType !== 'mouse' || event.button !== 0) return;
+  drag = { x: event.clientX, left: gallery.scrollLeft, id: event.pointerId };
+});
+gallery.addEventListener('pointermove', (event) => {
+  if (!drag || drag.id !== event.pointerId) return;
+  const dx = drag.x - event.clientX;
+  if (!gallery.hasPointerCapture(drag.id)) {
+    if (Math.abs(dx) < 6) return;
+    gallery.setPointerCapture(drag.id);
+    gallery.classList.add('dragging');
+  }
+  gallery.scrollLeft = drag.left + dx;
+});
+function endDrag(event) {
+  if (drag?.id !== event.pointerId) return;
+  drag = null;
+  gallery.classList.remove('dragging');
+}
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
 
 const dialog = document.querySelector('dialog');
 const preview = dialog.querySelector('img');
