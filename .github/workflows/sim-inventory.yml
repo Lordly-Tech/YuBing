@@ -1,0 +1,22 @@
+name: Simulator inventory
+on:
+  push:
+    branches: [test]
+    paths: ['.github/workflows/sim-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    if: contains(github.event.head_commit.message, '[inventory]')
+    runs-on: xcode-27
+    timeout-minutes: 10
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -E 'iPhone|Watch|iPad Pro 13'
+          df -h "$RUNNER_TEMP"
+          xcrun simctl help io
