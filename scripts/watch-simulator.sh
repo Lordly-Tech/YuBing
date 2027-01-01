@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p "$RUNNER_TEMP/shots"
 command -v xcodegen >/dev/null || brew install xcodegen
 cd apple
 cat > standalone.yml <<'YAML'
@@ -57,13 +56,7 @@ for model in 11-46mm; do
   root="$(xcrun simctl get_app_container "$id" "$bundle" data)/Library/Application Support/OfflineMusic"
   mkdir -p "$root"
   cp "$RUNNER_TEMP/music/"* "$root/"
-  xcrun simctl launch "$id" "$bundle" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
-  sleep 5
-  xcrun simctl io "$id" screenshot "$RUNNER_TEMP/shots/$model-start.png"
   xcodebuild test-without-building "${args[@]}" -destination "platform=watchOS Simulator,id=$id" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/$model.xcresult" || failed=1
-  xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$model.xcresult" --output-path "$RUNNER_TEMP/$model-out" || true
-  mkdir -p "$RUNNER_TEMP/shots/$model"
-  cp "$RUNNER_TEMP/$model-out/"*.png "$RUNNER_TEMP/$model-out/manifest.json" "$RUNNER_TEMP/shots/$model/" || true
   cleanup
   id=''
 done
