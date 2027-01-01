@@ -139,8 +139,8 @@
 "ui.settings.catalog.general.keywords" = "主题|浅色|深色|跟随系统|默认页面|上次页面|首页|资料库|搜索";
 "ui.settings.catalog.about.section" = "关于";
 "ui.settings.catalog.about.title" = "关于鱼饼";
-"ui.settings.catalog.about.subtitle" = "应用版本与开源许可证";
-"ui.settings.catalog.about.keywords" = "GitHub|版本|许可证|源代码";
+"ui.settings.catalog.about.subtitle" = "版本、隐私政策与开源许可";
+"ui.settings.catalog.about.keywords" = "版本|许可|隐私政策|隐私协议|开发者";
 "ui.settings.catalog.reset.keywords" = "恢复播放器默认设置|重置|还原|播放器|歌词|均衡器|自动混音";
 "ui.settings.general.theme.picker" = "主题";
 "ui.settings.general.collection_track_artwork" = "在歌单和专辑中显示歌曲封面";
@@ -179,8 +179,6 @@
 "ui.about.version" = "版本";
 "ui.about.build" = "构建版本";
 "ui.about.developer" = "开发者";
-"ui.about.feedback" = "问题反馈";
-"ui.about.repository" = "鱼饼 GitHub 仓库";
 "ui.settings.playback.title" = "播放与音频";
 "ui.settings.playback.section.playback" = "播放";
 "ui.settings.playback.volume_control" = "音量控制";
@@ -665,3 +663,21 @@
 "ui.metadata.library_note" = "仅保存在鱼饼中，移除连接后清除。";
 "ui.service.unsafe_write" = "服务器不支持版本校验。请关闭「写回服务器原文件」后保存。";
 "ui.service.recovery" = "替换中断，请检查原目录中的备份 %@。";
+
+"ui.privacy.title" = "隐私政策";
+"ui.privacy.date" = "更新于 2027 年 1 月 1 日";
+"ui.privacy.intro" = "鱼饼由 tiger 开发。播放本地音乐无需注册。鱼饼不向开发者上传你的曲库或收听记录，不出售个人信息，也不使用广告追踪或第三方统计工具。";
+"ui.privacy.library.title" = "曲库与播放记录";
+"ui.privacy.library.body" = "鱼饼读取你选择的文件、文件夹和封面图片，用于整理和播放音乐。歌曲信息、歌词、封面、文件访问授权、收藏、歌单、播放记录、传输历史和偏好设置保存在设备上。系统备份和云端文件同步取决于你的设备与文件提供方设置。";
+"ui.privacy.servers.title" = "你的音乐服务器";
+"ui.privacy.servers.body" = "连接 SMB、WebDAV、Navidrome 或飞牛服务时，鱼饼会向你指定的服务器发送登录验证和文件请求。服务器可能记录 IP 地址、账号和访问内容。连接信息保存在本机，密码存入本机钥匙串。播放时会缓存音频。选择写回后，修改的标签和封面会发送到服务器。请使用可信服务，并在支持时启用 HTTPS。";
+"ui.privacy.wifi.title" = "局域网与 Wi-Fi 传输";
+"ui.privacy.wifi.body" = "连接局域网服务器或开启 Wi-Fi 传输时，系统可能请求本地网络权限。传输页面通过 HTTP 接收文件，不加密，同一网络中知道地址的人也能上传。请只在可信网络使用，传完后关闭传输页。可在系统设置中撤销权限。";
+"ui.privacy.devices.title" = "Apple Watch 与系统播放";
+"ui.privacy.devices.body" = "配对的手表可接收曲目列表、队列、播放状态和歌词。选择离线传输时，音频和相关信息会保存在手表上。锁屏和系统播放控件可显示歌曲信息与封面。使用 AirPlay 时，音频会发送到你选择的设备。";
+"ui.privacy.removal.title" = "管理与删除";
+"ui.privacy.removal.body" = "从曲库移除导入的歌曲会删除应用内副本，移除扫描的歌曲只会隐藏条目。编辑标签或封面可能修改原文件。移除服务器连接会清除对应密码、索引、缓存和本机编辑。建议先移除连接，再删除应用以清除其本地数据。手表副本、外部原件、服务器记录和系统备份需分别管理。";
+"ui.privacy.website.title" = "访问官网";
+"ui.privacy.website.body" = "官网不使用跟踪 Cookie 或第三方统计。为提供网页和保障安全，托管方可能记录 IP 地址、访问时间、请求路径和浏览器信息。访问外部链接或使用 TestFlight 时，相关服务按各自的隐私政策处理数据。";
+"ui.privacy.contact.title" = "联系与更新";
+"ui.privacy.contact.body" = "如有隐私问题，可在 github.com/Lordly-Tech/YuBing/issues 联系 tiger。留言公开可见，请勿提交密码、私人文件或个人信息。政策更新后会在官网与应用的「关于」页面公布。";

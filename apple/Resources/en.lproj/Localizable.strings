@@ -139,8 +139,8 @@
 "ui.settings.catalog.general.keywords" = "theme|light|dark|system|default page|last page|Home|Library|Search";
 "ui.settings.catalog.about.section" = "About";
 "ui.settings.catalog.about.title" = "About YuBing";
-"ui.settings.catalog.about.subtitle" = "App version and open-source licenses";
-"ui.settings.catalog.about.keywords" = "GitHub|version|licenses|source code";
+"ui.settings.catalog.about.subtitle" = "Version, privacy policy and licenses";
+"ui.settings.catalog.about.keywords" = "version|licenses|privacy policy|developer";
 "ui.settings.catalog.reset.keywords" = "restore default player settings|reset|restore|player|lyrics|equalizer|AutoMix";
 "ui.settings.general.theme.picker" = "Theme";
 "ui.settings.general.collection_track_artwork" = "Show Song Artwork in Playlists and Albums";
@@ -179,8 +179,6 @@
 "ui.about.version" = "Version";
 "ui.about.build" = "Build";
 "ui.about.developer" = "Developer";
-"ui.about.feedback" = "Report an issue";
-"ui.about.repository" = "YuBing on GitHub";
 "ui.settings.playback.title" = "Playback & Audio";
 "ui.settings.playback.section.playback" = "Playback";
 "ui.settings.playback.volume_control" = "Volume Control";
@@ -665,3 +663,21 @@
 "ui.metadata.library_note" = "Saved in YuBing until you remove this connection.";
 "ui.service.unsafe_write" = "This server cannot verify file versions. Turn off writing to the server to save in YuBing.";
 "ui.service.recovery" = "Replacement interrupted. Check the original folder for the backup %@.";
+
+"ui.privacy.title" = "Privacy Policy";
+"ui.privacy.date" = "Updated January 1, 2027";
+"ui.privacy.intro" = "YuBing is developed by tiger. Local playback requires no account. YuBing does not upload your library or listening history to the developer, sell personal information, or use advertising trackers or third-party analytics.";
+"ui.privacy.library.title" = "Library and playback";
+"ui.privacy.library.body" = "YuBing reads the files, folders and cover images you select to organize and play your music. Track details, lyrics, artwork, file access permissions, favorites, playlists, playback and transfer history, and preferences are stored on your device. Backups and cloud file syncing depend on your device and file provider settings.";
+"ui.privacy.servers.title" = "Your music servers";
+"ui.privacy.servers.body" = "When you connect to SMB, WebDAV, Navidrome or a Feiniu service, YuBing sends authentication and file requests to the server you specify. It may log your IP address, account and requested content. Connection settings stay on the device and passwords are stored in its Keychain. Playback caches audio locally. If you enable write-back, edited tags and artwork are sent to the server. Use trusted services and HTTPS where available.";
+"ui.privacy.wifi.title" = "Local network and Wi-Fi transfer";
+"ui.privacy.wifi.body" = "Your device may request local network access for local servers and Wi-Fi transfer. The upload page receives files over unencrypted HTTP. Anyone on the network who knows the address can upload files. Use a trusted network and close the transfer screen when finished. You can revoke access in system settings.";
+"ui.privacy.devices.title" = "Apple Watch and system playback";
+"ui.privacy.devices.body" = "A paired watch can receive track lists, the queue, playback status and lyrics. Offline transfers store audio and related details on the watch. The Lock Screen and system playback controls can display track details and artwork. AirPlay sends audio to the device you select.";
+"ui.privacy.removal.title" = "Managing and deleting data";
+"ui.privacy.removal.body" = "Removing an imported song deletes the app copy. Removing a scanned song hides the entry. Editing tags or artwork may change the original file. Removing a server clears its password, index, cache and local edits. Remove connections before deleting the app to clear its local data. Manage watch copies, external originals, server logs and system backups separately.";
+"ui.privacy.website.title" = "Website visits";
+"ui.privacy.website.body" = "The website uses no tracking cookies or third-party analytics. To serve and secure the site, the host may log IP addresses, request times, paths and browser details. External sites and TestFlight process data under their own privacy policies.";
+"ui.privacy.contact.title" = "Contact and changes";
+"ui.privacy.contact.body" = "For privacy questions, contact tiger at github.com/Lordly-Tech/YuBing/issues. Posts are public. Please omit passwords, private files and personal details. Changes will appear on the website and in the app’s About screen.";

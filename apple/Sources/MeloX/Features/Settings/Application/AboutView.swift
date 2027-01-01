@@ -26,6 +26,8 @@ struct AboutView: View {
             Section("ui.about.app_info.section") {
                 LabeledContent("ui.about.version", value: releaseVersion)
                 LabeledContent("ui.about.build", value: buildNumber)
+                NavigationLink("ui.privacy.title") { PrivacyPolicyView() }
+                    .accessibilityIdentifier("about-privacy")
             }
 
             Section {
@@ -54,26 +56,7 @@ struct AboutView: View {
 }
 
 private struct DeveloperCard: View {
-    private let repository = URL(string: "https://github.com/Lordly-Tech/YuBing")!
-
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                identity.fixedSize(horizontal: true, vertical: false)
-                Spacer(minLength: 0)
-                links
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                identity
-                links
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(18)
-        .background { SettingsCardBackground() }
-    }
-
-    private var identity: some View {
         HStack(spacing: 12) {
             Image("TigerAvatar")
                 .resizable()
@@ -88,30 +71,36 @@ private struct DeveloperCard: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background { SettingsCardBackground() }
     }
+}
 
-    private var links: some View {
-        HStack(spacing: 10) {
-            projectLink(
-                "ui.about.feedback", symbol: "bubble.left.and.bubble.right",
-                url: repository.appendingPathComponent("issues")
-            )
-            projectLink(
-                "ui.about.repository", symbol: "chevron.left.forwardslash.chevron.right",
-                url: repository
-            )
-        }
-    }
+private struct PrivacyPolicyView: View {
+    private let sections = ["library", "servers", "wifi", "devices", "removal", "website", "contact"]
 
-    private func projectLink(_ label: LocalizedStringKey, symbol: String, url: URL) -> some View {
-        Link(destination: url) {
-            Image(systemName: symbol)
-                .font(.body.weight(.medium))
-                .foregroundStyle(.primary)
-                .frame(width: 44, height: 44)
-                .background(.primary.opacity(0.07), in: .rect(cornerRadius: 12))
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Text("ui.privacy.date").font(.subheadline).foregroundStyle(.secondary)
+                Text("ui.privacy.intro")
+                ForEach(sections, id: \.self) { section in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(LocalizedStringKey("ui.privacy.\(section).title"))
+                            .font(.headline)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(LocalizedStringKey("ui.privacy.\(section).body"))
+                    }
+                }
+            }
+            .lineSpacing(5)
+            .textSelection(.enabled)
+            .frame(maxWidth: 640, alignment: .leading)
+            .padding(20)
+            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(label))
+        .navigationTitle("ui.privacy.title")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
