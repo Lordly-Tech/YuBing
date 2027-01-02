@@ -758,7 +758,7 @@ final class MusicCoreTests: XCTestCase {
             root: root.appending(path: "Library")
         )
         let id = try await local.importFile(audio)
-        let loaded = await local.localLyrics(for: id)
+        let loaded = try await local.localLyrics(for: id)
         let resolved = try XCTUnwrap(loaded)
         XCTAssertEqual(
             resolved.lines.map(\.text),
