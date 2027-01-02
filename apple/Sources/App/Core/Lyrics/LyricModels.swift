@@ -186,25 +186,6 @@ struct LyricLine: Identifiable, Hashable, Sendable {
             .isEmpty
     }
 
-    func makePseudoSyllables() -> [LyricSyllable] {
-        guard syllables.isEmpty,
-              let duration,
-              duration > 0 else { return [] }
-
-        let characters = Array(text)
-        guard !characters.isEmpty else { return [] }
-
-        let characterDuration = duration / Double(characters.count)
-        return characters.enumerated().map { index, character in
-            let startTime = time + Double(index) * characterDuration
-            return LyricSyllable(
-                text: String(character),
-                startTime: startTime,
-                endTime: startTime + characterDuration
-            )
-        }
-    }
-
     func attachingTranslation(_ translation: String?) -> LyricLine {
         LyricLine(
             id: id,

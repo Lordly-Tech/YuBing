@@ -50,7 +50,6 @@ enum SettingsCatalog {
                 item(.playback, "playback", "play.circle"),
                 item(.playerAppearance, "player_appearance", "paintpalette"),
                 item(.lyrics, "lyrics", "quote.bubble"),
-                item(.floatingLyrics, "floating", "pip"),
                 item(.systemPlayback, "system_lyrics", "waveform"),
             ]),
             .init(title: L10n.string("ui.settings.catalog.interface.section"), items: [

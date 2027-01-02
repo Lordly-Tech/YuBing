@@ -27,6 +27,12 @@ struct LyricsSettingsView: View {
                 } label: {
                     Label("ui.settings.lyrics.animation.title", systemImage: "sparkles")
                 }
+
+                NavigationLink {
+                    FloatingLyricsSettingsView()
+                } label: {
+                    Label("ui.settings.catalog.floating.title", systemImage: "pip")
+                }
             } header: {
                 Text("ui.settings.lyrics.section.portrait")
             }

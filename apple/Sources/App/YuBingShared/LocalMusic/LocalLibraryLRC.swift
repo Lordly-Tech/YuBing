@@ -3,9 +3,19 @@ import Foundation
 /// Adapts local LRC input before the existing lyric parser runs. Positive LRC
 /// offset advances lyrics (the timestamp becomes timestamp - offset).
 nonisolated enum LocalLibraryLRC {
+    // Non-timestamp LRC metadata header tags – strip before parsing so that
+    // tool banners like [tool:LDDC v0.9.2 ...] never appear as lyric lines.
+    private static let metadataTagPattern = #"(?im)^\s*\[(?:ar|al|ti|by|offset|length|re|ve|tool|id|hash|sign|qq|total|editor|lrctype|lrcid|neteaseauthor)\s*:[^\]]*\]\s*$"#
+
+    static func strippingMetadataTags(_ text: String) -> String {
+        text.replacingOccurrences(of: metadataTagPattern, with: "", options: .regularExpression)
+    }
+
     private static let offset = try! NSRegularExpression(pattern: #"(?im)^\s*\[offset\s*:\s*([+-]?\d+)\s*\]\s*$"#)
     private static let timestamps = try! NSRegularExpression(pattern: #"(\[|<)(\d+):(\d+(?:[\.:]\d+)?)(\]|>)"#)
     static func applyingOffset(to text: String) -> String {
+        // Strip known metadata headers first so they never reach the parser.
+        let text = strippingMetadataTags(text)
         let source = text as NSString
         let range = NSRange(location: 0, length: source.length)
         guard let match = offset.matches(in: text, range: range).last,
@@ -27,8 +37,7 @@ nonisolated enum LocalLibraryLRC {
         return result as String
     }
     static func plainText(_ text: String) -> String {
-        text.replacingOccurrences(of: #"(?im)^\s*\[(?:ar|al|ti|by|offset|length|re|ve)\s*:[^\]]*\]\s*$"#,
-                                  with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+        strippingMetadataTags(text).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static let wordTimestamp = try! NSRegularExpression(pattern: #"<(\d+):(\d+(?:[.:]\d{1,3})?)>"#)
@@ -46,7 +55,7 @@ nonisolated enum LocalLibraryLRC {
         }
         let tail = marks.last.flatMap { mark -> TimeInterval? in
             guard NSMaxRange(mark.range) == source.length, mark.time > line.time,
-                  marks.allSatisfy({ $0.time <= mark.time }) else { return nil }
+                  marks.allSatisfy({ .time <= mark.time }) else { return nil }
             return mark.time
         }
         let explicitEnd = tail ?? line.explicitEndTime

@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Foundation
 
 enum SynchronizedLyricTextAlignment: Equatable {
     case leading
@@ -58,6 +59,7 @@ struct SynchronizedLyricText: View {
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(AppSettings.self) private var settings
+    @Environment(PlayerStore.self) private var player
 
     let line: LyricLine
     let isPlaybackLine: Bool
@@ -356,6 +358,14 @@ struct SynchronizedLyricText: View {
     }
 
     private var primaryLyric: some View {
+        if line.isSyllableSynced && isPlaybackLine {
+            syllableGlowContainer
+        } else {
+            baseLyricText
+        }
+    }
+
+    private var baseLyricText: some View {
         Text(verbatim: line.text)
             .font(primaryFont)
             .foregroundStyle(primaryColor)
@@ -363,6 +373,81 @@ struct SynchronizedLyricText: View {
             .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
+    }
+
+    /// Renders syllable-synced lines word by word, matching the reference
+    /// implementation's karaoke glow: sung words are bright, the word being
+    /// sung transitions from dim to bright and drives the glow radius.
+    private var syllableGlowContainer: some View {
+        TimelineView(.animation(paused: !isPlaybackLine)) { context in
+            let currentTime = player.estimatedProgress(at: context.date)
+            let syllables = line.syllables
+            let glow = activeSyllableGlowProgress(
+                syllables: syllables,
+                at: currentTime
+            )
+
+            syllableAttributedText(
+                syllables: syllables,
+                at: currentTime
+            )
+            .font(primaryFont)
+            .multilineTextAlignment(alignment.textAlignment)
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
+            .shadow(
+                color: primaryColor.opacity(Double(glow) * 0.7),
+                radius: glow * 10
+            )
+            .shadow(
+                color: primaryColor.opacity(Double(glow) * 0.4),
+                radius: glow * 18
+            )
+        }
+    }
+
+    private func syllableAttributedText(
+        syllables: [LyricSyllable],
+        at currentTime: TimeInterval
+    ) -> Text {
+        syllables.reduce(Text("")) { result, syllable in
+            let progress = syllableProgress(
+                syllable: syllable,
+                at: currentTime
+            )
+            let opacity = 0.35 + Double(progress) * 0.65
+            return result + Text(verbatim: syllable.text)
+                .foregroundStyle(primaryColor.opacity(opacity))
+        }
+    }
+
+    private func syllableProgress(
+        syllable: LyricSyllable,
+        at currentTime: TimeInterval
+    ) -> CGFloat {
+        guard syllable.endTime > syllable.startTime else {
+            return currentTime >= syllable.startTime ? 1 : 0
+        }
+        let progress =
+            (currentTime - syllable.startTime)
+            / (syllable.endTime - syllable.startTime)
+        return CGFloat(min(max(progress, 0), 1))
+    }
+
+    private func activeSyllableGlowProgress(
+        syllables: [LyricSyllable],
+        at currentTime: TimeInterval
+    ) -> CGFloat {
+        for syllable in syllables
+        where currentTime >= syllable.startTime
+            && currentTime < syllable.endTime {
+            return syllableProgress(
+                syllable: syllable,
+                at: currentTime
+            )
+        }
+        return 0
     }
 
     private var supplementalFocusProgress: Double {

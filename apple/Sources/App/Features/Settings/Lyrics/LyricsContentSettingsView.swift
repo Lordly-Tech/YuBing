@@ -108,16 +108,6 @@ struct LyricsContentSettingsView: View {
                 }
             }
 
-            Section {
-                Toggle(
-                    "ui.settings.lyrics.content.duet_layout",
-                    isOn: $settings.lyricsDuetLayoutEnabled
-                )
-            } header: {
-                Text("ui.settings.lyrics.content.section.performer_layout")
-            } footer: {
-                Text("ui.settings.lyrics.content.duet_layout.footer")
-            }
         }
         .navigationTitle("ui.settings.lyrics.content.title")
         .navigationBarTitleDisplayMode(.inline)
