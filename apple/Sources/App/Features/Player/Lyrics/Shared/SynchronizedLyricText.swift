@@ -357,13 +357,12 @@ struct SynchronizedLyricText: View {
         )
     }
 
-    @ViewBuilder
     private var primaryLyric: some View {
         if line.isSyllableSynced && isPlaybackLine,
            player != nil {
-            syllableGlowContainer
+            return AnyView(syllableGlowContainer)
         } else {
-            baseLyricText
+            return AnyView(baseLyricText)
         }
     }
 

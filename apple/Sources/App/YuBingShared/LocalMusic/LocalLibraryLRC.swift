@@ -55,7 +55,7 @@ nonisolated enum LocalLibraryLRC {
         }
         let tail = marks.last.flatMap { mark -> TimeInterval? in
             guard NSMaxRange(mark.range) == source.length, mark.time > line.time,
-                  marks.allSatisfy({ $0.time <= mark.time }) else { return nil }
+                  marks.allSatisfy({ m in m.time <= mark.time }) else { return nil }
             return mark.time
         }
         let explicitEnd = tail ?? line.explicitEndTime
