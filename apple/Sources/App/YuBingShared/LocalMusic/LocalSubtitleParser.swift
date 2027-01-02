@@ -13,7 +13,7 @@ nonisolated enum LocalSubtitleParser {
             parseSRT(source)
         case .ass:
             parseASS(source)
-        case .ttml, .yrc, .lrc, .txt:
+        case .ttml, .yrc, .lrc, .eslrc, .txt:
             []
         }
     }

@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 nonisolated struct LocalLyricsDocument: Codable {
     enum Format: String, Codable, CaseIterable {
-        case ttml, yrc, lrc, txt
+        case ttml, yrc, lrc, eslrc, txt
         case srt, ass
     }
 
@@ -68,7 +68,7 @@ nonisolated struct LocalLyricsDocument: Codable {
             guard !lines.isEmpty else { throw LocalLyricsError.unavailable }
             return LocalResolvedLyrics(lines: lines, plainText: nil)
         }
-        if format == nil || format == .lrc {
+        if format == nil || format == .lrc || format == .eslrc {
             if let enhanced = LocalLibraryLRC.enhancedYRC(from: content) {
                 let separateTranslation = translation?
                     .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -91,7 +91,10 @@ nonisolated struct LocalLyricsDocument: Codable {
                 }
             }
         }
-        let inlineLyrics = (format == nil || format == .lrc) ? Self.separatingInlineTranslation(content) : nil
+        let inlineLyrics =
+            (format == nil || format == .lrc || format == .eslrc)
+            ? Self.separatingInlineTranslation(content)
+            : nil
         let source = inlineLyrics?.original ?? content
         let separateTranslation = translation?
             .trimmingCharacters(in: .whitespacesAndNewlines)

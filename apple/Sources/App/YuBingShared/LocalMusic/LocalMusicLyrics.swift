@@ -77,7 +77,8 @@ extension LocalMusicLibrary {
     private func sidecars(for audio: URL) -> [URL] {
         let directory = audio.deletingLastPathComponent()
         let basename = audio.deletingPathExtension()
-        let formats: [LocalLyricsDocument.Format] = [.ttml, .yrc, .lrc, .txt]
+        let formats: [LocalLyricsDocument.Format] =
+            [.ttml, .yrc, .lrc, .eslrc, .txt, .srt, .ass]
         // On case-insensitive volumes, direct lookups avoid listing a large music folder for every song.
         if (try? directory.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))?
             .volumeSupportsCaseSensitiveNames == false {
