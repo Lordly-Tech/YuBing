@@ -1,6 +1,6 @@
 # 鱼饼 · YuBing
 
-[![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE) [![iOS 18+](https://img.shields.io/badge/iOS%20%2F%20iPadOS-18%2B-black)](https://apps.apple.com/cn/app/%E9%B1%BC%E9%A5%BC/id6791988005) [![watchOS 11+](https://img.shields.io/badge/watchOS-11%2B-black)](https://apps.apple.com/cn/app/%E9%B1%BC%E9%A5%BC/id6791988005)
+[![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE) [![iOS 18+](https://img.shields.io/badge/iOS%20%2F%20iPadOS-18%2B-red)](https://apps.apple.com/cn/app/%E9%B1%BC%E9%A5%BC/id6791988005) [![watchOS 11+](https://img.shields.io/badge/watchOS-11%2B-black)](https://apps.apple.com/cn/app/%E9%B1%BC%E9%A5%BC/id6791988005)
 
 <p align="center">为 iPhone、iPad 和 Apple Watch 设计的本地音乐播放器。</p>
 
