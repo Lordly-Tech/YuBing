@@ -72,14 +72,14 @@ nonisolated enum LocalLibraryLRC {
         let translationCandidates = parsed.filter {
             $0.segments.count <= 2
         }
-        let primaryIsChinese = primary.filter {
-            isChineseText($0.text)
-        }.count > primary.count / 2
         let translationByPrimaryStart = primary.reduce(
             into: [Int: String]()
         ) { result, line in
             guard let candidate = translationCandidates
-                .filter({ abs($0.start - line.start) <= 0.01 })
+                .filter({
+                    $0.index != line.index
+                        && abs($0.start - line.start) <= 0.01
+                })
                 .first(where: {
                     // A translated line is authored as one line-level cue
                     // while the original enhanced line contains multiple
@@ -87,7 +87,7 @@ nonisolated enum LocalLibraryLRC {
                     // two-word original is not mistaken for its own
                     // translation candidate.
                     $0.segments.count < line.segments.count
-                        && isChineseText($0.text) != primaryIsChinese
+                        && isChineseText($0.text) != isChineseText(line.text)
                         && normalizedLyricText($0.text)
                             != normalizedLyricText(line.text)
                 }) else { return }
