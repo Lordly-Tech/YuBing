@@ -379,32 +379,30 @@ struct SynchronizedLyricText: View {
     /// implementation's karaoke glow: sung words are bright, the word being
     /// sung transitions from dim to bright and drives the glow radius.
     private var syllableGlowContainer: some View {
-        TimelineView(.animation(paused: !isPlaybackLine)) { context in
-            let currentTime = player.estimatedProgress(at: context.date)
-            let syllables = line.syllables
-            let glow = activeSyllableGlowProgress(
-                syllables: syllables,
-                at: currentTime
-            )
+        let currentTime = player.progress
+        let syllables = line.syllables
+        let glow = activeSyllableGlowProgress(
+            syllables: syllables,
+            at: currentTime
+        )
 
-            syllableAttributedText(
-                syllables: syllables,
-                at: currentTime
-            )
-            .font(primaryFont)
-            .multilineTextAlignment(alignment.textAlignment)
-            .lineLimit(nil)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
-            .shadow(
-                color: primaryColor.opacity(Double(glow) * 0.7),
-                radius: glow * 10
-            )
-            .shadow(
-                color: primaryColor.opacity(Double(glow) * 0.4),
-                radius: glow * 18
-            )
-        }
+        syllableAttributedText(
+            syllables: syllables,
+            at: currentTime
+        )
+        .font(primaryFont)
+        .multilineTextAlignment(alignment.textAlignment)
+        .lineLimit(nil)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
+        .shadow(
+            color: primaryColor.opacity(Double(glow) * 0.7),
+            radius: glow * 10
+        )
+        .shadow(
+            color: primaryColor.opacity(Double(glow) * 0.4),
+            radius: glow * 18
+        )
     }
 
     private func syllableAttributedText(
