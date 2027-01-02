@@ -11,12 +11,6 @@ struct LyricsSettingsView: View {
                 }
 
                 NavigationLink {
-                    LyricsContentSettingsView()
-                } label: {
-                    Label("ui.settings.lyrics.content.title", systemImage: "character.book.closed")
-                }
-
-                NavigationLink {
                     LyricsInteractionSettingsView()
                 } label: {
                     Label("ui.settings.lyrics.interaction.title", systemImage: "hand.tap")

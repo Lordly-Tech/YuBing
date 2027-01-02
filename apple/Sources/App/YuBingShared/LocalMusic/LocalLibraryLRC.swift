@@ -57,6 +57,9 @@ nonisolated enum LocalLibraryLRC {
         guard !primary.isEmpty else { return nil }
 
         let singleLines = parsed.filter { $0.segments.count == 1 }
+        let primaryIsChinese = primary.filter {
+            isChineseText($0.text)
+        }.count > primary.count / 2
         let translationByPrimaryStart = primary.reduce(
             into: [Int: String]()
         ) { result, line in
@@ -65,6 +68,7 @@ nonisolated enum LocalLibraryLRC {
                 .first(where: {
                     normalizedLyricText($0.text)
                         != normalizedLyricText(line.text)
+                        && isChineseText($0.text) != primaryIsChinese
                 }) else { return }
             result[line.index] = candidate.text
         }
@@ -250,5 +254,14 @@ nonisolated enum LocalLibraryLRC {
             .filter(CharacterSet.alphanumerics.contains)
             .map(String.init)
             .joined()
+    }
+
+    private static func isChineseText(_ text: String) -> Bool {
+        text.unicodeScalars.contains { scalar in
+            let value = Int(scalar.value)
+            return (0x3400...0x9FFF).contains(value)
+                || (0xF900...0xFAFF).contains(value)
+                || (0x20000...0x323AF).contains(value)
+        }
     }
 }

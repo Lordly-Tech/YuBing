@@ -160,8 +160,14 @@ nonisolated struct LocalLyricsDocument: Codable {
         }
         guard timed.count >= 6 else { return nil }
 
-        var pairedLineIndices = Set<Int>()
-        var translationByLineIndex: [Int: String] = [:]
+        struct CandidatePair {
+            let first: TimedLine
+            let second: TimedLine
+            let chinese: TimedLine
+            let latin: TimedLine
+        }
+
+        var candidatePairs: [CandidatePair] = []
         var cursor = 0
         while cursor + 1 < timed.count {
             let first = timed[cursor]
@@ -171,21 +177,44 @@ nonisolated struct LocalLyricsDocument: Codable {
                !second.text.isEmpty,
                isChineseText(first.text) != isChineseText(second.text),
                hasLatinLetters(isChineseText(first.text) ? second.text : first.text) {
-                // When the Latin-script line looks like romanization (short
-                // syllables typical of pinyin or jyutping), the Chinese line
-                // is the primary text. Skip pairing so those lines stay as
-                // the original and romanization shows via the sidecar path.
-                let latinLine = isChineseText(first.text) ? second : first
                 let chineseLine = isChineseText(first.text) ? first : second
-                if !isRomanizationText(latinLine.text) {
-                    pairedLineIndices.insert(chineseLine.lineIndex)
-                    translationByLineIndex[chineseLine.lineIndex] = chineseLine.text
-                }
+                let latinLine = isChineseText(first.text) ? second : first
+                candidatePairs.append(
+                    CandidatePair(
+                        first: first,
+                        second: second,
+                        chinese: chineseLine,
+                        latin: latinLine
+                    )
+                )
                 cursor += 2
             } else {
                 cursor += 1
             }
         }
+
+        let chineseFirstCount = candidatePairs.reduce(into: 0) {
+            count, pair in
+            if pair.first.lineIndex == pair.chinese.lineIndex {
+                count += 1
+            }
+        }
+        let chineseSecondCount = candidatePairs.count - chineseFirstCount
+        // LDDC and other lyric tools keep the original and translated lines
+        // adjacent. Determine which side is the original from the authored
+        // order instead of always assuming Chinese is the translation. This
+        // fixes English originals whose Chinese lines were previously promoted
+        // to the primary track.
+        let chineseIsPrimary = chineseFirstCount > chineseSecondCount
+        var pairedLineIndices = Set<Int>()
+        var translationByLineIndex: [Int: String] = [:]
+        for pair in candidatePairs {
+            let original = chineseIsPrimary ? pair.chinese : pair.latin
+            let translation = chineseIsPrimary ? pair.latin : pair.chinese
+            pairedLineIndices.insert(translation.lineIndex)
+            translationByLineIndex[original.lineIndex] = translation.text
+        }
+
         let pairCount = translationByLineIndex.count
         guard pairCount >= 3,
               Double(pairCount) / Double(max(timed.count / 2, 1)) >= 0.6 else {
@@ -244,25 +273,6 @@ nonisolated struct LocalLyricsDocument: Codable {
     }
 
 
-    /// Returns true when a Latin-script string looks like romanization
-    /// (pinyin, jyutping, etc.) rather than a real foreign-language lyric.
-    /// Heuristic: at least 3 space-separated tokens and average token length ≤ 5.
-    private static func isRomanizationText(_ text: String) -> Bool {
-        let words = text
-            .components(separatedBy: .whitespacesAndNewlines)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-        guard words.count >= 3 else { return false }
-        // Count only ASCII-letter-bearing tokens to avoid punctuation skewing.
-        let letterTokens = words.filter {
-            $0.unicodeScalars.contains {
-                (0x41...0x5A).contains(Int($0.value)) || (0x61...0x7A).contains(Int($0.value))
-            }
-        }
-        guard !letterTokens.isEmpty else { return false }
-        let average = Double(letterTokens.map(\.count).reduce(0, +)) / Double(letterTokens.count)
-        return average <= 5.0
-    }
     private static func removingLeadingTitleAndMusicCue(
         from lines: [LyricLine],
         matching metadataTitle: String?

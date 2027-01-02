@@ -18,7 +18,9 @@ struct NowPlayingLyricsLanguageButton: View {
                 } label: {
                     Label(
                         L10n.string("ui.lyrics.show_translation"),
-                        systemImage: settings.lyricsTranslationEnabled ? "checkmark" : ""
+                        systemImage: settings.lyricsTranslationEnabled
+                            ? "checkmark"
+                            : "character.book.closed"
                     )
                 }
 
@@ -28,7 +30,9 @@ struct NowPlayingLyricsLanguageButton: View {
                 } label: {
                     Label(
                         L10n.string("ui.settings.lyrics.content.show_romanization"),
-                        systemImage: settings.lyricsRomanizationEnabled ? "checkmark" : ""
+                        systemImage: settings.lyricsRomanizationEnabled
+                            ? "checkmark"
+                            : "textformat.abc"
                     )
                 }
 
@@ -59,7 +63,7 @@ struct NowPlayingLyricsLanguageButton: View {
                 }
             }
         } label: {
-            Image(systemName: "translate")
+            Image(systemName: annotationButtonSystemImage)
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 44, height: 44)
@@ -82,6 +86,16 @@ struct NowPlayingLyricsLanguageButton: View {
     private var hasEnabledAnnotation: Bool {
         (hasRomanizations && settings.lyricsRomanizationEnabled)
             || (hasTranslations && settings.lyricsTranslationEnabled)
+    }
+
+    private var annotationButtonSystemImage: String {
+        if settings.lyricsRomanizationEnabled, hasRomanizations {
+            return "textformat.abc"
+        }
+        if settings.lyricsTranslationEnabled, hasTranslations {
+            return "character.book.closed.fill"
+        }
+        return "translate"
     }
 
     private var accessibilityValue: String {

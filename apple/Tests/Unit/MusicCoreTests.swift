@@ -819,6 +819,30 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertTrue(lines.allSatisfy(\.isSyllableSynced))
     }
 
+    func testInlineEnglishLyricsKeepChineseLinesAsTranslation() throws {
+        let source = """
+        [00:01.000]I can't sleep tonight
+        [00:01.000]今晚我无法入睡
+        [00:03.000]The room is cold and quiet
+        [00:03.000]房间又冷又安静
+        [00:05.000]I keep thinking of you
+        [00:05.000]我一直在想你
+        """
+
+        let lines = try LocalLyricsDocument(embedded: source).resolve().lines
+
+        XCTAssertEqual(lines.map(\.text), [
+            "I can't sleep tonight",
+            "The room is cold and quiet",
+            "I keep thinking of you",
+        ])
+        XCTAssertEqual(lines.map(\.translation), [
+            "今晚我无法入睡",
+            "房间又冷又安静",
+            "我一直在想你",
+        ])
+    }
+
     func testSRTAndASSSubtitleLyricsKeepLineTiming() throws {
         let srt = """
         1

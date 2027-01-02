@@ -58,6 +58,8 @@ struct SynchronizedLyricText: View {
 
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.effectiveLyricsRefreshRate)
+    private var effectiveLyricsRefreshRate
     @Environment(AppSettings.self) private var settings
     @Environment(PlayerStore.self) private var player
 
@@ -381,36 +383,52 @@ struct SynchronizedLyricText: View {
     /// implementation's karaoke glow: sung words are bright, the word being
     /// sung transitions from dim to bright and drives the glow radius.
     private var syllableGlowContainer: some View {
-        let currentTime = player.progress
-        let syllables = line.syllables
-        let glow = activeSyllableGlowProgress(
-            syllables: syllables,
-            at: currentTime
-        )
+        TimelineView(
+            .animation(
+                minimumInterval:
+                    effectiveLyricsRefreshRate.timelineMinimumInterval,
+                paused: !player.isPlaying
+            )
+        ) { context in
+            // The audio callback's published `progress` can move backwards by
+            // a few milliseconds around a render boundary. Sampling the
+            // playback clock at the display timestamp keeps the karaoke fill
+            // monotonic and prevents the glow layer from flashing.
+            let currentTime = player.estimatedProgress(at: context.date)
+            let syllables = line.syllables
+            let glow = stableSyllableGlowProgress(
+                syllables: syllables,
+                at: currentTime
+            )
 
-        return syllableAttributedText(
-            syllables: syllables,
-            at: currentTime
-        )
-        .font(primaryFont)
-        .multilineTextAlignment(alignment.textAlignment)
-        .lineLimit(nil)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
-        .shadow(
-            color: primaryColor.opacity(
-                Double(glow) * settings.lyricsSyllableGlowIntensity
-            ),
-            radius: glow * settings.lyricsSyllableGlowRadius
-        )
-        .shadow(
-            color: primaryColor.opacity(
-                Double(glow)
-                    * settings.lyricsSyllableGlowIntensity
-                    * 0.55
-            ),
-            radius: glow * settings.lyricsSyllableGlowRadius * 1.8
-        )
+            syllableAttributedText(
+                syllables: syllables,
+                at: currentTime
+            )
+            .font(primaryFont)
+            .multilineTextAlignment(alignment.textAlignment)
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
+            .compositingGroup()
+            .shadow(
+                color: primaryColor.opacity(
+                    Double(glow) * settings.lyricsSyllableGlowIntensity
+                ),
+                radius: glow * settings.lyricsSyllableGlowRadius
+            )
+            .shadow(
+                color: primaryColor.opacity(
+                    Double(glow)
+                        * settings.lyricsSyllableGlowIntensity
+                        * 0.55
+                ),
+                radius: glow * settings.lyricsSyllableGlowRadius * 1.8
+            )
+            .transaction { transaction in
+                transaction.animation = nil
+            }
+        }
     }
 
     private func syllableAttributedText(
@@ -458,6 +476,42 @@ struct SynchronizedLyricText: View {
             )
         }
         return 0
+    }
+
+    /// Keeps the glow layer mounted while the current line is being sung.
+    /// A tiny envelope bridges authored gaps and timestamp jitter, so the
+    /// shadow does not disappear and reappear between adjacent syllables.
+    private func stableSyllableGlowProgress(
+        syllables: [LyricSyllable],
+        at currentTime: TimeInterval
+    ) -> CGFloat {
+        guard !syllables.isEmpty else { return 0 }
+        let active = activeSyllableGlowProgress(
+            syllables: syllables,
+            at: currentTime
+        )
+        if active > 0 {
+            return max(active, 0.08)
+        }
+
+        let nearestDistance = syllables.reduce(
+            TimeInterval.greatestFiniteMagnitude
+        ) { distance, syllable in
+            let distanceToSyllable: TimeInterval
+            if currentTime < syllable.startTime {
+                distanceToSyllable = syllable.startTime - currentTime
+            } else if currentTime > syllable.endTime {
+                distanceToSyllable = currentTime - syllable.endTime
+            } else {
+                distanceToSyllable = 0
+            }
+            return min(distance, distanceToSyllable)
+        }
+        let bridgeDuration: TimeInterval = 0.08
+        guard nearestDistance < bridgeDuration else { return 0 }
+        return CGFloat(
+            max(0.02, 0.08 * (1 - nearestDistance / bridgeDuration))
+        )
     }
 
     private var supplementalFocusProgress: Double {
