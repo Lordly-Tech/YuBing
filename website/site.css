@@ -129,6 +129,14 @@ footer a:hover,
 .capsule:hover {
   background: #ffffff0d;
 }
+.capsule.community {
+  background: #1d7afc1a;
+  border-color: #1d7afc55;
+  color: #5ba9ff;
+}
+.capsule.community:hover {
+  background: #1d7afc2d;
+}
 .hero {
   position: relative;
   display: grid;
