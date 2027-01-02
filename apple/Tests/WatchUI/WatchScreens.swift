@@ -185,7 +185,7 @@ extension WatchScreens {
         XCTAssertTrue(find("watch-settings-lyrics-always-on").waitForExistence(timeout: 5))
     }
     private func startCrownPlayback(volume: String) {
-        startMenu("watch-library", arguments: ["-melox.watch.volume", volume])
+        startMenu("watch-library", arguments: ["-yubing.watch.volume", volume])
         tapVisible("watch-song-15")
         checkPlaying("15")
     }
@@ -236,7 +236,7 @@ extension WatchScreens {
     }
     func testLineWrapping() {
         startMenu("watch-library", arguments: [
-            "-melox.watch.showsRomanization", "YES", "-melox.watch.lyricCurrentLineScale", "1.15"
+            "-yubing.watch.showsRomanization", "YES", "-yubing.watch.lyricCurrentLineScale", "1.15"
         ])
         tapVisible("watch-song-12"); checkPlaying("12")
         app.swipeLeft()

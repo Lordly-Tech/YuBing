@@ -7,7 +7,7 @@ struct WatchLyricsView: View {
 
     let lyrics: [WatchLyricLine]
     let progress: TimeInterval
-    let preferences: MeloXWatchLyricsPreferences
+    let preferences: YuBingWatchLyricsPreferences
     let onSeek: (WatchLyricLine) -> Void
 
     @State private var isBrowsingLyrics = false
@@ -449,7 +449,7 @@ private struct WatchLyricLineView: View {
     let isVocalActive: Bool
     let fontSize: CGFloat
     let interactionBackgroundProgress: Double
-    let preferences: MeloXWatchLyricsPreferences
+    let preferences: YuBingWatchLyricsPreferences
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

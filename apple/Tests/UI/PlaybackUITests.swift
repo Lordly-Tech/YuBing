@@ -436,7 +436,7 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(badge.waitForExistence(timeout: 8))
         XCTAssertTrue((badge.value as? String ?? "").contains(libraryBadge))
 
-        // MeloX keeps the portrait favorite action inside the More menu.
+        // The portrait favorite action lives inside the More menu.
         let more = app.buttons["player-more"]
         XCTAssertTrue(more.waitForExistence(timeout: 8))
         more.tap()

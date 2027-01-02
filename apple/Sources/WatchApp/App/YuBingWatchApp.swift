@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct MeloXWatchApp: App {
+struct YuBingWatchApp: App {
     @AppStorage(AppLanguage.storageKey)
     private var appLanguage: AppLanguage = .system
 
@@ -13,6 +13,8 @@ struct MeloXWatchApp: App {
     private let api: WatchConnectivityStore
 
     init() {
+        AppLanguage.migrateIfNeeded()
+        WatchPreferenceDefaults.migrateFromLegacyKeysIfNeeded()
         WatchPreferenceDefaults.register()
         L10n.activate(AppLanguage.selected)
 

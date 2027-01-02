@@ -36,7 +36,7 @@ nonisolated struct WatchSongAudioAvailability: Codable, Hashable {
         case highDefinitionSurround = "je"
         case immersiveSurround = "sk"
         case ultraClearMaster = "jm"
-        case isKnown = "_meloxAudioAvailabilityKnown"
+        case isKnown = "_yubingAudioAvailabilityKnown"
     }
 
     private init() {

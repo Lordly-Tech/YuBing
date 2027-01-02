@@ -559,7 +559,7 @@ final class WatchPlaybackStore: ObservableObject {
 }
 
 private struct WatchPersistedPlaybackSession: Codable {
-    static let storageKey = "melox.watch.playbackSession"
+    static let storageKey = "yubing.watch.playbackSession"
 
     let queue: [WatchSong]
     let currentIndex: Int

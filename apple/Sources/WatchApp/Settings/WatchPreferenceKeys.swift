@@ -1,35 +1,35 @@
 import Foundation
 
 enum WatchPreferenceKey {
-    static let streamingQuality = "melox.watch.streamingQuality"
-    static let autoPlaySelection = "melox.watch.autoPlaySelection"
-    static let previousButtonBehavior = "melox.watch.previousButtonBehavior"
-    static let restoresLastSession = "melox.watch.restoresLastSession"
-    static let resumesAfterInterruption = "melox.watch.resumesAfterInterruption"
-    static let volume = "melox.watch.volume"
+    static let streamingQuality = "yubing.watch.streamingQuality"
+    static let autoPlaySelection = "yubing.watch.autoPlaySelection"
+    static let previousButtonBehavior = "yubing.watch.previousButtonBehavior"
+    static let restoresLastSession = "yubing.watch.restoresLastSession"
+    static let resumesAfterInterruption = "yubing.watch.resumesAfterInterruption"
+    static let volume = "yubing.watch.volume"
     static let lyricsAlwaysOn = "yubing.watch.lyricsAlwaysOn"
 
-    static let showsTranslation = "melox.watch.showsTranslation"
-    static let showsRomanization = "melox.watch.showsRomanization"
-    static let lyricAdvanceTime = "melox.watch.lyricAdvanceTime"
-    static let lyricBlurIntensity = "melox.watch.lyricBlurIntensity"
-    static let lyricDistanceBlurScale = "melox.watch.lyricDistanceBlurScale"
-    static let lyricCurrentLineScale = "melox.watch.lyricCurrentLineScale"
-    static let lyricHighRefreshRate = "melox.watch.lyricHighRefreshRate"
-    static let lyricDimAmount = "melox.watch.lyricDimAmount"
-    static let lyricFocusPosition = "melox.watch.lyricFocusPosition"
+    static let showsTranslation = "yubing.watch.showsTranslation"
+    static let showsRomanization = "yubing.watch.showsRomanization"
+    static let lyricAdvanceTime = "yubing.watch.lyricAdvanceTime"
+    static let lyricBlurIntensity = "yubing.watch.lyricBlurIntensity"
+    static let lyricDistanceBlurScale = "yubing.watch.lyricDistanceBlurScale"
+    static let lyricCurrentLineScale = "yubing.watch.lyricCurrentLineScale"
+    static let lyricHighRefreshRate = "yubing.watch.lyricHighRefreshRate"
+    static let lyricDimAmount = "yubing.watch.lyricDimAmount"
+    static let lyricFocusPosition = "yubing.watch.lyricFocusPosition"
     static let lyricUniformBrowsingDimming =
-        "melox.watch.lyricUniformBrowsingDimming"
+        "yubing.watch.lyricUniformBrowsingDimming"
     static let lyricRomanizationFontScale =
-        "melox.watch.lyricRomanizationFontScale"
+        "yubing.watch.lyricRomanizationFontScale"
     static let lyricRomanizationOpacity =
-        "melox.watch.lyricRomanizationOpacity"
+        "yubing.watch.lyricRomanizationOpacity"
 
-    static let shrinksPausedArtwork = "melox.watch.shrinksPausedArtwork"
-    static let playerBackgroundBlur = "melox.watch.playerBackgroundBlur"
-    static let playerBackgroundDim = "melox.watch.playerBackgroundDim"
+    static let shrinksPausedArtwork = "yubing.watch.shrinksPausedArtwork"
+    static let playerBackgroundBlur = "yubing.watch.playerBackgroundBlur"
+    static let playerBackgroundDim = "yubing.watch.playerBackgroundDim"
     static let playerBackgroundSaturation =
-        "melox.watch.playerBackgroundSaturation"
+        "yubing.watch.playerBackgroundSaturation"
 }
 
 nonisolated enum WatchStreamingQuality:
@@ -187,5 +187,47 @@ enum WatchPreferenceDefaults {
                 WatchPreferenceKey.playerBackgroundSaturation: 1.15
             ]
         )
+    }
+}
+
+extension WatchPreferenceDefaults {
+    /// Copies any values stored under the old `melox.watch.*` keys to their
+    /// new `yubing.watch.*` equivalents. Runs once; no-ops on every subsequent
+    /// launch.
+    static func migrateFromLegacyKeysIfNeeded() {
+        let migrationKey = "yubing.watch.migratedFromMelox"
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: migrationKey) else { return }
+        let pairs: [(String, String)] = [
+            ("melox.watch.streamingQuality",         WatchPreferenceKey.streamingQuality),
+            ("melox.watch.autoPlaySelection",         WatchPreferenceKey.autoPlaySelection),
+            ("melox.watch.previousButtonBehavior",    WatchPreferenceKey.previousButtonBehavior),
+            ("melox.watch.restoresLastSession",       WatchPreferenceKey.restoresLastSession),
+            ("melox.watch.resumesAfterInterruption",  WatchPreferenceKey.resumesAfterInterruption),
+            ("melox.watch.volume",                    WatchPreferenceKey.volume),
+            ("melox.watch.showsTranslation",          WatchPreferenceKey.showsTranslation),
+            ("melox.watch.showsRomanization",         WatchPreferenceKey.showsRomanization),
+            ("melox.watch.lyricAdvanceTime",          WatchPreferenceKey.lyricAdvanceTime),
+            ("melox.watch.lyricBlurIntensity",        WatchPreferenceKey.lyricBlurIntensity),
+            ("melox.watch.lyricDistanceBlurScale",    WatchPreferenceKey.lyricDistanceBlurScale),
+            ("melox.watch.lyricCurrentLineScale",     WatchPreferenceKey.lyricCurrentLineScale),
+            ("melox.watch.lyricHighRefreshRate",      WatchPreferenceKey.lyricHighRefreshRate),
+            ("melox.watch.lyricDimAmount",            WatchPreferenceKey.lyricDimAmount),
+            ("melox.watch.lyricFocusPosition",        WatchPreferenceKey.lyricFocusPosition),
+            ("melox.watch.lyricUniformBrowsingDimming", WatchPreferenceKey.lyricUniformBrowsingDimming),
+            ("melox.watch.lyricRomanizationFontScale",  WatchPreferenceKey.lyricRomanizationFontScale),
+            ("melox.watch.lyricRomanizationOpacity",    WatchPreferenceKey.lyricRomanizationOpacity),
+            ("melox.watch.shrinksPausedArtwork",      WatchPreferenceKey.shrinksPausedArtwork),
+            ("melox.watch.playerBackgroundBlur",      WatchPreferenceKey.playerBackgroundBlur),
+            ("melox.watch.playerBackgroundDim",       WatchPreferenceKey.playerBackgroundDim),
+            ("melox.watch.playerBackgroundSaturation", WatchPreferenceKey.playerBackgroundSaturation),
+        ]
+        for (old, new) in pairs {
+            guard defaults.object(forKey: new) == nil,
+                  let value = defaults.object(forKey: old) else { continue }
+            defaults.set(value, forKey: new)
+            defaults.removeObject(forKey: old)
+        }
+        defaults.set(true, forKey: migrationKey)
     }
 }

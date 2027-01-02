@@ -107,8 +107,8 @@ struct WatchLyricsPage: View {
         )
     }
 
-    private var lyricsPreferences: MeloXWatchLyricsPreferences {
-        var preferences = MeloXWatchLyricsPreferences.standard
+    private var lyricsPreferences: YuBingWatchLyricsPreferences {
+        var preferences = YuBingWatchLyricsPreferences.standard
         preferences.showsTranslation = showsTranslation
         preferences.showsRomanization = showsRomanization
         preferences.advanceTime = advanceTime

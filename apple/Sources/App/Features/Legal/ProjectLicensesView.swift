@@ -39,7 +39,7 @@ struct ProjectLicensesSections: View {
             Section {
                 projectLink(
                     name: "youshen2/MeloX",
-                    contribution: L10n.string("ui.legal.reference.melox"),
+                     contribution: L10n.string("ui.legal.reference.upstream"),
                     url: URL(string: "https://github.com/youshen2/MeloX")!
                 )
                 projectLink(

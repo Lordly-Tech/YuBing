@@ -8,7 +8,7 @@ final class PlayerStore {
     private static let beatAnalysisLogger = Logger(
         subsystem:
             Bundle.main.bundleIdentifier
-                ?? "MeloX",
+                ?? "top.lordly.yubing",
         category: "BeatNet"
     )
 

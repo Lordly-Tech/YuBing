@@ -149,10 +149,10 @@ final class AudioEqualizerPreferences {
     nonisolated static let bandGainRange = -12.0...12.0
 
     private enum Key {
-        static let isEnabled = "melox.equalizer.isEnabled"
-        static let preset = "melox.equalizer.preset"
-        static let preamp = "melox.equalizer.preamp"
-        static let bandGains = "melox.equalizer.bandGains"
+        static let isEnabled = "yubing.equalizer.isEnabled"
+        static let preset = "yubing.equalizer.preset"
+        static let preamp = "yubing.equalizer.preamp"
+        static let bandGains = "yubing.equalizer.bandGains"
     }
 
     var isEnabled: Bool {
@@ -182,6 +182,7 @@ final class AudioEqualizerPreferences {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        Self.migrateFromLegacyKeysIfNeeded(defaults: defaults)
 
         isEnabled = defaults.object(forKey: Key.isEnabled) as? Bool ?? false
         let storedPreset = AudioEqualizerPreset(
@@ -266,6 +267,21 @@ final class AudioEqualizerPreferences {
     private func persistCurve() {
         defaults.set(preamp, forKey: Key.preamp)
         defaults.set(bandGains, forKey: Key.bandGains)
+    }
+
+    private static func migrateFromLegacyKeysIfNeeded(defaults: UserDefaults) {
+        let pairs: [(String, String)] = [
+            ("melox.equalizer.isEnabled", Key.isEnabled),
+            ("melox.equalizer.preset", Key.preset),
+            ("melox.equalizer.preamp", Key.preamp),
+            ("melox.equalizer.bandGains", Key.bandGains),
+        ]
+        for (old, new) in pairs {
+            guard defaults.object(forKey: new) == nil,
+                  let value = defaults.object(forKey: old) else { continue }
+            defaults.set(value, forKey: new)
+            defaults.removeObject(forKey: old)
+        }
     }
 
     private static func sanitizedGains(_ gains: [Double]) -> [Double] {

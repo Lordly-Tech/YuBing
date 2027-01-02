@@ -91,7 +91,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         equalizer.attach(to: player)
         #if os(iOS)
         let analyzer = PlaybackAudioSpectrumAnalyzer(sharedSpectrum: spectrum)
-        player.frameFiltering.add(entry: "melox.spectrum") { buffer, _ in
+        player.frameFiltering.add(entry: "yubing.spectrum") { buffer, _ in
             analyzer.process(buffer: buffer)
         }
         #endif

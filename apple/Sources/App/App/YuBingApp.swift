@@ -17,6 +17,7 @@ struct YuBingApp: App {
     private let migration: LegacyLibraryMigration
 
     init() {
+        AppLanguage.migrateIfNeeded()
         ProStore.shared.start()
         var localMusic = LocalMusicLibrary.shared
         var defaults = UserDefaults.standard

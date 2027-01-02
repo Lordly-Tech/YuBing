@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// Use MeloX's image phases and layout for covers stored in the watch sandbox.
+// Use the upstream image phases and layout for covers stored in the watch sandbox.
 struct WatchArtwork<Content: View>: View {
     let url: URL?
     @ViewBuilder let content: (AsyncImagePhase) -> Content

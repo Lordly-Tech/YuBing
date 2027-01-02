@@ -74,13 +74,20 @@ final class LibraryStore {
         var savedAlbums: Set<Int> = []
     }
 
-    private static let key = "melox.local.library.v1"
+    private static let key = "yubing.local.library.v1"
+    private static let legacyKey = "melox.local.library.v1"
 
     init(localMusic: LocalMusicLibrary = .shared, defaults: UserDefaults = .standard) {
         self.localMusic = localMusic
         transfers = TransferHistory(defaults: defaults)
         self.defaults = defaults
-        contents = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Contents.self, from: $0) } ?? Contents()
+        var data = defaults.data(forKey: Self.key)
+        if data == nil, let legacy = defaults.data(forKey: Self.legacyKey) {
+            defaults.set(legacy, forKey: Self.key)
+            defaults.removeObject(forKey: Self.legacyKey)
+            data = legacy
+        }
+        contents = data.flatMap { try? JSONDecoder().decode(Contents.self, from: $0) } ?? Contents()
     }
 
     var favoriteSongs: [Song] { songs.filter { contents.favorites.contains($0.id) } }

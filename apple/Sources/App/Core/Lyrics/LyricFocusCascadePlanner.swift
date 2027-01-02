@@ -1,6 +1,6 @@
 import Foundation
 
-/// Pure timing planner for the editable MeloX focus cascade. A valid plan
+/// Pure timing planner for the editable focus cascade. A valid plan
 /// guarantees finite, nonnegative timings, nondecreasing delays,
 /// nonincreasing durations, and completion within `availableDuration`.
 enum LyricFocusCascadePlanner {

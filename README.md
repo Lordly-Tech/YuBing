@@ -1,52 +1,59 @@
-# 鱼饼
+# 鱼饼 · YuBing
 
-鱼饼是适用于 iPhone、iPad 和 Apple Watch 的本地音乐播放器，需要 **iOS / iPadOS 18.0 或 watchOS 11.0 及以上版本**。无需注册账号，可离线听歌，也可以连接自己的音乐服务器。
+[![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE) [![iOS 18+](https://img.shields.io/badge/iOS%20%2F%20iPadOS-18%2B-black)](https://apps.apple.com/cn/app/%E9%B1%BC%E9%A5%BC/id6791988005) [![watchOS 11+](https://img.shields.io/badge/watchOS-11%2B-black)](https://apps.apple.com/cn/app/%E9%B1%BC%E9%A5%BC/id6791988005)
 
-[官网](https://yubing.lordly.top/) · [通过 TestFlight 获取鱼饼](https://testflight.apple.com/join/We81Rt19) · [加入 QQ 交流群](https://qm.qq.com/q/SaStsg7gyW) · [隐私政策](https://yubing.lordly.top/privacy.html)
+为 iPhone、iPad 和 Apple Watch 设计的本地音乐播放器。
 
-## 导入和播放
+[官网](https://yubing.lordly.top/) · [App Store](https://apps.apple.com/cn/app/%E9%B1%BC%E9%A5%BC/id6791988005) · [QQ 交流群](https://qm.qq.com/q/SaStsg7gyW) · [隐私政策](https://yubing.lordly.top/privacy.html)
 
-免费版最多可导入 10 首歌曲，本地和所有音乐服务合计，移除后释放名额。连接或刷新服务超限时会提示剩余名额，并保留原曲库。旧曲库仍可播放。歌词和 Watch 副本不额外计数。在 iPhone 或 iPad 上打开「设置 → 鱼饼 Pro」，一次购买即可解除数量限制。换设备后可用同一 Apple 账户恢复购买。配对的 Apple Watch 通过 iPhone 接收歌曲，无需单独购买。
+![](website/assets/record.webp)
 
-- 首页是 Cover Flow 专辑架。iPhone 单排、iPad 双排，支持横竖屏。横滑浏览，点中央封面进入专辑。
-- 在「设置 → 服务与传输 → 传输 → 导入文件/文件夹」选择「导入音频文件」可多选歌曲并保存离线副本。选「扫描文件夹」可直接播放原文件并读取同名歌词。外部文件夹需要保持可访问。
-- 也可以在「文件」中把歌曲放进「我的 iPhone / iPad → 鱼饼 → YuBing Library」。在音乐库的本地歌曲列表下拉刷新，可重新扫描这个目录和已授权的文件夹。
-- 在音乐库或专辑页左滑歌曲可以编辑歌名、歌手、专辑、曲序、碟号和专辑封面。支持写入标签的格式会直接修改扫描目录中的原文件，单独导入和 Wi-Fi 导入的歌曲则修改应用内副本。替换本地封面会修改同一专辑的歌曲。收藏歌曲会自动出现在默认收藏歌单里。
-- 在音乐库右滑歌曲可传输到 Apple Watch，点右上角的勾选按钮可批量传输或移除。移除时，扫描得到的歌曲会隐藏，重新选择并扫描所在文件夹可恢复。导入的副本和为该副本手动导入的歌词会被删除。两种操作都保留外部原文件。
-- 播放器支持 MP3、AAC、M4A、ALAC、FLAC、WAV、AIFF、CAF、APE、Ogg Vorbis、Opus、WMA、DSF、DFF、DSD、WavPack、TTA、Musepack、TAK、AC-3、E-AC-3 和 DTS。APE、DSD 等格式通过内置 FFmpeg 解码，DSD 也可在兼容的 USB DAC 上选择 DoP 输出。播放页显示格式、采样率和位深，Hi-Res 以金色显示。升级不删除已有音乐文件。
-- 在「设置 → 服务与传输 → 传输」开启 Wi-Fi 传输后，同一 Wi-Fi 下的设备可直接扫码或在浏览器打开短地址，拖入歌曲和同名歌词。仅在可信网络使用，传完关闭传输页。导入和传输的结果可在「传输进度及历史」中查看。
-- 在 iPhone 上选「传输到 Watch」，可将歌曲、封面和同步歌词存到已配对的 Apple Watch。也可在手表菜单打开「从 iPhone 导入」，从最近播放的 30 首中勾选同步。优先保留手表支持的无损原件，其他格式转为 AAC。传输完成后可脱离 iPhone 独立播放，点歌词即可跳到对应位置。
-- 可在「设置 → 播放」调节十段 EQ。Apple Watch 可浏览和搜索手表曲库，查看专辑、艺人、歌单、收藏和最近播放。在播放页转动数码表冠可调节音量。
-- 曲库按歌曲、专辑、艺人和歌单浏览，可搜索、收藏和加入队列。播放器支持迷你播放条、横竖屏、后台播放、锁屏控制、AirPlay、循环、随机播放、睡眠定时和队列恢复。
-- 专辑和歌单详情页隐藏底栏和播放条，返回时恢复。设置页或搜索键盘展开时隐藏播放条。播放时回到首页，专辑架会翻到当前专辑。iOS 26 及以上使用系统迷你播放条，旧版系统可在当前专辑下方调整进度、播放或暂停、调节音量。
-- 升级会继续读取原 `Documents/YuBing Library`，并迁移收藏、最近播放、普通歌单、可用的播放队列及手动导入的歌词。请直接从 TestFlight 更新，卸载应用会丢失应用内数据。
+## 功能
 
-## 网络音源
+**播放**
+- Cover Flow 专辑架，iPhone 单排、iPad 双排，横竖屏均可
+- 支持 20+ 格式：MP3、AAC、FLAC、ALAC、WAV、AIFF、APE、DSD、Ogg、Opus、WMA 等
+- 播放页显示格式 / 采样率 / 位深，Hi-Res 金色标注
+- 兼容 USB DAC 的 DoP 直通
+- 十段 EQ 均衡器
 
-- 打开「设置 → 服务与传输 → 服务」，允许本地网络访问后，可选择通过 Bonjour 广播的服务，也可手动填写地址。SMB 2/3 支持选择共享文件夹和填写域，WebDAV 支持选择子目录。Navidrome 填写服务器根地址和账号，飞牛音乐填写直连地址和端口，飞牛云盘使用 NAS 开启的 WebDAV 地址。飞牛暂不支持 FN ID 中继或需要额外认证的登录方式。建议使用 HTTPS。密码保存在本机钥匙串。
-- 连接成功后，在音乐库右上角的筛选菜单切换本地和网络音源。首页、搜索、专辑、艺人和歌单随音源切换，播放队列保留。下拉刷新可重新读取当前曲库。
-- 网络歌曲首次播放前会先缓存完整音频。共享文件按文件夹和文件名建立索引，播放后补充内嵌信息。缓存可能被系统清理，移除连接会清除对应缓存。
-- 网络歌曲可左滑编辑，替换封面只影响当前歌曲。SMB、WebDAV 和飞牛云盘可选择写回有权限且支持标签修改的文件，服务器需提供版本信息，WebDAV 需要强 ETag。关闭写回或使用 Navidrome、飞牛音乐时，修改仅保存在鱼饼中，移除连接后清除。
-- 网络歌曲可右滑或多选传到 Watch。手机先缓存原文件，优先发送可直接播放的无损原件，其余转为 AAC。手表接收后可独立播放并查看同步歌词。
+**歌词**
+- LRC、YRC、TTML、内嵌标签同步显示
+- 双语（翻译 + 音译），逐句高亮
+- 歌词画中画
+- 按歌曲保存时间偏移
 
-## 歌词
+**传输与服务**
+- Wi-Fi 传输，局域网扫码导入
+- SMB、WebDAV、Navidrome、飞牛音乐 / 云盘
+- Apple Watch 离线同步，脱机独立播放
+- 传输进度及历史记录
 
-- 支持嵌入标签和同目录的同名 LRC、YRC、TTML、TXT。手动导入的歌词优先，其次是带时间的同名文件和内嵌歌词。单独选取音频时，系统可能只允许读取该文件。可在播放页点「… → 导入歌词」补充。`.translation.lrc`、`.tr.lrc` 和 `.romanization.lrc` 可补充翻译或音译。
-- 点歌词可跳到对应时间。三个设备都按整句同步歌词。若整首歌的歌词偏晚，可在播放页点「… → 调整歌词时间」选「提前」。支持每次 0.1 秒、前后各 30 秒，按歌曲保存。普通逐行歌词会保持高亮直到下一句或明确的空行时间点。含音节时间的歌词会等待最后一个音节结束，再显示间奏。制作署名不会触发对唱排版。
-- 在「设置 → 悬浮窗歌词」可配置画中画按钮、翻译、下一句及字号。播放时点击播放器底部的画中画按钮即可使用。
+**Apple Watch**
+- 浏览本地曲库、专辑、艺人、歌单、收藏
+- 播放时同步逐句歌词，点击跳转
+- 数码表冠调节音量
+- 从 iPhone 最近播放导入，无需手机独立播放
 
-## 官网与隐私政策
+## 下载
 
-[官网](website/index.html)是静态页面，可直接打开或将 `website/` 作为站点根目录。页面仅展示模拟器截图，不包含示例音频。
+[App Store](https://apps.apple.com/cn/app/%E9%B1%BC%E9%A5%BC/id6791988005) — iOS / iPadOS 18.0+，watchOS 11.0+
 
-在「设置 → 关于鱼饼 → 隐私政策」可离线阅读。修改 `apple/Resources` 下两份 `Localizable.strings` 中的 `ui.privacy.*` 后，运行 `python scripts/site-privacy.py` 同步[简体中文](website/privacy.html)和[英文](website/privacy-en.html)网页，运行 `python scripts/site-privacy.py --check` 检查一致性。
+免费版导入上限 10 首，Pro 一次购买解除限制，同一 Apple ID 可恢复，配对的 Watch 无需单独购买。
 
-## 构建与发布
+## 构建
 
-正式包使用 Xcode 27.2、iOS 27.2 SDK 和 18.0 部署目标，应用标识为 `top.lordly.yubing`。打开 `apple/YuBing.xcodeproj`。修改 `apple/project.yml` 或新增源文件后，可使用 `brew install xcodegen` 和 `bash apple/generate-project.sh` 重新生成工程。
+需要 Xcode 27.2、iOS 27.2 SDK，部署目标 iOS 18.0，Bundle ID `top.lordly.yubing`。
 
-`iOS TestFlight` 工作流用 Xcode 27.2 和 iOS 27.2 SDK 为真实设备归档，检查 iPhone 与 Apple Watch 的最低系统版本、设备架构、签名和隐私配置，再交给 App Store Connect 验证与上传。工作流不运行 iOS 模拟器。
+修改 `apple/project.yml` 或新增源文件后重新生成工程：
+
+```bash
+brew install xcodegen
+bash apple/generate-project.sh
+```
+
+GitHub Actions `iOS TestFlight` 工作流负责归档和上传，不运行模拟器。
 
 ## 许可
 
-使用 [GNU GPL v3](LICENSE)。移植源文件、上游版本与改动见[第三方许可](THIRD_PARTY.md)。
+[GNU GPL v3](LICENSE)。移植来源、上游版本与改动见 [THIRD_PARTY.md](THIRD_PARTY.md)。

@@ -5,7 +5,7 @@ nonisolated enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     case english
     case simplifiedChinese
 
-    static let storageKey = "melox.localization.language"
+    static let storageKey = "yubing.localization.language"
 
     var id: String { rawValue }
 
@@ -32,10 +32,21 @@ nonisolated enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     }
 
     static var selected: AppLanguage {
-        guard let rawValue = UserDefaults.standard.string(forKey: storageKey)
-        else {
+        guard let rawValue = UserDefaults.standard.string(forKey: storageKey) else {
             return .system
         }
         return AppLanguage(rawValue: rawValue) ?? .system
+    }
+
+    /// Copies the value from the old `melox.localization.language` key if the
+    /// new key has not been written yet. Call once before any `@AppStorage`
+    /// binding or `AppSettings` init reads the key.
+    static func migrateIfNeeded() {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: storageKey) == nil,
+              let legacy = defaults.object(forKey: "melox.localization.language")
+        else { return }
+        defaults.set(legacy, forKey: storageKey)
+        defaults.removeObject(forKey: "melox.localization.language")
     }
 }

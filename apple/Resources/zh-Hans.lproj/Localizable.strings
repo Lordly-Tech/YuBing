@@ -323,7 +323,7 @@
 "ui.legal.reference.audio_streaming" = "本地音频解码与播放引擎";
 "ui.legal.reference.beatnet" = "自动混音的节拍、重拍与速度分析模型";
 "ui.legal.section.references" = "特别鸣谢";
-"ui.legal.reference.melox" = "播放器、同步歌词与 Apple Watch 界面";
+"ui.legal.reference.upstream" = "播放器、同步歌词与 Apple Watch 界面";
 "ui.legal.references.footer" = "各参考项目的代码、资源和文档仍分别受其原始许可证与声明约束。";
 "ui.legal.document.gpl.title" = "GNU GPL v3 许可证";
 "ui.legal.document.audio_streaming.title" = "AudioStreaming 许可证";

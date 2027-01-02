@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct MeloXWatchLyricsPreferences: Codable, Equatable {
+nonisolated struct YuBingWatchLyricsPreferences: Codable, Equatable {
     var showsTranslation: Bool
     var showsRomanization: Bool
     var advanceTime: TimeInterval
@@ -23,7 +23,7 @@ nonisolated struct MeloXWatchLyricsPreferences: Codable, Equatable {
     var romanizationFontScale: Double
     var romanizationOpacity: Double
 
-    static let standard = MeloXWatchLyricsPreferences(
+    static let standard = YuBingWatchLyricsPreferences(
         showsTranslation: true,
         showsRomanization: false,
         advanceTime: 0.2,

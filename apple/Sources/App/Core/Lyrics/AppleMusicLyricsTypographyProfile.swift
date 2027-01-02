@@ -1,6 +1,6 @@
 import Foundation
 
-/// Typography values resolved for MeloX's SwiftUI/CoreText lyric renderer.
+/// Typography values resolved for the SwiftUI/CoreText lyric renderer.
 ///
 /// The Music 26.6 UIKit specification stores a 48-point source font, but its
 /// surrounding text-container geometry is not equivalent to assigning 48

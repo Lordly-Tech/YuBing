@@ -34,9 +34,9 @@ final class LyricsInterludePreferences {
     static let defaultMinimumInferredGapDuration = 4.0
 
     private enum Key {
-        static let mode = "melox.lyrics.interlude.mode"
+        static let mode = "yubing.lyrics.interlude.mode"
         static let minimumInferredGapDuration =
-            "melox.lyrics.interlude.minimumInferredGapDuration"
+            "yubing.lyrics.interlude.minimumInferredGapDuration"
         static let legacyEnabled = "lyricsInterludeCountdownEnabled"
     }
 
@@ -58,6 +58,17 @@ final class LyricsInterludePreferences {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        // Migrate from legacy melox keys once
+        if defaults.object(forKey: Key.mode) == nil,
+           let old = defaults.object(forKey: "melox.lyrics.interlude.mode") {
+            defaults.set(old, forKey: Key.mode)
+            defaults.removeObject(forKey: "melox.lyrics.interlude.mode")
+        }
+        if defaults.object(forKey: Key.minimumInferredGapDuration) == nil,
+           let old = defaults.object(forKey: "melox.lyrics.interlude.minimumInferredGapDuration") {
+            defaults.set(old, forKey: Key.minimumInferredGapDuration)
+            defaults.removeObject(forKey: "melox.lyrics.interlude.minimumInferredGapDuration")
+        }
         if let storedMode = defaults.string(forKey: Key.mode),
            let mode = LyricsInterludePresentationMode(
                rawValue: storedMode

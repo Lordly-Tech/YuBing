@@ -323,7 +323,7 @@
 "ui.legal.reference.audio_streaming" = "Local audio decoding and playback engine";
 "ui.legal.reference.beatnet" = "Beat, downbeat, and tempo analysis model for AutoMix";
 "ui.legal.section.references" = "Special Thanks";
-"ui.legal.reference.melox" = "Player, synchronized lyrics and Apple Watch interface";
+"ui.legal.reference.upstream" = "Player, synchronized lyrics and Apple Watch interface";
 "ui.legal.references.footer" = "The code, resources, and documentation of each referenced project remain governed by their original licenses and notices.";
 "ui.legal.document.gpl.title" = "GNU GPL v3 License";
 "ui.legal.document.audio_streaming.title" = "AudioStreaming License";
