@@ -62,6 +62,29 @@ nonisolated struct LocalLyricsDocument: Codable {
             guard !lines.isEmpty else { throw LocalLyricsError.unavailable }
             return LocalResolvedLyrics(lines: lines, plainText: nil)
         }
+        if format == nil || format == .lrc {
+            if let enhanced = LocalLibraryLRC.enhancedYRC(from: content) {
+                let separateTranslation = translation?
+                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let translatedSource = [enhanced.translatedLRC, separateTranslation]
+                    .filter { !$0.isEmpty }
+                    .joined(separator: "\n")
+                let parsedLines = LyricParser.parse(
+                    yrc: enhanced.yrc,
+                    lrc: "",
+                    translatedLRC: translatedSource,
+                    romanizedLRC: LocalLibraryLRC.applyingOffset(
+                        to: romanization ?? ""
+                    )
+                )
+                if !parsedLines.isEmpty {
+                    return LocalResolvedLyrics(
+                        lines: parsedLines,
+                        plainText: nil
+                    )
+                }
+            }
+        }
         let inlineLyrics = (format == nil || format == .lrc) ? Self.separatingInlineTranslation(content) : nil
         let source = inlineLyrics?.original ?? content
         let separateTranslation = translation?

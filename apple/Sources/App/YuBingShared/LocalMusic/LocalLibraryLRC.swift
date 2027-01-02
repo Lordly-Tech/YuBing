@@ -40,6 +40,62 @@ nonisolated enum LocalLibraryLRC {
         strippingMetadataTags(text).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Converts enhanced LRC written by tools such as LDDC into the YRC
+    /// representation understood by the common lyric parser. Enhanced LRC
+    /// stores each word as another square-bracket timestamp on the same line,
+    /// for example `[00:10.143]Mckinney[00:11.065]Mejdi`. Ordinary LRC uses
+    /// one timestamp per line and is intentionally left untouched.
+    static func enhancedYRC(
+        from source: String
+    ) -> (yrc: String, translatedLRC: String)? {
+        let source = strippingMetadataTags(source)
+        let lines = source.components(separatedBy: .newlines)
+        let parsed = lines.enumerated().compactMap { index, raw -> EnhancedLine? in
+            parseEnhancedLine(raw, index: index)
+        }
+        let primary = parsed.filter { $0.segments.count >= 2 }
+        guard !primary.isEmpty else { return nil }
+
+        let singleLines = parsed.filter { $0.segments.count == 1 }
+        let translationByPrimaryStart = primary.reduce(
+            into: [Int: String]()
+        ) { result, line in
+            guard let candidate = singleLines
+                .filter({ abs($0.start - line.start) <= 0.01 })
+                .first(where: {
+                    normalizedLyricText($0.text)
+                        != normalizedLyricText(line.text)
+                }) else { return }
+            result[line.index] = candidate.text
+        }
+
+        let yrc = primary.map { line in
+            let startMS = milliseconds(line.start)
+            let end = max(line.end, line.start + 0.001)
+            let durationMS = max(1, milliseconds(end - line.start))
+            let syllables = line.segments.map { segment in
+                let segmentStart = milliseconds(segment.start)
+                let segmentEnd = max(
+                    segment.end,
+                    segment.start + 0.001
+                )
+                let duration = max(1, milliseconds(segmentEnd - segment.start))
+                return "(\(segmentStart),\(duration))\(segment.text)"
+            }.joined()
+            return "[\(startMS),\(durationMS)]\(syllables)"
+        }.joined(separator: "\n")
+
+        let translatedLRC = primary.compactMap { line -> String? in
+            guard let translation = translationByPrimaryStart[line.index],
+                  !translation.trimmingCharacters(in: .whitespacesAndNewlines)
+                    .isEmpty else {
+                return nil
+            }
+            return "[\(timestamp(line.start))]\(translation)"
+        }.joined(separator: "\n")
+        return (yrc, translatedLRC)
+    }
+
     private static let wordTimestamp = try! NSRegularExpression(pattern: #"<(\d+):(\d+(?:[.:]\d{1,3})?)>"#)
 
     static func resolvingEnhancedTiming(_ line: LyricLine) -> LyricLine {
@@ -80,5 +136,119 @@ nonisolated enum LocalLibraryLRC {
                          timingKind: .lineSynchronized, text: text, syllables: syllables, romanization: line.romanization,
                          romanizationSyllables: line.romanizationSyllables, translation: line.translation,
                          agent: line.agent, backgroundVocal: line.backgroundVocal)
+    }
+
+    private struct EnhancedSegment {
+        let start: TimeInterval
+        let end: TimeInterval
+        let text: String
+    }
+
+    private struct EnhancedLine {
+        let index: Int
+        let start: TimeInterval
+        let end: TimeInterval
+        let segments: [EnhancedSegment]
+
+        var text: String {
+            segments.map(\.text).joined()
+        }
+    }
+
+    private static func parseEnhancedLine(
+        _ raw: String,
+        index: Int
+    ) -> EnhancedLine? {
+        let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let source = line as NSString
+        let range = NSRange(location: 0, length: source.length)
+        let matches = squareTimestamp.matches(in: line, range: range)
+        guard !matches.isEmpty else { return nil }
+
+        let timestamps: [(range: NSRange, time: TimeInterval)] =
+            matches.compactMap { match in
+                guard let minutes = Double(
+                    source.substring(with: match.range(at: 1))
+                ), let seconds = Double(
+                    source.substring(with: match.range(at: 2))
+                        .replacingOccurrences(of: ":", with: ".")
+                ) else { return nil }
+                return (
+                    match.range,
+                    minutes * 60 + seconds
+                )
+            }
+        guard !timestamps.isEmpty else { return nil }
+
+        var segments: [EnhancedSegment] = []
+        for (offset, timestamp) in timestamps.enumerated() {
+            let textStart = NSMaxRange(timestamp.range)
+            let textEnd = offset + 1 < timestamps.count
+                ? timestamps[offset + 1].range.location
+                : source.length
+            guard textEnd >= textStart else { continue }
+            let text = source.substring(
+                with: NSRange(
+                    location: textStart,
+                    length: textEnd - textStart
+                )
+            )
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines)
+                .isEmpty else {
+                continue
+            }
+            let nextTime = offset + 1 < timestamps.count
+                ? timestamps[offset + 1].time
+                : nil
+            segments.append(
+                EnhancedSegment(
+                    start: timestamp.time,
+                    end: nextTime ?? timestamp.time,
+                    text: text
+                )
+            )
+        }
+        guard let first = timestamps.first else { return nil }
+        let end = max(
+            timestamps.last?.time ?? first.time,
+            first.time + 0.001
+        )
+        return EnhancedLine(
+            index: index,
+            start: first.time,
+            end: end,
+            segments: segments
+        )
+    }
+
+    private static let squareTimestamp = try! NSRegularExpression(
+        pattern: #"\[(\d+):(\d+(?:[\.:]\d+)?)\]"#
+    )
+
+    private static func milliseconds(_ seconds: TimeInterval) -> Int {
+        Int((seconds * 1_000).rounded())
+    }
+
+    private static func timestamp(_ seconds: TimeInterval) -> String {
+        let minutes = Int(seconds / 60)
+        let remainder = seconds.truncatingRemainder(dividingBy: 60)
+        return String(
+            format: "%02d:%06.3f",
+            locale: Locale(identifier: "en_US_POSIX"),
+            minutes,
+            remainder
+        )
+    }
+
+    private static func normalizedLyricText(_ text: String) -> String {
+        text
+            .folding(
+                options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
+                locale: .current
+            )
+            .unicodeScalars
+            .filter(CharacterSet.alphanumerics.contains)
+            .map(String.init)
+            .joined()
     }
 }

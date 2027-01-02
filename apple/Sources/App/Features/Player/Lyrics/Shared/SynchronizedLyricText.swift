@@ -388,7 +388,7 @@ struct SynchronizedLyricText: View {
             at: currentTime
         )
 
-        syllableAttributedText(
+        return syllableAttributedText(
             syllables: syllables,
             at: currentTime
         )
@@ -398,12 +398,18 @@ struct SynchronizedLyricText: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
         .shadow(
-            color: primaryColor.opacity(Double(glow) * 0.7),
-            radius: glow * 10
+            color: primaryColor.opacity(
+                Double(glow) * settings.lyricsSyllableGlowIntensity
+            ),
+            radius: glow * settings.lyricsSyllableGlowRadius
         )
         .shadow(
-            color: primaryColor.opacity(Double(glow) * 0.4),
-            radius: glow * 18
+            color: primaryColor.opacity(
+                Double(glow)
+                    * settings.lyricsSyllableGlowIntensity
+                    * 0.55
+            ),
+            radius: glow * settings.lyricsSyllableGlowRadius * 1.8
         )
     }
 
@@ -416,7 +422,11 @@ struct SynchronizedLyricText: View {
                 syllable: syllable,
                 at: currentTime
             )
-            let opacity = 0.35 + Double(progress) * 0.65
+            let dimOpacity = min(
+                max(settings.lyricsSyllableDimOpacity, 0.1),
+                0.6
+            )
+            let opacity = dimOpacity + Double(progress) * (1 - dimOpacity)
             return result + Text(verbatim: syllable.text)
                 .foregroundStyle(primaryColor.opacity(opacity))
         }

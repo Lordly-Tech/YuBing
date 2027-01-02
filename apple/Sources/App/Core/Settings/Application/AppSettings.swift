@@ -77,6 +77,12 @@ final class AppSettings {
     static let defaultLyricsTranslationFontScale = 0.65
     static let defaultLyricsTranslationOpacity = 0.9
     static let defaultLyricsSyllableGlowEnabled = true
+    static let defaultLyricsSyllableGlowIntensity = 0.7
+    static let lyricsSyllableGlowIntensityRange = 0.0...1.5
+    static let defaultLyricsSyllableGlowRadius = 10.0
+    static let lyricsSyllableGlowRadiusRange = 2.0...24.0
+    static let defaultLyricsSyllableDimOpacity = 0.35
+    static let lyricsSyllableDimOpacityRange = 0.1...0.6
     private enum Key {
         static let systemFavoriteCommandEnabled = "systemFavoriteCommandEnabled"
         static let lockScreenFullScreenArtworkEnabled =
@@ -172,6 +178,9 @@ final class AppSettings {
         static let lyricsAdvanceTime = "lyricsAdvanceTime"
         static let lyricsRefreshRate = "lyricsRefreshRate"
         static let lyricsSyllableGlowEnabled = "lyricsSyllableGlowEnabled"
+        static let lyricsSyllableGlowIntensity = "lyricsSyllableGlowIntensity"
+        static let lyricsSyllableGlowRadius = "lyricsSyllableGlowRadius"
+        static let lyricsSyllableDimOpacity = "lyricsSyllableDimOpacity"
         static let playerScreenAwakeMode = "playerScreenAwakeMode"
         static let legacyLyricsKeepsScreenAwake = "lyricsKeepsScreenAwake"
         static let rememberNowPlayingPage = "rememberNowPlayingPage"
@@ -790,6 +799,33 @@ final class AppSettings {
         }
     }
 
+    var lyricsSyllableGlowIntensity: Double {
+        didSet {
+            defaults.set(
+                lyricsSyllableGlowIntensity,
+                forKey: Key.lyricsSyllableGlowIntensity
+            )
+        }
+    }
+
+    var lyricsSyllableGlowRadius: Double {
+        didSet {
+            defaults.set(
+                lyricsSyllableGlowRadius,
+                forKey: Key.lyricsSyllableGlowRadius
+            )
+        }
+    }
+
+    var lyricsSyllableDimOpacity: Double {
+        didSet {
+            defaults.set(
+                lyricsSyllableDimOpacity,
+                forKey: Key.lyricsSyllableDimOpacity
+            )
+        }
+    }
+
     var playerScreenAwakeMode: PlayerScreenAwakeMode {
         didSet {
             defaults.set(
@@ -1191,6 +1227,30 @@ final class AppSettings {
         lyricsSyllableGlowEnabled = defaults.object(
             forKey: Key.lyricsSyllableGlowEnabled
         ) as? Bool ?? Self.defaultLyricsSyllableGlowEnabled
+        lyricsSyllableGlowIntensity = min(
+            max(
+                defaults.object(forKey: Key.lyricsSyllableGlowIntensity) as? Double
+                    ?? Self.defaultLyricsSyllableGlowIntensity,
+                Self.lyricsSyllableGlowIntensityRange.lowerBound
+            ),
+            Self.lyricsSyllableGlowIntensityRange.upperBound
+        )
+        lyricsSyllableGlowRadius = min(
+            max(
+                defaults.object(forKey: Key.lyricsSyllableGlowRadius) as? Double
+                    ?? Self.defaultLyricsSyllableGlowRadius,
+                Self.lyricsSyllableGlowRadiusRange.lowerBound
+            ),
+            Self.lyricsSyllableGlowRadiusRange.upperBound
+        )
+        lyricsSyllableDimOpacity = min(
+            max(
+                defaults.object(forKey: Key.lyricsSyllableDimOpacity) as? Double
+                    ?? Self.defaultLyricsSyllableDimOpacity,
+                Self.lyricsSyllableDimOpacityRange.lowerBound
+            ),
+            Self.lyricsSyllableDimOpacityRange.upperBound
+        )
         if let storedScreenAwakeMode = defaults.string(
             forKey: Key.playerScreenAwakeMode
         ), let screenAwakeMode = PlayerScreenAwakeMode(
@@ -1341,6 +1401,9 @@ final class AppSettings {
         lyricsAdvanceTime = 0
         lyricsRefreshRate = .defaultValue
         lyricsSyllableGlowEnabled = Self.defaultLyricsSyllableGlowEnabled
+        lyricsSyllableGlowIntensity = Self.defaultLyricsSyllableGlowIntensity
+        lyricsSyllableGlowRadius = Self.defaultLyricsSyllableGlowRadius
+        lyricsSyllableDimOpacity = Self.defaultLyricsSyllableDimOpacity
         playerScreenAwakeMode = .lyrics
         rememberNowPlayingPage = false
         rememberedNowPlayingPage = "artwork"

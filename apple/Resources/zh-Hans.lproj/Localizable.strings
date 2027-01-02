@@ -243,6 +243,9 @@
 "ui.settings.lyrics.interaction.section.apple_music_interface" = "Apple Music 界面";
 "ui.settings.lyrics.animation.refresh_rate" = "歌词刷新率";
 "ui.settings.lyrics.animation.syllable_glow" = "逐字辉光";
+"ui.settings.lyrics.animation.syllable_glow_intensity" = "辉光强度";
+"ui.settings.lyrics.animation.syllable_glow_radius" = "辉光扩散范围";
+"ui.settings.lyrics.animation.syllable_dim_opacity" = "未唱字透明度";
 "ui.settings.lyrics.animation.section.performance" = "性能";
 "ui.settings.lyrics.animation.performance.footer" = "低电量模式下最高 30 帧/秒。";
 "ui.settings.lyrics.animation.base_cascade_delay" = "基础拖尾延迟";

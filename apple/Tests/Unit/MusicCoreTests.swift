@@ -798,6 +798,27 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertEqual(solo.first?.agent?.alignment, .normal)
     }
 
+    func testEnhancedSquareTimestampLRCUsesAuthoredWordTiming() throws {
+        let source = """
+        [00:01.000]Hello [00:01.500]world[00:02.000]
+        [00:01.000]你好 世界[00:02.000]
+        [00:03.000]Next [00:03.500]line[00:04.000]
+        """
+
+        let lines = try LocalLyricsDocument(embedded: source).resolve().lines
+
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertEqual(lines[0].text, "Hello world")
+        XCTAssertEqual(lines[0].syllables.map(\.text), ["Hello ", "world"])
+        XCTAssertEqual(lines[0].syllables[0].startTime, 1, accuracy: 0.0001)
+        XCTAssertEqual(lines[0].syllables[0].endTime, 1.5, accuracy: 0.0001)
+        XCTAssertEqual(lines[0].syllables[1].startTime, 1.5, accuracy: 0.0001)
+        XCTAssertEqual(lines[0].syllables[1].endTime, 2, accuracy: 0.0001)
+        XCTAssertEqual(lines[0].translation, "你好 世界")
+        XCTAssertEqual(lines[1].text, "Next line")
+        XCTAssertTrue(lines.allSatisfy(\.isSyllableSynced))
+    }
+
     func testLineSynchronizedLRCDoesNotInventCharacterTiming() throws {
         let lines = try LocalLyricsDocument(
             embedded: "[00:10.00]谢谢你\n[00:14.00]下一句"

@@ -22,6 +22,45 @@ struct LyricsAnimationSettingsView: View {
                     "ui.settings.lyrics.animation.syllable_glow",
                     isOn: $settings.lyricsSyllableGlowEnabled
                 )
+
+                if settings.lyricsSyllableGlowEnabled {
+                    valueSlider(
+                        title: L10n.string(
+                            "ui.settings.lyrics.animation.syllable_glow_intensity"
+                        ),
+                        value: $settings.lyricsSyllableGlowIntensity,
+                        range: AppSettings.lyricsSyllableGlowIntensityRange,
+                        step: 0.05,
+                        valueText: L10n.percent(
+                            settings.lyricsSyllableGlowIntensity / 1.5
+                        )
+                    )
+
+                    valueSlider(
+                        title: L10n.string(
+                            "ui.settings.lyrics.animation.syllable_glow_radius"
+                        ),
+                        value: $settings.lyricsSyllableGlowRadius,
+                        range: AppSettings.lyricsSyllableGlowRadiusRange,
+                        step: 1,
+                        valueText: L10n.format(
+                            "ui.common.points",
+                            Int(settings.lyricsSyllableGlowRadius.rounded())
+                        )
+                    )
+
+                    valueSlider(
+                        title: L10n.string(
+                            "ui.settings.lyrics.animation.syllable_dim_opacity"
+                        ),
+                        value: $settings.lyricsSyllableDimOpacity,
+                        range: AppSettings.lyricsSyllableDimOpacityRange,
+                        step: 0.05,
+                        valueText: L10n.percent(
+                            settings.lyricsSyllableDimOpacity
+                        )
+                    )
+                }
             } header: {
                 Text("ui.settings.lyrics.animation.section.performance")
             } footer: {
