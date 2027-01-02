@@ -38,7 +38,9 @@ nonisolated enum LocalLibraryLRC {
         let source = line.text as NSString
         let range = NSRange(location: 0, length: source.length)
         let matches = wordTimestamp.matches(in: line.text, range: range)
-        guard !matches.isEmpty else { return line }
+        if matches.isEmpty {
+            return inferringCharacterTiming(for: line)
+        }
         let marks = matches.compactMap { match -> (range: NSRange, time: TimeInterval)? in
             guard let minutes = Double(source.substring(with: match.range(at: 1))),
                   let seconds = Double(source.substring(with: match.range(at: 2)).replacingOccurrences(of: ":", with: ".")) else { return nil }
@@ -71,5 +73,83 @@ nonisolated enum LocalLibraryLRC {
                          timingKind: .lineSynchronized, text: text, syllables: syllables, romanization: line.romanization,
                          romanizationSyllables: line.romanizationSyllables, translation: line.translation,
                          agent: line.agent, backgroundVocal: line.backgroundVocal)
+    }
+
+    /// LRC carries line boundaries only. This creates a stable character-level
+    /// timeline from the available line interval so the lyric view can still
+    /// render progressive highlighting. It deliberately avoids assigning time
+    /// to whitespace and punctuation, and uses weighted characters for CJK,
+    /// Latin words, and long vowel marks to avoid an abrupt jump at line ends.
+    private static func inferringCharacterTiming(for line: LyricLine) -> LyricLine {
+        guard line.syllables.isEmpty,
+              let duration = line.duration,
+              duration > 0,
+              line.time.isFinite,
+              duration.isFinite else {
+            return line
+        }
+
+        let characters = Array(line.text)
+        guard !characters.isEmpty else { return line }
+
+        let weights = characters.map(characterWeight)
+        let totalWeight = weights.reduce(0, +)
+        guard totalWeight > 0 else { return line }
+
+        let effectiveEnd = line.time + duration
+        var cursor = line.time
+        let syllables = characters.enumerated().map { index, character in
+            let remainingCharacters = characters.count - index
+            let slice = duration * weights[index] / totalWeight
+            let minimumSlice = min(
+                duration * 0.008,
+                max(0.002, (effectiveEnd - cursor) / Double(max(remainingCharacters, 1)) * 0.18)
+            )
+            let end = index == characters.index(before: characters.endIndex)
+                ? effectiveEnd
+                : min(effectiveEnd, cursor + max(slice, minimumSlice))
+            defer { cursor = end }
+            return LyricSyllable(
+                text: String(character),
+                startTime: cursor,
+                endTime: max(cursor, end)
+            )
+        }
+
+        return LyricLine(
+            id: line.id,
+            time: line.time,
+            duration: duration,
+            explicitEndTime: line.explicitEndTime,
+            timingKind: line.timingKind,
+            text: line.text,
+            syllables: syllables,
+            romanization: line.romanization,
+            romanizationSyllables: line.romanizationSyllables,
+            translation: line.translation,
+            agent: line.agent,
+            backgroundVocal: line.backgroundVocal
+        )
+    }
+
+    private static func characterWeight(_ character: Character) -> Double {
+        let scalars = character.unicodeScalars
+        if character.isWhitespace { return 0.24 }
+        if scalars.contains(where: { scalar in
+            let value = scalar.value
+            return (0x4E00...0x9FFF).contains(value)
+                || (0x3400...0x4DBF).contains(value)
+                || (0x3040...0x30FF).contains(value)
+                || (0xAC00...0xD7AF).contains(value)
+        }) {
+            return 1
+        }
+        if character.isPunctuation || character.isSymbol {
+            return 0.45
+        }
+        if scalars.allSatisfy({ $0.value == 0x27 || $0.value == 0x2019 || $0.value == 0x2D }) {
+            return 0.4
+        }
+        return 0.82
     }
 }

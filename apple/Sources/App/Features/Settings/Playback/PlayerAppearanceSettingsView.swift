@@ -81,18 +81,6 @@ struct PlayerAppearanceSettingsView: View {
                 Text("ui.settings.player_appearance.background.section")
             }
 
-            Section {
-                Picker(
-                    "ui.settings.player_appearance.screen_awake",
-                    selection: $settings.playerScreenAwakeMode
-                ) {
-                    ForEach(PlayerScreenAwakeMode.allCases) { mode in
-                        Text(mode.title).tag(mode)
-                    }
-                }
-            } header: {
-                Text("ui.settings.player_appearance.screen.section")
-            }
         }
         .navigationTitle("ui.settings.catalog.player_appearance.title")
         .navigationBarTitleDisplayMode(.inline)

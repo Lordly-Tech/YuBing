@@ -58,6 +58,7 @@ struct SynchronizedLyricText: View {
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(AppSettings.self) private var settings
+    @Environment(PlayerStore.self) private var player
 
     let line: LyricLine
     let isPlaybackLine: Bool
@@ -356,6 +357,18 @@ struct SynchronizedLyricText: View {
     }
 
     private var primaryLyric: some View {
+        Group {
+            if line.syllables.isEmpty || !isVocalActive {
+                plainPrimaryLyric
+            } else {
+                TimelineView(.animation) { context in
+                    timedPrimaryLyric(at: context.date)
+                }
+            }
+        }
+    }
+
+    private var plainPrimaryLyric: some View {
         Text(verbatim: line.text)
             .font(primaryFont)
             .foregroundStyle(primaryColor)
@@ -363,6 +376,44 @@ struct SynchronizedLyricText: View {
             .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
+    }
+
+    private func timedPrimaryLyric(at date: Date) -> some View {
+        let playbackTime = settingsLyricPlaybackTime(at: date)
+        let text = line.syllables.reduce(Text("")) { partial, syllable in
+            let progress = syllableProgress(
+                for: syllable,
+                at: playbackTime
+            )
+            return partial + Text(verbatim: syllable.text)
+                .foregroundColor(primaryColor.opacity(0.28 + 0.72 * progress))
+        }
+        return text
+            .font(primaryFont)
+            .multilineTextAlignment(alignment.textAlignment)
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
+    }
+
+    private func settingsLyricPlaybackTime(at date: Date) -> TimeInterval {
+        // The playback store's clock is already rate-aware and remains stable
+        // while the timeline view samples between published progress updates.
+        let now = player.estimatedProgress(at: date)
+        return now.isFinite ? now : line.time
+    }
+
+    private func syllableProgress(
+        for syllable: LyricSyllable,
+        at playbackTime: TimeInterval
+    ) -> Double {
+        let duration = syllable.endTime - syllable.startTime
+        guard duration > 0, duration.isFinite else {
+            return playbackTime >= syllable.endTime ? 1 : 0
+        }
+        let progress = (playbackTime - syllable.startTime) / duration
+        guard progress.isFinite else { return 0 }
+        return min(max(progress, 0), 1)
     }
 
     private var supplementalFocusProgress: Double {

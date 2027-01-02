@@ -17,6 +17,15 @@ struct PlaybackSettingsView: View {
                         Text(mode.title).tag(mode)
                     }
                 }
+
+                Picker(
+                    "ui.settings.player_appearance.screen_awake",
+                    selection: $settings.playerScreenAwakeMode
+                ) {
+                    ForEach(PlayerScreenAwakeMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
             } header: {
                 Text("ui.settings.playback.section.playback")
             }

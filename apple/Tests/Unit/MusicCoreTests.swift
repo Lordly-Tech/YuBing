@@ -530,6 +530,22 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertEqual(delayed.lines.first?.time ?? -1, 2.5, accuracy: 0.0001)
     }
 
+    func testLineSynchronizedLyricsReceiveGenericCharacterTiming() throws {
+        let lines = try LocalLyricsDocument(
+            embedded: "[00:10.00]谢谢你\n[00:14.00]下一句"
+        ).resolve().lines
+
+        let first = try XCTUnwrap(lines.first)
+        XCTAssertEqual(first.timingKind, .lineSynchronized)
+        XCTAssertEqual(first.syllables.map(\.text), ["谢", "谢", "你"])
+        XCTAssertEqual(first.syllables.first?.startTime ?? -1, 10, accuracy: 0.0001)
+        XCTAssertEqual(first.syllables.last?.endTime ?? -1, 14, accuracy: 0.0001)
+        XCTAssertEqual(
+            first.syllables.map(\.startTime).sorted(),
+            first.syllables.map(\.startTime)
+        )
+    }
+
     func testLongInstrumentalGapsInProvidedSongRemainUnhighlighted() throws {
         // Anonymous timestamp fixture based on the user's local FLAC.
         // It preserves the four interlude boundaries without copying lyrics.

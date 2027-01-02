@@ -83,7 +83,11 @@ nonisolated struct LocalLyricsDocument: Codable {
                 matching: metadataTitle
             )
         if !lines.isEmpty {
-            return LocalResolvedLyrics(lines: lines.map(LocalLibraryLRC.resolvingEnhancedTiming), plainText: nil)
+            let enhanced = lines.map(LocalLibraryLRC.resolvingEnhancedTiming)
+            return LocalResolvedLyrics(
+                lines: enhanced,
+                plainText: nil
+            )
         }
         let plainText = LocalLibraryLRC.plainText(source)
         guard !plainText.isEmpty else { throw LocalLyricsError.unavailable }
