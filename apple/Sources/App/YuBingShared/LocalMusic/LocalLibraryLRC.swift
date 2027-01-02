@@ -272,7 +272,15 @@ nonisolated enum LocalLibraryLRC {
                 locale: .current
             )
             .unicodeScalars
-            .filter(CharacterSet.alphanumerics.contains)
+            // Preserve CJK and other scripts. CharacterSet.alphanumerics is
+            // not consistent for Han characters across Apple runtimes, which
+            // can collapse a Chinese translation to an empty comparison key.
+            .filter {
+                !CharacterSet.whitespacesAndNewlines.contains($0)
+                    && !CharacterSet.punctuationCharacters.contains($0)
+                    && !CharacterSet.symbols.contains($0)
+                    && !CharacterSet.controlCharacters.contains($0)
+            }
             .map(String.init)
             .joined()
     }

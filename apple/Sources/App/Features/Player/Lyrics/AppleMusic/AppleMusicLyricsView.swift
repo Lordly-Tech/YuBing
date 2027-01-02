@@ -512,6 +512,11 @@ struct AppleMusicLyricsView: View {
             line.id == context.visualScaleFocusLyricID
         let isActualPlaybackLine =
             context.activePlaybackLyricIDs.contains(line.id)
+                // The focus coordinator updates at vocal boundaries. During
+                // the first render after opening the player, the highlighted
+                // line can be known before the active set arrives. Keep
+                // authored word glow alive for that current line.
+                || isPlaybackLine
         let isActiveIndependentVocalLine =
             isActualPlaybackLine
             && !isPlaybackLine
