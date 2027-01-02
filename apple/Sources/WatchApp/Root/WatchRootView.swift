@@ -26,9 +26,11 @@ struct WatchRootView: View {
                 }
                     .tag(WatchPlayerPage.nowPlaying)
 
-                WatchLyricsPage(
-                    isActive: selectedPage == .lyrics
-                )
+                artworkBackedPage {
+                    WatchLyricsPage(
+                        isActive: selectedPage == .lyrics
+                    )
+                }
                     .tag(WatchPlayerPage.lyrics)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))

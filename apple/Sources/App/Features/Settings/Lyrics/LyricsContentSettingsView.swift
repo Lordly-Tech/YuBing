@@ -109,13 +109,6 @@ struct LyricsContentSettingsView: View {
             }
 
             Section {
-                Text("ui.offline.lyrics.sources")
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text("ui.settings.lyrics.content.section.source")
-            }
-
-            Section {
                 Toggle(
                     "ui.settings.lyrics.content.duet_layout",
                     isOn: $settings.lyricsDuetLayoutEnabled

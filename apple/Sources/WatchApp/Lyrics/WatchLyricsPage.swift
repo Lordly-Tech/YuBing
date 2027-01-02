@@ -36,7 +36,7 @@ struct WatchLyricsPage: View {
     var body: some View {
         Group {
             if !isActive || (isDimmed && !lyricsAlwaysOn) {
-                Color.black
+                Color.clear
             } else if lyricsStore.isLoading {
                 ProgressView("ui.watch.lyrics.loading")
             } else if lyricsStore.lyrics.isEmpty {
@@ -75,7 +75,7 @@ struct WatchLyricsPage: View {
             guard loadRequest.isActive else { return }
             await lyricsStore.load(songID: loadRequest.songID)
         }
-        .background(.black)
+        .background(.clear)
         .clipped()
         .ignoresSafeArea(.container, edges: .vertical)
     }

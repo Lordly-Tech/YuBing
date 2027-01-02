@@ -1,4 +1,4 @@
-import Foundation
+﻿import Foundation
 import Observation
 
 @MainActor
@@ -525,6 +525,34 @@ final class AppSettings {
         }
     }
 
+
+    /// Automatically set the romanization default based on the primary language
+    /// of the loaded lyrics. Chinese lyrics default to off; other languages keep
+    /// the existing user setting. Only applies when the user has never explicitly
+    /// stored a value for this key.
+    func applyRomanizationDefault(for lyrics: [LyricLine]) {
+        guard !lyrics.isEmpty else { return }
+        let sampleSize = min(lyrics.count, 20)
+        let sample = lyrics.prefix(sampleSize)
+        var chineseCount = 0
+        for line in sample {
+            var hasHan = false
+            for scalar in line.text.unicodeScalars {
+                let v = Int(scalar.value)
+                if (0x3400...0x9FFF).contains(v)
+                    || (0xF900...0xFAFF).contains(v)
+                    || (0x20000...0x323AF).contains(v) {
+                    hasHan = true
+                    break
+                }
+            }
+            if hasHan { chineseCount += 1 }
+        }
+        let isMostlyChinese = chineseCount * 2 >= sampleSize
+        if isMostlyChinese, defaults.object(forKey: Key.lyricsRomanizationEnabled) == nil {
+            lyricsRomanizationEnabled = false
+        }
+    }
     var lyricsRomanizationFontScale: Double {
         didSet {
             defaults.set(

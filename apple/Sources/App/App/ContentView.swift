@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 import UIKit
 
 struct ContentView: View {
@@ -48,6 +48,7 @@ struct ContentView: View {
                 let song = player.lyricsSong
                 await lyrics.load(for: song)
                 guard !Task.isCancelled, player.currentSong?.id == song?.id, lyrics.songID == song?.id else { return }
+                settings.applyRomanizationDefault(for: lyrics.lyrics)
                 player.setNowPlayingLyrics(lyrics.lyrics, for: song?.id)
             }
             .task { await floatingLyrics.monitor() }

@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 
 struct NowPlayingLyricsLanguageButton: View {
     @Environment(AppSettings.self) private var settings
@@ -10,63 +10,61 @@ struct NowPlayingLyricsLanguageButton: View {
         @Bindable var settings = settings
 
         Menu {
-            if hasRomanizations {
-                Toggle(
-                    "ui.settings.lyrics.content.show_romanization",
-                    isOn: $settings.lyricsRomanizationEnabled
-                )
+            if hasBoth {
+                // Both available: show as mutually exclusive choices.
+                Button {
+                    settings.lyricsTranslationEnabled = true
+                    settings.lyricsRomanizationEnabled = false
+                } label: {
+                    Label(
+                        L10n.string("ui.lyrics.show_translation"),
+                        systemImage: settings.lyricsTranslationEnabled ? "checkmark" : ""
+                    )
+                }
 
-                if supportsEditableAnnotationRange,
-                   settings.lyricsRomanizationEnabled {
-                    Picker(
-                        "ui.settings.lyrics.content.romanization_display_range",
-                        selection:
-                            $settings.lyricsRomanizationDisplayMode
-                    ) {
-                        ForEach(
-                            LyricsTranslationDisplayMode.allCases
-                        ) { mode in
-                            Text(mode.title)
-                                .tag(mode)
-                        }
-                    }
+                Button {
+                    settings.lyricsRomanizationEnabled = true
+                    settings.lyricsTranslationEnabled = false
+                } label: {
+                    Label(
+                        L10n.string("ui.settings.lyrics.content.show_romanization"),
+                        systemImage: settings.lyricsRomanizationEnabled ? "checkmark" : ""
+                    )
+                }
+
+                Divider()
+
+                Button {
+                    settings.lyricsTranslationEnabled = false
+                    settings.lyricsRomanizationEnabled = false
+                } label: {
+                    Label(
+                        L10n.string("ui.lyrics.annotations_hidden"),
+                        systemImage: hasEnabledAnnotation ? "" : "checkmark"
+                    )
+                }
+            } else {
+                if hasRomanizations {
+                    Toggle(
+                        "ui.settings.lyrics.content.show_romanization",
+                        isOn: $settings.lyricsRomanizationEnabled
+                    )
+                }
+
+                if hasTranslations {
+                    Toggle(
+                        "ui.lyrics.show_translation",
+                        isOn: $settings.lyricsTranslationEnabled
+                    )
                 }
             }
-
-            if hasTranslations {
-                Toggle(
-                    "ui.lyrics.show_translation",
-                    isOn: $settings.lyricsTranslationEnabled
-                )
-
-                if supportsEditableAnnotationRange,
-                   settings.lyricsTranslationEnabled {
-                    Picker(
-                        "ui.settings.lyrics.content.translation_display_range",
-                        selection:
-                            $settings.lyricsTranslationDisplayMode
-                    ) {
-                        ForEach(
-                            LyricsTranslationDisplayMode.allCases
-                        ) { mode in
-                            Text(mode.title)
-                                .tag(mode)
-                        }
-                    }
-                }
-            }
-
         } label: {
             Image(systemName: "translate")
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 44, height: 44)
                 .background(
-                    .white.opacity(
-                        hasEnabledAnnotation
-                            ? 0.18
-                            : 0.1
-                    ),
+                    .white.opacity(hasEnabledAnnotation ? 0.18 : 0.1),
                     in: .circle
                 )
                 .contentShape(.circle)
@@ -77,14 +75,8 @@ struct NowPlayingLyricsLanguageButton: View {
         .accessibilityHint(accessibilityHint)
     }
 
-    private var usesAppleMusic26Presentation: Bool {
-        settings.lyricsStyle == .appleMusic
-            && settings.appleMusicLyrics.usesAppleMusic26Motion
-    }
-
-    private var supportsEditableAnnotationRange: Bool {
-        settings.lyricsStyle == .appleMusic
-            && !usesAppleMusic26Presentation
+    private var hasBoth: Bool {
+        hasTranslations && hasRomanizations
     }
 
     private var hasEnabledAnnotation: Bool {
@@ -93,47 +85,20 @@ struct NowPlayingLyricsLanguageButton: View {
     }
 
     private var accessibilityValue: String {
-        var enabledAnnotations: [String] = []
+        var enabled: [String] = []
         if hasRomanizations && settings.lyricsRomanizationEnabled {
-            enabledAnnotations.append(L10n.string("ui.lyrics.romanization"))
+            enabled.append(L10n.string("ui.lyrics.romanization"))
         }
         if hasTranslations && settings.lyricsTranslationEnabled {
-            enabledAnnotations.append(L10n.string("ui.lyrics.translation"))
+            enabled.append(L10n.string("ui.lyrics.translation"))
         }
-        guard !enabledAnnotations.isEmpty else {
+        guard !enabled.isEmpty else {
             return L10n.string("ui.lyrics.annotations_hidden")
         }
-
-        if usesAppleMusic26Presentation {
-            return enabledAnnotations.joined(separator: L10n.string("ui.common.list_separator"))
-        }
-        guard supportsEditableAnnotationRange else {
-            return enabledAnnotations.joined(separator: L10n.string("ui.common.list_separator"))
-        }
-        let scopes: [String] = [
-            hasRomanizations && settings.lyricsRomanizationEnabled
-                ? L10n.format(
-                    "ui.lyrics.romanization_scope",
-                    settings.lyricsRomanizationDisplayMode.title
-                )
-                : nil,
-            hasTranslations && settings.lyricsTranslationEnabled
-                ? L10n.format(
-                    "ui.lyrics.translation_scope",
-                    settings.lyricsTranslationDisplayMode.title
-                )
-                : nil,
-        ].compactMap { $0 }
-        return scopes.joined(separator: L10n.string("ui.common.list_separator"))
+        return enabled.joined(separator: L10n.string("ui.common.list_separator"))
     }
 
     private var accessibilityHint: String {
-        if usesAppleMusic26Presentation {
-            return L10n.string("ui.lyrics.annotation_hint")
-        }
-        if supportsEditableAnnotationRange {
-            return L10n.string("ui.lyrics.annotation_range_hint")
-        }
-        return L10n.string("ui.lyrics.annotation_hint")
+        L10n.string("ui.lyrics.annotation_hint")
     }
 }
