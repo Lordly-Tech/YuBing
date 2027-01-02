@@ -287,6 +287,7 @@ struct AppleMusicLyricRowView: View, Equatable {
                 showsTranslation: showsTranslation,
                 showsRomanization: romanizationEnabled && showsRomanization,
                 includesRomanization: true,
+                syllableGlowEnabled: syllableGlowEnabled,
                 reservesAnnotationSpace: reservesAnnotationSpace,
                 onAnnotationHeightChange: onAnnotationHeightChange,
                 annotationLayoutAnimation: annotationLayoutAnimation,

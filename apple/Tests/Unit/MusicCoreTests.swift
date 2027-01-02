@@ -727,6 +727,51 @@ final class MusicCoreTests: XCTestCase {
 
     #if DEBUG
     @MainActor
+    func testEmbeddedEnhancedLyricsWinOverPlainSidecar() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(
+            at: root,
+            withIntermediateDirectories: true
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let source = """
+        [00:01.000]They [00:01.500]told [00:02.000]him[00:02.500]
+        [00:01.000]他们对他说[00:02.500]
+        [00:03.000]Don't [00:03.500]wanna [00:04.000]go[00:04.500]
+        [00:03.000]不想离开[00:04.500]
+        """
+        let audio = root.appending(path: "Beat.flac")
+        try SimulatorMusicFixture.writeLyricFixture(
+            to: audio,
+            seconds: 12,
+            lyrics: source
+        )
+        try "[00:01.000]Sidecar only".write(
+            to: root.appending(path: "Beat.lrc"),
+            atomically: true,
+            encoding: .utf8
+        )
+
+        let local = LocalMusicLibrary(
+            root: root.appending(path: "Library")
+        )
+        let id = try await local.importFile(audio)
+        let loaded = await local.localLyrics(for: id)
+        let resolved = try XCTUnwrap(loaded)
+        XCTAssertEqual(
+            resolved.lines.map(\.text),
+            ["They told him", "Don't wanna go"]
+        )
+        XCTAssertEqual(
+            resolved.lines.map(\.translation),
+            ["他们对他说", "不想离开"]
+        )
+        XCTAssertTrue(resolved.lines.allSatisfy(\.isSyllableSynced))
+    }
+
+    @MainActor
     func testCompleteSoloTimelinesDoNotInsertEarlyInterludes() async throws {
         // Centiseconds only. Negative entries are explicit blank LRC cues.
         let timelines = [

@@ -77,6 +77,7 @@ struct SynchronizedLyricText: View {
     let showsRomanization: Bool
     let includesTranslation: Bool
     let includesRomanization: Bool
+    let syllableGlowEnabled: Bool?
     let reservesAnnotationSpace: Bool
     let onAnnotationHeightChange: ((CGFloat) -> Void)?
     let annotationLayoutAnimation: Animation?
@@ -106,6 +107,7 @@ struct SynchronizedLyricText: View {
         showsRomanization: Bool = true,
         includesTranslation: Bool = true,
         includesRomanization: Bool = false,
+        syllableGlowEnabled: Bool? = nil,
         reservesAnnotationSpace: Bool = true,
         onAnnotationHeightChange: ((CGFloat) -> Void)? = nil,
         annotationLayoutAnimation: Animation? = nil,
@@ -144,6 +146,7 @@ struct SynchronizedLyricText: View {
         self.showsRomanization = showsRomanization
         self.includesTranslation = includesTranslation
         self.includesRomanization = includesRomanization
+        self.syllableGlowEnabled = syllableGlowEnabled
         self.reservesAnnotationSpace = reservesAnnotationSpace
         self.onAnnotationHeightChange = onAnnotationHeightChange
         self.annotationLayoutAnimation = annotationLayoutAnimation
@@ -361,8 +364,8 @@ struct SynchronizedLyricText: View {
 
     private var primaryLyric: some View {
         if line.isSyllableSynced
-            && isPlaybackLine
-            && settings.lyricsSyllableGlowEnabled {
+            && isVocalActive
+            && (syllableGlowEnabled ?? settings.lyricsSyllableGlowEnabled) {
             return AnyView(syllableGlowContainer)
         } else {
             return AnyView(baseLyricText)

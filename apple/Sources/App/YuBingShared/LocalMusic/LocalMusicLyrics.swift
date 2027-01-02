@@ -34,13 +34,14 @@ extension LocalMusicLibrary {
         try Task.checkCancellation()
         let translation = supplemental(for: audio.url, suffixes: ["translation", "trans", "translated", "tr"])
         let romanization = supplemental(for: audio.url, suffixes: ["romanization", "roma", "romaji"])
-        // A plain text file beside the audio must not hide its embedded timeline.
+        // Keep sidecars as a fallback. FLAC files can carry enhanced word
+        // timing and translated lines in their embedded lyrics, so a plain
+        // sidecar must not win before the embedded track is examined.
         var fallback: LocalResolvedLyrics?
         for url in sidecars(for: audio.url) {
             try Task.checkCancellation()
             if let lyrics = try? LocalLyricsDocument(contentsOf: url, translation: translation, romanization: romanization)
                 .resolve(metadataTitle: metadataTitle) {
-                if !lyrics.lines.isEmpty { return lyrics }
                 if fallback == nil { fallback = lyrics }
             }
         }
