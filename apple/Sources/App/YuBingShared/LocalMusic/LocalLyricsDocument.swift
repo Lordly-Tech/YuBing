@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 nonisolated struct LocalLyricsDocument: Codable {
     enum Format: String, Codable, CaseIterable {
         case ttml, yrc, lrc, txt
+        case srt, ass
     }
 
     let format: Format?
@@ -59,6 +60,11 @@ nonisolated struct LocalLyricsDocument: Codable {
         let isTTML = format == .ttml || content.hasPrefix("<?xml") || content.hasPrefix("<tt")
         if isTTML {
             let lines = TTMLLyricParser.parse(content)
+            guard !lines.isEmpty else { throw LocalLyricsError.unavailable }
+            return LocalResolvedLyrics(lines: lines, plainText: nil)
+        }
+        if format == .srt || format == .ass {
+            let lines = LocalSubtitleParser.parse(content, format: format!)
             guard !lines.isEmpty else { throw LocalLyricsError.unavailable }
             return LocalResolvedLyrics(lines: lines, plainText: nil)
         }

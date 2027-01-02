@@ -819,6 +819,52 @@ final class MusicCoreTests: XCTestCase {
         XCTAssertTrue(lines.allSatisfy(\.isSyllableSynced))
     }
 
+    func testSRTAndASSSubtitleLyricsKeepLineTiming() throws {
+        let srt = """
+        1
+        00:00:01,000 --> 00:00:03,500
+        First line
+
+        2
+        00:00:04,000 --> 00:00:05,000
+        Second
+        line
+        """
+        let srtLines = try LocalLyricsDocument(
+            contentsOf: try temporaryLyricsFile(
+                named: "sample.srt",
+                contents: srt
+            )
+        ).resolve().lines
+        XCTAssertEqual(srtLines.map(\.text), ["First line", "Second\nline"])
+        XCTAssertEqual(srtLines[0].timingKind, .precise)
+        XCTAssertTrue(srtLines.allSatisfy { $0.syllables.isEmpty })
+        XCTAssertEqual(
+            try XCTUnwrap(srtLines[0].duration),
+            2.5,
+            accuracy: 0.0001
+        )
+
+        let ass = """
+        [Events]
+        Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+        Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,Hello {\\\\i1}world
+        """
+        let assLines = try LocalLyricsDocument(
+            contentsOf: try temporaryLyricsFile(
+                named: "sample.ass",
+                contents: ass
+            )
+        ).resolve().lines
+        XCTAssertEqual(assLines.first?.text, "Hello world")
+        XCTAssertEqual(
+            try XCTUnwrap(assLines.first?.duration),
+            1.5,
+            accuracy: 0.0001
+        )
+        XCTAssertTrue(assLines.first?.syllables.isEmpty == true)
+    }
+
     func testLineSynchronizedLRCDoesNotInventCharacterTiming() throws {
         let lines = try LocalLyricsDocument(
             embedded: "[00:10.00]谢谢你\n[00:14.00]下一句"
@@ -1508,6 +1554,19 @@ final class MusicCoreTests: XCTestCase {
             appendLittleEndian(sample, to: &data)
         }
         return data
+    }
+
+    private func temporaryLyricsFile(
+        named name: String,
+        contents: String
+    ) throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("\(UUID().uuidString)-\(name)")
+        try contents.write(to: url, atomically: true, encoding: .utf8)
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: url)
+        }
+        return url
     }
 
     private func appendLittleEndian<T: FixedWidthInteger>(
