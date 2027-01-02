@@ -56,14 +56,20 @@ nonisolated enum LocalLibraryLRC {
         let primary = parsed.filter { $0.segments.count >= 2 }
         guard !primary.isEmpty else { return nil }
 
-        let singleLines = parsed.filter { $0.segments.count == 1 }
+        // A translated line normally has one segment because only its start
+        // and end timestamps are authored. Some exporters add an extra
+        // marker before trailing punctuation, so accept short lines too while
+        // still excluding another word-level lyric line.
+        let translationCandidates = parsed.filter {
+            $0.segments.count <= 2
+        }
         let primaryIsChinese = primary.filter {
             isChineseText($0.text)
         }.count > primary.count / 2
         let translationByPrimaryStart = primary.reduce(
             into: [Int: String]()
         ) { result, line in
-            guard let candidate = singleLines
+            guard let candidate = translationCandidates
                 .filter({ abs($0.start - line.start) <= 0.01 })
                 .first(where: {
                     normalizedLyricText($0.text)

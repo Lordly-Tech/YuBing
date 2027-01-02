@@ -27,6 +27,8 @@ struct AppleMusicLyricRowView: View, Equatable {
     let fontWeight: LyricsFontWeight
     let duetLayoutEnabled: Bool
     let romanizationEnabled: Bool
+    let translationEnabled: Bool
+    let syllableGlowEnabled: Bool
     let showsTranslation: Bool
     let showsRomanization: Bool
     let reservesAnnotationSpace: Bool
@@ -81,6 +83,8 @@ struct AppleMusicLyricRowView: View, Equatable {
             && lhs.fontWeight == rhs.fontWeight
             && lhs.duetLayoutEnabled == rhs.duetLayoutEnabled
             && lhs.romanizationEnabled == rhs.romanizationEnabled
+            && lhs.translationEnabled == rhs.translationEnabled
+            && lhs.syllableGlowEnabled == rhs.syllableGlowEnabled
             && lhs.showsTranslation == rhs.showsTranslation
             && lhs.showsRomanization == rhs.showsRomanization
             && lhs.reservesAnnotationSpace == rhs.reservesAnnotationSpace
@@ -116,6 +120,9 @@ struct AppleMusicLyricRowView: View, Equatable {
             movementPhase: movementPhase,
             focusTransition: focusTransition,
             isActive: isActive,
+            contentRevision:
+                (syllableGlowEnabled ? 1 : 0)
+                | (translationEnabled ? 2 : 0)
             rowContent: { focusColorProgress in
                 lyricRowBody(focusColorProgress: focusColorProgress)
             },

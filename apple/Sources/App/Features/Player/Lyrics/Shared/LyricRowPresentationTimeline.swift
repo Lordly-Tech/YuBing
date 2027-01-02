@@ -16,6 +16,10 @@ struct LyricRowPresentationTimeline<
     let movementPhase: LyricMovementPhase
     let focusTransition: LyricFocusColorTransition?
     let isActive: Bool
+    /// Values that affect the mounted row content but are not part of the
+    /// movement timeline. Changing this value forces the cached row to be
+    /// rebuilt, so settings such as syllable glow take effect immediately.
+    let contentRevision: Int
     private let rowContent: (CGFloat) -> RowContent
     private let presentation:
         (RowContent, CGFloat, LyricFocusVisualProgress) -> PresentedContent
@@ -26,6 +30,7 @@ struct LyricRowPresentationTimeline<
         movementPhase: LyricMovementPhase,
         focusTransition: LyricFocusColorTransition?,
         isActive: Bool,
+        contentRevision: Int = 0,
         @ViewBuilder rowContent: @escaping (CGFloat) -> RowContent,
         @ViewBuilder presentation: @escaping (
             RowContent,
@@ -38,11 +43,16 @@ struct LyricRowPresentationTimeline<
         self.movementPhase = movementPhase
         self.focusTransition = focusTransition
         self.isActive = isActive
+        self.contentRevision = contentRevision
         self.rowContent = rowContent
         self.presentation = presentation
     }
 
     var body: some View {
+        // Keep this dependency in the view's identity. The cached row is
+        // intentionally reused between movement frames, but must be rebuilt
+        // when a lyric presentation setting changes.
+        let _ = contentRevision
         let animatesFocus = focusTransition?.includes(lyricID) == true
         let staticFocus = stationaryFocusProgress
         let cachedRow = animatesFocus ? nil : rowContent(staticFocus.color)

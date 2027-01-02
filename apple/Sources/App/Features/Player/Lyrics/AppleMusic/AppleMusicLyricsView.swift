@@ -561,6 +561,8 @@ struct AppleMusicLyricsView: View {
             fontWeight: resolvedLyricsFontWeight,
             duetLayoutEnabled: settings.lyricsDuetLayoutEnabled,
             romanizationEnabled: settings.lyricsRomanizationEnabled,
+            translationEnabled: settings.lyricsTranslationEnabled,
+            syllableGlowEnabled: settings.lyricsSyllableGlowEnabled,
             showsTranslation: showsTranslation,
             showsRomanization: showsRomanization,
             reservesAnnotationSpace: context.reservesAnnotationSpace,
@@ -1067,7 +1069,11 @@ struct AppleMusicLyricsView: View {
                         focusedLyricID: visualHighlightedLyricID,
                         movementPhase: movementPhase,
                         focusTransition: lyricFocusColorTransition,
-                        isActive: isActive
+                        isActive: isActive,
+                        contentRevision:
+                            (settings.lyricsSyllableGlowEnabled ? 1 : 0)
+                            | (settings.lyricsTranslationEnabled ? 2 : 0)
+                            | (settings.lyricsRomanizationEnabled ? 4 : 0)
                     ) { focusColorProgress in
                         SynchronizedLyricText(
                             line: line,

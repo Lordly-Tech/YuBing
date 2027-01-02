@@ -843,6 +843,23 @@ final class MusicCoreTests: XCTestCase {
         ])
     }
 
+    func testEnhancedEnglishLyricsKeepEmbeddedChineseTranslation() throws {
+        let source = """
+        [00:38.466]They [00:38.633]told [00:38.824]him [00:39.031]don't [00:39.206]you [00:39.389]ever [00:39.776]come [00:40.071]around [00:40.614]here[00:41.013]
+        [00:38.466]他们对他说：你还敢在这出现[00:41.013]
+        [00:41.366]Don't [00:41.565]wanna [00:41.924]see [00:42.170]your [00:42.425]face [00:42.736]you [00:42.896]better [00:43.231]disappear[00:44.045]
+        [00:41.366]不想再见到你，趁早消失[00:44.045]
+        """
+
+        let lines = try LocalLyricsDocument(embedded: source).resolve().lines
+
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertTrue(lines.allSatisfy(\.isSyllableSynced))
+        XCTAssertEqual(lines[0].text, "They told him don't you ever come around here")
+        XCTAssertEqual(lines[0].translation, "他们对他说：你还敢在这出现")
+        XCTAssertEqual(lines[1].translation, "不想再见到你，趁早消失")
+    }
+
     func testSRTAndASSSubtitleLyricsKeepLineTiming() throws {
         let srt = """
         1
