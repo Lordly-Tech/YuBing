@@ -122,7 +122,7 @@ struct AppleMusicLyricRowView: View, Equatable {
             isActive: isActive,
             contentRevision:
                 (syllableGlowEnabled ? 1 : 0)
-                | (translationEnabled ? 2 : 0)
+                | (translationEnabled ? 2 : 0),
             rowContent: { focusColorProgress in
                 lyricRowBody(focusColorProgress: focusColorProgress)
             },
