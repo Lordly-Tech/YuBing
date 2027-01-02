@@ -242,6 +242,7 @@
 "ui.settings.lyrics.interaction.scroll_hide_threshold" = "Scroll-to-Hide UI Threshold";
 "ui.settings.lyrics.interaction.section.apple_music_interface" = "Apple Music Interface";
 "ui.settings.lyrics.animation.refresh_rate" = "Lyrics Refresh Rate";
+"ui.settings.lyrics.animation.syllable_glow" = "Syllable Glow";
 "ui.settings.lyrics.animation.section.performance" = "Performance";
 "ui.settings.lyrics.animation.performance.footer" = "Low Power Mode limits animations to 30 fps.";
 "ui.settings.lyrics.animation.base_cascade_delay" = "Base Cascade Delay";

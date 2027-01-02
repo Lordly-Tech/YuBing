@@ -358,7 +358,9 @@ struct SynchronizedLyricText: View {
     }
 
     private var primaryLyric: some View {
-        if line.isSyllableSynced && isPlaybackLine {
+        if line.isSyllableSynced
+            && isPlaybackLine
+            && settings.lyricsSyllableGlowEnabled {
             return AnyView(syllableGlowContainer)
         } else {
             return AnyView(baseLyricText)

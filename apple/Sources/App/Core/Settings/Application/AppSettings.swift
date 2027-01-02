@@ -76,6 +76,7 @@ final class AppSettings {
     static let defaultLyricsRomanizationOpacity = 0.9
     static let defaultLyricsTranslationFontScale = 0.65
     static let defaultLyricsTranslationOpacity = 0.9
+    static let defaultLyricsSyllableGlowEnabled = true
     private enum Key {
         static let systemFavoriteCommandEnabled = "systemFavoriteCommandEnabled"
         static let lockScreenFullScreenArtworkEnabled =
@@ -170,6 +171,7 @@ final class AppSettings {
         static let lyricsFocusColorLeadTime = "lyricsFocusColorLeadTime"
         static let lyricsAdvanceTime = "lyricsAdvanceTime"
         static let lyricsRefreshRate = "lyricsRefreshRate"
+        static let lyricsSyllableGlowEnabled = "lyricsSyllableGlowEnabled"
         static let playerScreenAwakeMode = "playerScreenAwakeMode"
         static let legacyLyricsKeepsScreenAwake = "lyricsKeepsScreenAwake"
         static let rememberNowPlayingPage = "rememberNowPlayingPage"
@@ -779,6 +781,15 @@ final class AppSettings {
         didSet { defaults.set(lyricsRefreshRate.rawValue, forKey: Key.lyricsRefreshRate) }
     }
 
+    var lyricsSyllableGlowEnabled: Bool {
+        didSet {
+            defaults.set(
+                lyricsSyllableGlowEnabled,
+                forKey: Key.lyricsSyllableGlowEnabled
+            )
+        }
+    }
+
     var playerScreenAwakeMode: PlayerScreenAwakeMode {
         didSet {
             defaults.set(
@@ -1177,6 +1188,9 @@ final class AppSettings {
         lyricsRefreshRate = LyricsRefreshRate(
             rawValue: defaults.object(forKey: Key.lyricsRefreshRate) as? Int ?? 0
         ) ?? .defaultValue
+        lyricsSyllableGlowEnabled = defaults.object(
+            forKey: Key.lyricsSyllableGlowEnabled
+        ) as? Bool ?? Self.defaultLyricsSyllableGlowEnabled
         if let storedScreenAwakeMode = defaults.string(
             forKey: Key.playerScreenAwakeMode
         ), let screenAwakeMode = PlayerScreenAwakeMode(
@@ -1326,6 +1340,7 @@ final class AppSettings {
         lyricsFocusColorLeadTime = Self.defaultLyricsFocusColorLeadTime
         lyricsAdvanceTime = 0
         lyricsRefreshRate = .defaultValue
+        lyricsSyllableGlowEnabled = Self.defaultLyricsSyllableGlowEnabled
         playerScreenAwakeMode = .lyrics
         rememberNowPlayingPage = false
         rememberedNowPlayingPage = "artwork"

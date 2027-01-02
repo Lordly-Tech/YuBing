@@ -17,6 +17,11 @@ struct LyricsAnimationSettingsView: View {
                         Text(refreshRate.title).tag(refreshRate)
                     }
                 }
+
+                Toggle(
+                    "ui.settings.lyrics.animation.syllable_glow",
+                    isOn: $settings.lyricsSyllableGlowEnabled
+                )
             } header: {
                 Text("ui.settings.lyrics.animation.section.performance")
             } footer: {

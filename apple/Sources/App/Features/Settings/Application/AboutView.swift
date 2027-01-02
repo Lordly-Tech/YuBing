@@ -38,7 +38,6 @@ struct AboutView: View {
             }
 
             Section {
-                ContactLink()
                 Link(destination: URL(string: "https://github.com/Lordly-Tech/YuBing/issues")!) {
                     HStack {
                         Text("ui.about.feedback").foregroundStyle(.primary)
@@ -85,12 +84,15 @@ struct AboutView: View {
 private struct ContactLink: View {
     var body: some View {
         Link(destination: URL(string: "mailto:2833127269@qq.com")!) {
-            HStack {
-                Text("ui.about.contact").foregroundStyle(.primary)
-                Spacer()
-                Image(systemName: "envelope").accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
+            Label("ui.about.contact", systemImage: "envelope")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.accentColor)
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .background(
+                    Color.accentColor.opacity(0.12),
+                    in: .rect(cornerRadius: 12)
+                )
         }
         .accessibilityIdentifier("about-email")
     }
@@ -112,6 +114,7 @@ private struct DeveloperCard: View {
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
+            ContactLink()
             Link(destination: URL(string: "https://qm.qq.com/q/SaStsg7gyW")!) {
                 Image(systemName: "bubble.left.and.bubble.right")
                     .font(.body.weight(.medium))
