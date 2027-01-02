@@ -212,7 +212,7 @@ nonisolated struct LocalLyricsDocument: Codable {
             let original = chineseIsPrimary ? pair.chinese : pair.latin
             let translation = chineseIsPrimary ? pair.latin : pair.chinese
             pairedLineIndices.insert(translation.lineIndex)
-            translationByLineIndex[original.lineIndex] = translation.text
+            translationByLineIndex[translation.lineIndex] = translation.text
         }
 
         let pairCount = translationByLineIndex.count

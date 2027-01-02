@@ -14,24 +14,33 @@ nonisolated enum LocalLibraryLRC {
     private static let offset = try! NSRegularExpression(pattern: #"(?im)^\s*\[offset\s*:\s*([+-]?\d+)\s*\]\s*$"#)
     private static let timestamps = try! NSRegularExpression(pattern: #"(\[|<)(\d+):(\d+(?:[\.:]\d+)?)(\]|>)"#)
     static func applyingOffset(to text: String) -> String {
-        // Strip known metadata headers first so they never reach the parser.
-        let text = strippingMetadataTags(text)
+        // Read the offset before removing metadata headers. The offset tag is
+        // itself metadata, but its value still needs to be applied to every
+        // authored timestamp.
         let source = text as NSString
         let range = NSRange(location: 0, length: source.length)
-        guard let match = offset.matches(in: text, range: range).last,
-              let milliseconds = Int64(source.substring(with: match.range(at: 1))), milliseconds != 0 else { return text }
-        let result = NSMutableString(string: text)
-        for match in timestamps.matches(in: text, range: range).reversed() {
-            guard let minutes = Double(source.substring(with: match.range(at: 2))),
-                  let seconds = Double(source.substring(with: match.range(at: 3)).replacingOccurrences(of: ":", with: ".")) else { continue }
+        let offsetMatch = offset.matches(in: text, range: range).last
+        let milliseconds = offsetMatch.flatMap {
+            Int64(source.substring(with: $0.range(at: 1)))
+        } ?? 0
+        guard milliseconds != 0 else {
+            return strippingMetadataTags(text)
+        }
+        let result = NSMutableString(string: strippingMetadataTags(text))
+        let stripped = result as String
+        let strippedSource = stripped as NSString
+        let strippedRange = NSRange(location: 0, length: strippedSource.length)
+        for match in timestamps.matches(in: stripped, range: strippedRange).reversed() {
+            guard let minutes = Double(strippedSource.substring(with: match.range(at: 2))),
+                  let seconds = Double(strippedSource.substring(with: match.range(at: 3)).replacingOccurrences(of: ":", with: ".")) else { continue }
             let adjusted = max(0, minutes * 60 + seconds - Double(milliseconds) / 1000)
             guard adjusted.isFinite else { continue }
             let locale = Locale(identifier: "en_US_POSIX")
             let minute = String(format: "%.0f", locale: locale, floor(adjusted / 60))
             let renderedSeconds = String(format: "%.3f", locale: locale, adjusted.truncatingRemainder(dividingBy: 60))
-            let stamp = source.substring(with: match.range(at: 1)) + minute + ":"
+            let stamp = strippedSource.substring(with: match.range(at: 1)) + minute + ":"
                 + (renderedSeconds.count == 5 ? "0" + renderedSeconds : renderedSeconds)
-                + source.substring(with: match.range(at: 4))
+                + strippedSource.substring(with: match.range(at: 4))
             result.replaceCharacters(in: match.range, with: stamp)
         }
         return result as String
