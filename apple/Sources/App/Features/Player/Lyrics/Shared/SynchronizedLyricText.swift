@@ -59,7 +59,7 @@ struct SynchronizedLyricText: View {
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(AppSettings.self) private var settings
-    @Environment(PlayerStore.self) private var player: PlayerStore?
+    @Environment(PlayerStore.self) private var player
 
     let line: LyricLine
     let isPlaybackLine: Bool
@@ -358,8 +358,7 @@ struct SynchronizedLyricText: View {
     }
 
     private var primaryLyric: some View {
-        if line.isSyllableSynced && isPlaybackLine,
-           player != nil {
+        if line.isSyllableSynced && isPlaybackLine {
             return AnyView(syllableGlowContainer)
         } else {
             return AnyView(baseLyricText)
@@ -381,8 +380,7 @@ struct SynchronizedLyricText: View {
     /// sung transitions from dim to bright and drives the glow radius.
     private var syllableGlowContainer: some View {
         TimelineView(.animation(paused: !isPlaybackLine)) { context in
-            let currentTime = player?
-                .estimatedProgress(at: context.date) ?? line.time
+            let currentTime = player.estimatedProgress(at: context.date)
             let syllables = line.syllables
             let glow = activeSyllableGlowProgress(
                 syllables: syllables,
